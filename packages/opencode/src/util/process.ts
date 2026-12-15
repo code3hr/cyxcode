@@ -3,6 +3,8 @@ import launch from "cross-spawn"
 import { buffer } from "node:stream/consumers"
 import { CyxWatch } from "@/cyxcode/watch"
 
+const shells = /(^|[\\/])(sh|bash|dash|zsh|fish|ksh|cmd|powershell|pwsh)(\.exe)?$/i
+
 export namespace Process {
   export type Stdio = "inherit" | "pipe" | "ignore"
   export type Shell = boolean | string
@@ -59,11 +61,13 @@ export namespace Process {
   export function spawn(cmd: string[], opts: Options = {}): Child {
     if (cmd.length === 0) throw new Error("Command is required")
     opts.abort?.throwIfAborted()
+    const argv = !opts.shell && !shells.test(cmd[0])
     CyxWatch.enforce({
       permission: "bash",
       patterns: [cmd.join(" ")],
       metadata: {
         command: cmd.join(" "),
+        argv,
       },
     })
 
@@ -79,6 +83,7 @@ export namespace Process {
       kind: "shell.command",
       cmd: cmd.join(" "),
       path: opts.cwd,
+      argv,
     })
 
     let closed = false

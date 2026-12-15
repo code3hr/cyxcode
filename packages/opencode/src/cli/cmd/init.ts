@@ -10,6 +10,7 @@ import path from "path"
 import { cmd } from "./cmd"
 import { CyxPaths } from "../../cyxcode/paths"
 import { DefaultSkills } from "../../cyxcode/default-skills"
+import { PRIVATE } from "../../cyxcode/cyxinit"
 
 export const InitCommand = cmd({
   command: "init",
@@ -136,10 +137,10 @@ async function initProject(dir: string, migrate: boolean): Promise<void> {
   }
   await fs.writeFile(path.join(cyxDir, "config.json"), JSON.stringify(config, null, 2) + "\n")
 
-  // Write .cyxcode/.gitignore (keep history/ and stats.json private)
+  // Write .cyxcode/.gitignore (keep local state private)
   await fs.writeFile(
     path.join(cyxDir, ".gitignore"),
-    ["history/", "stats.json", ""].join("\n"),
+    PRIVATE,
   )
 
   // Add .cyxcode/history/ to project root .gitignore

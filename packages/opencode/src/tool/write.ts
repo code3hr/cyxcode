@@ -9,6 +9,7 @@ import { File } from "../file"
 import { FileWatcher } from "../file/watcher"
 import { FileTime } from "../file/time"
 import { Filesystem } from "../util/filesystem"
+import { CyxWatch } from "@/cyxcode/watch"
 import { Instance } from "../project/instance"
 import { trimDiff } from "./edit"
 import { assertExternalDirectory } from "./external-directory"
@@ -27,6 +28,8 @@ export const WriteTool = Tool.define("write", {
     await assertExternalDirectory(ctx, filepath)
 
     const exists = await Filesystem.exists(filepath)
+    // This read only prepares the diff for the approval below.
+    CyxWatch.approve({ permission: "read", patterns: [filepath] })
     const contentOld = exists ? await Filesystem.readText(filepath) : ""
     if (exists) await FileTime.assert(ctx.sessionID, filepath)
 

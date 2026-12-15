@@ -14,6 +14,7 @@ import { FileWatcher } from "../file/watcher"
 import { Bus } from "../bus"
 import { FileTime } from "../file/time"
 import { Filesystem } from "../util/filesystem"
+import { CyxWatch } from "@/cyxcode/watch"
 import { Instance } from "../project/instance"
 import { Snapshot } from "@/snapshot"
 import { assertExternalDirectory } from "./external-directory"
@@ -86,6 +87,8 @@ export const EditTool = Tool.define("edit", {
       if (!stats) throw new Error(`File ${filePath} not found`)
       if (stats.isDirectory()) throw new Error(`Path is a directory, not a file: ${filePath}`)
       await FileTime.assert(ctx.sessionID, filePath)
+      // This read only prepares the diff for the approval below.
+      CyxWatch.approve({ permission: "read", patterns: [filePath] })
       contentOld = await Filesystem.readText(filePath)
 
       const ending = detectLineEnding(contentOld)

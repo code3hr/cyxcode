@@ -4,6 +4,7 @@ import type { Agent } from "../agent/agent"
 import type { Permission } from "../permission"
 import type { SessionID, MessageID } from "../session/schema"
 import { Truncate } from "./truncate"
+import { CyxWatch } from "@/cyxcode/watch"
 import { WatchSecret } from "@/cyxcode/watch/secret"
 
 export namespace Tool {
@@ -68,7 +69,15 @@ export namespace Tool {
               { cause: error },
             )
           }
-          const result = await execute(args, ctx)
+          const result = await CyxWatch.call(() =>
+            execute(args, {
+              ...ctx,
+              ask: async (input) => {
+                await ctx.ask(input)
+                CyxWatch.approve(input)
+              },
+            }),
+          )
           const scan = await WatchSecret.scan({
             source: `tool:${id}`,
             text: result.output,

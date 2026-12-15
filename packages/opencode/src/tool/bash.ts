@@ -164,9 +164,11 @@ export const BashTool = Tool.define("bash", async () => {
           permission: "bash",
           patterns: Array.from(patterns),
           always: Array.from(always),
-          metadata: {},
+          metadata: { command: params.command },
         })
       }
+
+      void CyxWatch.note({ kind: "shell.command", cmd: params.command, path: cwd }).catch(() => {})
 
       const shellEnv = await Plugin.trigger(
         "shell.env",

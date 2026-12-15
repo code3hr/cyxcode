@@ -53,6 +53,9 @@ async function ensureDirs(base: string, dirs: string[]): Promise<string[]> {
   return created
 }
 
+/** Local state that must not be committed: history, telemetry with prompts, the memory key, and recall text. */
+export const PRIVATE = ["history/", "stats.json", "recall.db*", "cyxwatch/*", "!cyxwatch/policy.json", ""].join("\n")
+
 async function ensureGitignoreEntry(gitignorePath: string, entry: string): Promise<boolean> {
   let content = ""
   try {
@@ -119,7 +122,7 @@ export async function initProjectFromTUI(): Promise<InitResult> {
     // Write .cyxcode/.gitignore
     await fs.writeFile(
       path.join(cyxDir, ".gitignore"),
-      ["history/", "stats.json", ""].join("\n"),
+      PRIVATE,
     )
 
     // Add to project .gitignore

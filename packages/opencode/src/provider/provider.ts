@@ -449,7 +449,7 @@ export namespace Provider {
             const headers = new Headers(init?.headers)
             headers.set("Authorization", `Bearer ${token.token}`)
 
-            return Http.fetch(input, { ...init, headers })
+            return Http.configured(input, { ...init, headers })
           },
         },
         async getModel(sdk: any, modelID: string) {
@@ -1247,7 +1247,7 @@ export namespace Provider {
       const existing = s.sdk.get(key)
       if (existing) return existing
 
-      const customFetch = options["fetch"] ?? Http.fetch
+      const customFetch = options["fetch"] ?? Http.configured
       const chunkTimeout = options["chunkTimeout"] ?? (options["timeout"] === false ? false : 300_000)
       const header = options["headerTimeout"] ?? (options["timeout"] === false ? false : 300_000)
       delete options["chunkTimeout"]

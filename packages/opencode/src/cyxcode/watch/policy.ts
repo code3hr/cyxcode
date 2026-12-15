@@ -3,6 +3,7 @@ import fsp from "fs/promises"
 import path from "path"
 import z from "zod"
 import { CyxPaths } from "../paths"
+import { hostname } from "./host"
 import { Wildcard } from "../../util/wildcard"
 
 const Decision = z.enum(["allow", "warn", "require-approval", "block"])
@@ -223,6 +224,7 @@ export namespace WatchPolicy {
         return undefined
       }
     })()
+    const name = host && url ? hostname(url) : undefined
     const target = [
       ...input.patterns,
       str("filepath"),
@@ -248,7 +250,9 @@ export namespace WatchPolicy {
       if (rule.cmd?.length && !str("command")) return false
       if (rule.cmd?.length && !rule.cmd.some((pat) => Wildcard.match(str("command") ?? "", pat))) return false
       if (rule.host?.length && !host) return false
-      if (rule.host?.length && !rule.host.some((pat) => Wildcard.match(host ?? "", pat))) return false
+      // A rule for a host covers every port; a rule that names a port covers only that one.
+      if (rule.host?.length && !rule.host.some((pat) => Wildcard.match(name ?? "", pat) || Wildcard.match(host ?? "", pat)))
+        return false
       if (rule.method?.length && !method) return false
       if (rule.method?.length && !rule.method.some((pat) => Wildcard.match(method ?? "", pat))) return false
       if (rule.bytes_gt !== undefined && (bytes === undefined || bytes <= rule.bytes_gt)) return false

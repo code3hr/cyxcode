@@ -13,12 +13,16 @@ import path from "path"
 import { Context } from "../util/context"
 import { CyxPaths } from "./paths"
 import { WatchPolicy } from "./watch/policy"
+import { prepare } from "./watch/dir"
+import { hostname } from "./watch/host"
 import { WatchStore, type WatchQuery } from "./watch/store"
 
 type Scope = {
   sessionID?: string
   messageID?: string
   prompt?: string
+  /** Targets the user approved for the tool call that is running. */
+  approved?: Set<string>
 }
 
 export type WatchKind =
@@ -211,21 +215,24 @@ function parseAlert(raw: string): WatchAlert[] {
     })
 }
 
+const source =
+  /\.(?:[cm]?[jt]sx?|vue|svelte|astro|html?|s?css|less|mdx?|py|rb|go|rs|java|kts?|cs|fs|php|swift|dart|exs?|erl|lua|c|cc|cpp|h|hpp|sql|sh|ps1)$/
+
 function sensitive(target?: string) {
   if (!target) return false
   const text = target.toLowerCase().replaceAll("\\", "/")
   const name = path.basename(text)
   return (
+    // Editing the policy could switch off the rules that are guarding the project.
+    /(^|\/)cyxwatch\/(policy\.json|policies\/)/.test(text) ||
     text.includes("/.ssh/") ||
     text.includes("/.gnupg/") ||
     text.includes("/.aws/credentials") ||
     text.includes("/.aws/config") ||
     text.includes("/library/application support/google/chrome/") ||
     text.includes("/appdata/local/google/chrome/user data/") ||
-    text.includes("cookies") ||
-    text.includes("login data") ||
-    text.includes("keychain") ||
-    text.includes("password") ||
+    // Match the file itself, not its folder, and leave code such as ResetPassword.tsx alone.
+    (/cookies|login data|keychain|password/.test(name) && !source.test(name)) ||
     name === ".env" ||
     name.startsWith(".env.") ||
     name === "id_rsa" ||
@@ -235,7 +242,30 @@ function sensitive(target?: string) {
   )
 }
 
-function score(input: { kind: WatchKind; path?: string; cmd?: string; bytes?: number }) {
+// Listing the whole environment, at the start of a command or of a script passed to a shell.
+const lists =
+  /(?:^|[;&|(`\n]|\s-\w*c\s|\s\/c\s)\s*["']?(?:(?:env|printenv)(?:\s+-\S+)*|set|export(?:\s+-p)?)\s*(?:$|[;&|)`"'\n>])|(?:^|[;&|(`\n]\s*)printenv\s/
+
+function program(cmd: string) {
+  return path
+    .basename(cmd.trim().split(/\s+/)[0].replaceAll("\\", "/"))
+    .replace(/\.(exe|cmd|bat)$/i, "")
+    .toLowerCase()
+}
+
+function destructive(cmd: string, argv?: boolean) {
+  const text = cmd.toLowerCase()
+  const wipes = [...text.matchAll(/\brm((?:\s+-\S+)+)/g)].some((hit) => {
+    const opts = hit[1].trim().split(/\s+/)
+    const has = (short: string, long: string) =>
+      opts.some((opt) => (opt.startsWith("--") ? opt === long : opt.includes(short)))
+    return has("r", "--recursive") && has("f", "--force")
+  })
+  if (argv) return wipes && program(cmd) === "rm"
+  return wipes || text.includes("del /s") || /(?:^|[;&|(]|\s\/c\s)\s*["']?format(?:\.com)?\s+[a-z]:/.test(text)
+}
+
+function score(input: { kind: WatchKind; path?: string; cmd?: string; bytes?: number; argv?: boolean }) {
   const flags: string[] = []
   let risk = 0
 
@@ -270,14 +300,27 @@ function score(input: { kind: WatchKind; path?: string; cmd?: string; bytes?: nu
     }
   }
 
-  if (input.kind === "shell.command" && input.cmd) {
+  if (input.kind === "shell.command" && input.cmd && input.argv) {
+    // These arguments never reach a shell, so only the program that runs matters.
+    const name = program(input.cmd)
+    if (["rm", "curl", "wget", "ssh"].includes(name)) {
+      flags.push("risky_shell")
+      risk += 25
+    }
+    if (["env", "printenv"].includes(name)) {
+      flags.push("env_access")
+      risk += 35
+    }
+  }
+
+  if (input.kind === "shell.command" && input.cmd && !input.argv) {
     const cmd = input.cmd.toLowerCase()
     if (cmd.includes("rm -rf") || cmd.includes("curl ") || cmd.includes("wget ") || cmd.includes("ssh ")) {
       flags.push("risky_shell")
       risk += 25
     }
     if (
-      /(^|\s)(env|printenv|set|export)(\s|$)/.test(cmd) ||
+      lists.test(cmd) ||
       cmd.includes("get-childitem env:") ||
       /(\$env:|\$[a-z0-9_]*(token|secret|key|password)|%[a-z0-9_]*(token|secret|key|password)%)/i.test(input.cmd)
     ) {
@@ -290,13 +333,12 @@ function score(input: { kind: WatchKind; path?: string; cmd?: string; bytes?: nu
 }
 
 function decide(
-  input: { kind: WatchKind; path?: string; cmd?: string; bytes?: number },
+  input: { kind: WatchKind; path?: string; cmd?: string; bytes?: number; argv?: boolean },
   flags: string[],
   risk: number,
 ): WatchDecision {
   if (input.kind === "shell.command") {
-    const cmd = input.cmd?.toLowerCase() ?? ""
-    if (cmd.includes("rm -rf") || cmd.includes("del /s") || cmd.includes("format ")) return "block"
+    if (destructive(input.cmd ?? "", input.argv)) return "block"
     if (flags.includes("env_access")) return "require-approval"
     if (flags.includes("risky_shell")) return "require-approval"
   }
@@ -317,9 +359,11 @@ function decide(
 
 function privateHost(url: string) {
   try {
-    const host = new URL(url).hostname.toLowerCase()
-    if (host === "localhost" || host === "127.0.0.1" || host === "::1") return true
-    if (host === "metadata.google.internal" || host === "169.254.169.254") return true
+    const host = hostname(url)
+    if (host === "localhost" || host.endsWith(".localhost") || host === "0.0.0.0") return true
+    if (host === "::1" || host === "::" || host.startsWith("::ffff:")) return true
+    if (/^f[cd][0-9a-f]{2}:/.test(host) || /^fe[89ab][0-9a-f]:/.test(host)) return true
+    if (host.startsWith("127.") || host.startsWith("169.254.") || host === "metadata.google.internal") return true
     if (host.startsWith("10.")) return true
     if (host.startsWith("192.168.")) return true
     if (/^172\.(1[6-9]|2\d|3[0-1])\./.test(host)) return true
@@ -408,7 +452,46 @@ function detect(entry: WatchEntry, list: WatchEntry[]) {
   )
 }
 
-function guard(input: { permission: string; patterns: string[]; metadata?: Record<string, unknown> }): WatchGuard {
+type Request = { permission: string; patterns: string[]; metadata?: Record<string, unknown> }
+
+const rank: Record<WatchDecision, number> = { allow: 0, warn: 1, "require-approval": 2, block: 3 }
+
+/** Classify every command or file in a request and keep the strictest result. */
+function guard(input: Request): WatchGuard {
+  const each = (key: string) =>
+    input.patterns.map((item) => ({ ...input, patterns: [item], metadata: { ...input.metadata, [key]: item } }))
+  const parts = (() => {
+    if (input.patterns.length < 2) return [input]
+    if (input.permission === "bash")
+      return typeof input.metadata?.command === "string" ? [input, ...each("command")] : each("command")
+    if (["edit", "write", "read"].includes(input.permission)) return each("filepath")
+    return [input]
+  })()
+  return parts.map(inspect).reduce((a, b) => (rank[b.decision] > rank[a.decision] ? b : a))
+}
+
+function approval(input: Request) {
+  const meta = input.metadata ?? {}
+  if (input.permission === "webfetch" || input.permission === "websocket") {
+    const url = typeof meta.url === "string" ? meta.url : input.patterns[0]
+    return URL.canParse(url) ? `url:${new URL(url).origin}` : undefined
+  }
+  if (!["edit", "write", "read"].includes(input.permission)) return
+  const file = typeof meta.filepath === "string" ? meta.filepath : input.patterns[0]
+  if (!file || !path.isAbsolute(file)) return
+  const full = path.resolve(file)
+  return `${input.permission === "read" ? "read" : "write"}:${process.platform === "win32" ? full.toLowerCase() : full}`
+}
+
+function permitted(input: Request) {
+  const approved = current()?.approved
+  const key = approval(input)
+  if (!approved || !key) return false
+  // An approved edit also covers reading that file; an approved read never allows writing.
+  return approved.has(key) || (key.startsWith("read:") && approved.has(key.replace("read:", "write:")))
+}
+
+function inspect(input: Request): WatchGuard {
   const meta = input.metadata ?? {}
   const pick = (key: string) => {
     const value = meta[key]
@@ -428,8 +511,9 @@ function guard(input: { permission: string; patterns: string[]; metadata?: Recor
 
   if (input.permission === "bash") {
     const cmd = pick("command") ?? input.patterns[0]
-    const out = score({ kind: "shell.command", cmd })
-    const decision = decide({ kind: "shell.command", cmd }, out.flags, out.risk)
+    const argv = meta.argv === true
+    const out = score({ kind: "shell.command", cmd, argv })
+    const decision = decide({ kind: "shell.command", cmd, argv }, out.flags, out.risk)
     return apply({
       decision,
       risk: out.risk,
@@ -559,7 +643,7 @@ function persistSync(entry: WatchEntry) {
   buf.push(entry)
   if (buf.length > 1000) buf.shift()
 
-  fss.mkdirSync(data(), { recursive: true })
+  prepare()
   fss.appendFileSync(file(), `${JSON.stringify(entry)}\n`)
   WatchStore.insert(entry)
 
@@ -622,11 +706,19 @@ function denied(
   })
 }
 
+/** Recording must never fail the work it describes, for example in a read-only or deleted project. */
 async function persist(entry: WatchEntry) {
+  return store(entry).catch(async (error) => {
+    await warn("watch event not stored", { kind: entry.kind, error })
+    return entry
+  })
+}
+
+async function store(entry: WatchEntry) {
   buf.push(entry)
   if (buf.length > 1000) buf.shift()
 
-  await fs.mkdir(data(), { recursive: true })
+  prepare()
   await fs.appendFile(file(), `${JSON.stringify(entry)}\n`)
   WatchStore.insert(entry)
 
@@ -750,12 +842,24 @@ export namespace CyxWatch {
         sessionID: input.sessionID,
         messageID: input.messageID,
         prompt: input.prompt,
+        approved: current()?.approved,
       },
       input.fn,
     )
   }
 
-  export async function note(input: { kind: WatchKind; path?: string; cmd?: string; bytes?: number }) {
+  /** Run one tool call. Approvals given while it runs end with it. */
+  export function call<T>(fn: () => T) {
+    return ctx.provide({ ...current(), approved: new Set() }, fn)
+  }
+
+  /** Remember an approval so the wrappers below the tool do not refuse the same target. */
+  export function approve(input: Request) {
+    const key = approval(input)
+    if (key) current()?.approved?.add(key)
+  }
+
+  export async function note(input: { kind: WatchKind; path?: string; cmd?: string; bytes?: number; argv?: boolean }) {
     const scope = current()
     const proj = await project()
     const { ts, id } = now()
@@ -891,12 +995,17 @@ export namespace CyxWatch {
     return guard(input)
   }
 
-  export function enforce(input: {
-    permission: string
-    patterns: string[]
-    metadata?: Record<string, unknown>
-  }): WatchGuard {
+  /**
+   * Guard work below the permission prompt. Nothing here can ask, so a target that needs approval is
+   * refused unless the user already approved or configured it. Block decisions always apply.
+   */
+  export function enforce(input: Request, opts?: { configured?: boolean }): WatchGuard {
     const out = guard(input)
+    // A rule the user wrote outranks the endpoint they configured; built-in caution does not.
+    const own = out.flags.some((flag) => flag.startsWith("policy_")) && !out.flags.includes("starter_policy")
+    if (out.decision === "require-approval" && ((opts?.configured && !own) || permitted(input))) {
+      return { ...out, decision: "warn" }
+    }
     if (out.decision === "block" || out.decision === "require-approval") {
       denied(input, out)
       throw new WatchBlockedError(out)

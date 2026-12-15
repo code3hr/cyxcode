@@ -2,6 +2,7 @@ import { Database } from "bun:sqlite"
 import fs from "fs"
 import path from "path"
 import { CyxPaths } from "../paths"
+import { prepare } from "./dir"
 import type { WatchAlert, WatchEntry } from "../watch"
 
 const dbs = new Map<string, Database>()
@@ -24,7 +25,7 @@ function db() {
   const p = file()
   const hit = dbs.get(p)
   if (hit) return hit
-  fs.mkdirSync(path.dirname(p), { recursive: true })
+  prepare()
   const next = new Database(p, { create: true })
   safe(() => next.exec(process.platform === "win32" ? "PRAGMA journal_mode = MEMORY" : "PRAGMA journal_mode = WAL"), undefined)
   safe(() => next.exec("PRAGMA synchronous = NORMAL"), undefined)

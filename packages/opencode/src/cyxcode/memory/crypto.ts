@@ -2,6 +2,7 @@ import fs from "fs/promises"
 import path from "path"
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "crypto"
 import { CyxPaths } from "../paths"
+import { prepare } from "../watch/dir"
 import type { Privacy } from "./privacy"
 
 const mark = "cyxmem:v1"
@@ -24,7 +25,7 @@ async function key() {
   const hit = await fs.readFile(file, "utf-8").catch(() => "")
   if (hit.trim()) return Buffer.from(hit.trim(), "base64url")
   const next = randomBytes(32)
-  await fs.mkdir(path.dirname(file), { recursive: true })
+  prepare()
   await fs.writeFile(file, b64(next), { flag: "wx" }).catch(() => {})
   return Buffer.from((await fs.readFile(file, "utf-8")).trim(), "base64url")
 }

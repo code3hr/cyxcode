@@ -652,7 +652,7 @@ export const McpDebugCommand = cmd({
             },
             id: 1,
           })
-          const response = await Http.fetch(serverConfig.url, {
+          const response = await Http.configured(serverConfig.url, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
