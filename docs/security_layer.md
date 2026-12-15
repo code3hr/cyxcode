@@ -473,9 +473,64 @@ Use the following framing in docs and UI:
 
 Do not frame it as spyware detection or anti-AI tooling.
 
+## Confidential Files and Names
+
+Added 2026-12-15. Code: `packages/opencode/src/cyxcode/watch/confidential.ts`.
+Tests: `packages/opencode/test/cyxcode/confidential.test.ts`.
+
+The goal is to let people use AI models on a project without handing over the
+parts that make it valuable. Rules live in the `confidential` section of
+`.cyxcode/cyxwatch/policy.json` and are managed with `cyxcode watch protect`:
+
+```json
+{
+  "version": 2,
+  "confidential": {
+    "paths": ["src/engine", "docs/ideas"],
+    "terms": ["Project Falcon"],
+    "trusted": ["local"],
+    "models": ["anthropic/*", "ollama/*"]
+  },
+  "rules": []
+}
+```
+
+- `paths` use `.gitignore` syntax, relative to the project.
+- `trusted` defaults to `["local"]`: a model server on this computer. Ollama
+  models ending in `cloud` are excluded because Ollama runs them remotely.
+- `models` is optional. When present, no other model can be used.
+
+How it is enforced:
+
+1. **Tools.** `Tool.define` checks file arguments and the words of shell
+   commands, and refuses protected paths. `grep`, `glob`, and `list` skip them.
+2. **Requests.** `Confidential.gate` is the last step before a provider
+   receives a request. It compares every line with fingerprints of the protected
+   files, removes diffs and index entries for them, replaces attachments with
+   the same content, and swaps protected names for placeholders.
+3. **Sessions.** When a trusted model sees protected material, the session is
+   recorded. Untrusted models cannot continue it, a fork of it, or a subagent
+   started from it, and it does not feed memory or wiki notes.
+4. **Files.** Placeholders for names become the real names again when a file is
+   written. A change containing a placeholder for removed lines is refused.
+5. **Sharing** is off for projects with confidential rules.
+
+An invalid section stops requests; it never disables protection quietly.
+
+Known limits:
+
+- Matching is by text. A line counts when it is 40 characters or longer, or when
+  a neighbouring line matches too. Rewording, encoding, and short single lines
+  are not detected, and imports are ignored on purpose.
+- Files larger than 20 MB are protected by path only.
+- Ideas typed by the user are sent unless they contain a protected name.
+- File names can be visible in shell output.
+- What a provider does with the text it receives is governed by its terms.
+- MCP servers and web tools can be given text by a trusted model.
+
 ## Current Handoff
 
-Last updated: 2026-06-06.
+Last updated: 2026-06-06, except for the section above.
 
 What is done:
 

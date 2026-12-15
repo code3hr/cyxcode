@@ -1,8 +1,28 @@
 # CyxCode session resume
 
-Updated: 2026-10-01 (Asia/Dubai).
+Updated: 2026-12-15 (Asia/Dubai).
 
-## Start here next session
+## Checkpoint 2026-12-15
+
+Work since v3.0.5 is on `sync/mcp-oauth-upstream-2026-06-28`. It is **not on `dev` and not released**. Where it conflicts with the older notes below, this section is right.
+
+- `0ea5c4c933`: recall, memory capture, dream, and versioning belong to each open project. Before this, one project's search could return another project's notes.
+- `056e7671bf`: CyxWatch honors approvals and no longer blocks local model servers. In v3.0.5 every localhost model request failed with `CyxWatchBlockedError`.
+- `5a75aaf351`: data-loss fixes (memory, wiki, policy), one shared secret detector, and tool patterns that apply only to commands using the tool.
+- `c715d0073a`: confidential files and names (the task at the top of `docs/tofix.md`). See `docs/security_layer.md`.
+
+Checks: the affected suites pass except for failures that were there before this work. Those are `tool.bash truncation > does not truncate small output` (line endings on Windows), `tool.registry` (missing `cowsay` package), and session/server tests that need the model catalog (`ProviderModelNotFoundError`). A live reply from LM Studio worked.
+
+Not verified: authenticated Zen access, and tool use with a local model beyond a 7B test that did not use tools reliably.
+
+Open items:
+
+1. Move the branch to `dev` and release, when the owner decides. Pushing `dev` also starts the website and deploy workflows.
+2. `apply_patch` still writes with raw `fs` instead of the `Filesystem` wrapper; its approval check does cover every file.
+3. Secrets a user types in a message are sent as typed.
+4. The dashboard can edit the `confidential` section only as JSON.
+
+## Earlier checkpoint: 2026-10-01
 
 The website redesign and v3.0.5 publication are complete. Continue **CyxCode core stabilization**, starting with recall/database isolation and background-service ownership across projects. Further upstream backports remain paused by user decision.
 
@@ -62,9 +82,9 @@ The public GitHub Pages site lives in **`WEB/`**. Read `WEB/README.md` for devel
 
 ## Pending work, in priority order
 
-1. **Recall/database and background-service isolation:** database handles, memory/recall initialization, subscriptions, and disposal across concurrent project instances.
+1. **Done 2026-12-15.** Recall/database and background-service isolation: database handles, memory/recall initialization, subscriptions, and disposal across concurrent project instances.
 2. **Learning correctness:** coordination between separate CyxCode processes (current locks are in-process only); generalized error matching versus commands containing the original literal; application restart/persistence; suggestion versus execution behavior and token-savings claims.
-3. **Privacy requirements:** turn the ideas in the user's local planning files into explicit requirements and acceptance checks before claiming guarantees. Verify memory, recall, and state restoration using persisted fixtures.
+3. **Partly done 2026-12-15** (see `docs/security_layer.md`). Privacy requirements: turn the ideas in the user's local planning files into explicit requirements and acceptance checks before claiming guarantees. Verify memory, recall, and state restoration using persisted fixtures.
 4. **Live integrations:** authenticated model generation, multi-step tools, and an external ACP editor remain to be verified. The last recorded OpenAI token-refresh attempt failed with 401 and needs reauthentication if still applicable. No successful live Muse or authenticated free Zen access is established.
 5. **Local testing:** install/rebuild the current CLI when resuming hands-on testing if the user wants to test the installed command. The released Windows artifact has already passed the isolated smoke above.
 6. **Upstream, only after stabilization:** revisit `docs/UPSTREAM-AUDIT.md`; unfinished work includes reasoning adapters, Claude/Kimi thinking, Cloudflare routing, OpenAI modes/filtering, prompt caching, Muse prompt review, and the remaining release delta. Integration into `dev` and publication of the completed work are now done; the full upstream audit is still incomplete.

@@ -17,7 +17,9 @@
 - [Install](#install)
 - [Quick Start](#quick-start)
 - [Providers and Free Models](#providers-and-free-models)
+  - [Local Models](#local-models)
   - [Testing Other Models, Including Muse](#testing-other-models-including-muse)
+- [Protecting Your Ideas and Code](#protecting-your-ideas-and-code)
 - [Two Modes](#two-modes)
 - [ACP Editor Integration](#acp-editor-integration)
 - [Pattern Learning](#pattern-learning)
@@ -56,12 +58,12 @@ Grab a prebuilt binary — Linux, macOS, or Windows (via WSL/Git Bash):
 curl -fsSL https://raw.githubusercontent.com/code3hr/cyxcode/HEAD/install | bash
 ```
 
-Latest release: [v3.0.1](https://github.com/code3hr/cyxcode/releases/tag/v3.0.1)
+Latest release: [v3.0.5](https://github.com/code3hr/cyxcode/releases/tag/v3.0.5)
 
 Pin a specific version:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/code3hr/cyxcode/HEAD/install | bash -s -- --version 3.0.1
+curl -fsSL https://raw.githubusercontent.com/code3hr/cyxcode/HEAD/install | bash -s -- --version 3.0.5
 ```
 
 The installer drops the `cyxcode` binary into `~/.opencode/bin` and adds it to `PATH`. Releases live at [github.com/code3hr/cyxcode/releases](https://github.com/code3hr/cyxcode/releases). Sponsor the project at [github.com/sponsors/CYXWIZ-Lab](https://github.com/sponsors/CYXWIZ-Lab).
@@ -90,13 +92,11 @@ For CPUs without AVX2, see [AVX2 Note](docs/PERFORMANCE.md#avx2-note).
 
 Run `/connect` in CyxCode to connect a provider, then `/models` to select a model. You can also manage connections from the terminal with `cyxcode providers login` and `cyxcode providers list`.
 
-**OpenCode Zen requires your own API key in CyxCode.** Its anonymous free tier can reject requests with:
-
-> OpenCode's free tier can only be used from within OpenCode.
+**OpenCode Zen requires your own API key in CyxCode.** Its anonymous free tier is reserved for OpenCode itself. When we last checked (December 2026), it answered requests from CyxCode with HTTP 429 and a message that free models work in OpenCode.
 
 CyxCode is a fork of OpenCode, but access to OpenCode's hosted model service is controlled by that service. CyxCode no longer automatically connects to Zen using the anonymous `public` key. Without a Zen API key, its models—including Big Pickle—do not appear as available choices in `/models`. If no provider is connected, CyxCode prompts you to connect one.
 
-CyxCode previously relied on anonymous Zen access. That access used to work, but our latest request was rejected by OpenCode's servers with the message above. Forking the client does not automatically grant access to the hosted free tier.
+CyxCode previously relied on anonymous Zen access, and OpenCode's servers no longer accept it. Forking the client does not automatically grant access to the hosted free tier.
 
 To connect Zen and check whether its free models are available to your account:
 
@@ -107,7 +107,39 @@ To connect Zen and check whether its free models are available to your account:
 
 An API key makes the provider available in CyxCode; access to individual models, including free models, still depends on the service's rules. **Authenticated access to Zen's free models from CyxCode has not yet been verified.** If the service still rejects the request, use another connected provider or a local model. See the [Zen documentation](https://opencode.ai/docs/zen/) for current model availability, account requirements, and pricing.
 
-Free models remain supported through other configured providers that permit access, subject to their usage limits. You can also configure local models through an OpenAI-compatible endpoint such as [Ollama](https://opencode.ai/docs/providers/#ollama), using your own hardware. CyxCode's local pattern matching continues to work without a model API call.
+Free models remain supported through other configured providers that permit access, subject to their usage limits. CyxCode's local pattern matching continues to work without a model API call.
+
+#### Local Models
+
+A model on your own computer is free to use and keeps your code on your machine. Any OpenAI-compatible server works, including [LM Studio](https://lmstudio.ai) and [Ollama](https://ollama.com).
+
+> **v3.0.5 blocks these connections** with `CyxWatchBlockedError`. The fix is in the source and will be in the next release; until then, [run CyxCode from source](#quick-start).
+
+1. Start the server and load a model. LM Studio listens on port 1234 and Ollama on port 11434.
+2. Add the provider to `opencode.json` in your project. Use the model name your server reports:
+
+   ```json
+   {
+     "provider": {
+       "lmstudio": {
+         "npm": "@ai-sdk/openai-compatible",
+         "name": "LM Studio",
+         "options": { "baseURL": "http://127.0.0.1:1234/v1" },
+         "models": {
+           "qwen2.5-coder-7b-instruct": {
+             "name": "Qwen 2.5 Coder 7B",
+             "limit": { "context": 32768, "output": 4096 }
+           }
+         }
+       }
+     }
+   }
+   ```
+
+   For Ollama, use `http://127.0.0.1:11434/v1` and the name shown by `ollama list`.
+3. Restart CyxCode, run `/models`, and select the model.
+
+CyxCode's instructions alone use about 12,000 tokens, so give the model a context window of at least 16,000. We tested this with LM Studio and Qwen 2.5 Coder 7B: replies work, but on a 4 GB graphics card the first one took about two minutes, and that model did not use tools reliably. Choose a larger model with tool support for real coding work.
 
 #### Testing Other Models, Including Muse
 
@@ -208,6 +240,35 @@ Or use the CLI: `cyxcode init` (same result, runs outside TUI).
 
 ---
 
+## Protecting Your Ideas and Code
+
+Whatever a coding assistant reads is sent to the company that runs the model. CyxCode can keep the parts that matter away from it. *(In the source now; not yet in v3.0.5.)*
+
+```bash
+cyxcode watch protect src/engine docs/ideas --term "Project Falcon"
+cyxcode watch protect        # show what is protected
+```
+
+| You protect | What happens |
+|-------------|--------------|
+| **Paths** (`src/engine`) | The model cannot open, search, or change these files. If their content turns up elsewhere, such as in shell output, an attachment, or a memory, the matching lines are removed before the request is sent. |
+| **Names** (`--term`) | Every spelling (`Project Falcon`, `projectFalcon`, `project_falcon`) is replaced by a placeholder. When the model writes a file, the real name is put back. |
+| **Trusted models** (`--trust "ollama/*"`) | These models may see everything. By default only models running on this computer are trusted. A session in which a trusted model saw protected material cannot continue with another model. |
+| **Allowed models** (`--allow "anthropic/*"`) | Every other model is refused in this project. Use it to stay with providers whose terms you accept. |
+
+The rules are saved in `.cyxcode/cyxwatch/policy.json`, so you can commit them for your team. If the rules contain a mistake, CyxCode stops sending requests instead of switching protection off. Protected projects cannot be shared with `/share`.
+
+**What it cannot do:**
+
+- It does not control what a provider does with the text it *does* receive. Whether a provider trains on your data is set by its terms, and free models often allow it. Check the terms, then use `--allow`.
+- It recognizes your files' text, not their meaning. A short single line, a reworded description, or ideas you type yourself still reach the model.
+- A shell command that encodes or transforms a protected file can get around it. Review commands before approving them.
+- File names can still be visible.
+
+Secrets are handled separately and need no setup: API keys, tokens, private keys, and passwords found in tool output are hidden from the model. Secrets you type in a message yourself are not.
+
+---
+
 ## Two Modes
 
 ### Shell Mode (`!` prefix) — Zero Tokens
@@ -267,6 +328,7 @@ When CyxCode misses a pattern, the AI handles it. But CyxCode **learns from that
 3. Generates a regex pattern automatically
 4. Saves to `.cyxcode/patterns/learned.json` as pending, with `.opencode/cyxcode-learned.json` still supported as the legacy path
 5. Run `/learn-patterns` to review and approve
+6. Next time same error occurs -> **zero tokens**
 
 ### Reviewing Learned Patterns (`/learn-patterns`)
 
@@ -279,7 +341,6 @@ Run `/learn-patterns` to review pending patterns. Each shows the error, generate
 ![CyxCode Learned Pattern Match](packages/web/src/assets/lander/screenshot-cyxcode-learned.png)
 
 The screenshot shows a bun 404 error being caught by a **learned** pattern. This error was handled by the AI the first time (costing tokens). CyxCode captured it, generated a pattern, and after approval via `/learn-patterns`, it now matches automatically — the AI is short-circuited and the fix is displayed directly.
-6. Next time same error occurs -> **zero tokens**
 
 **Every AI-handled error becomes an investment — that error never costs tokens again.**
 
@@ -379,9 +440,9 @@ CyxCode accumulates state over time — memories, patterns, stats. `/dream` clea
 
 ### Auto-dream (runs on startup, free — no tokens)
 - Deduplicates learned patterns (removed 2→1 duplicate on first run)
-- Merges overlapping memories
+- Merges memories with the same text
 - Validates file existence and regex
-- Persists router stats to `.opencode/cyxcode-stats.json`
+- Persists router stats to `.cyxcode/stats.json` (or `.opencode/cyxcode-stats.json` in older projects)
 
 ### Manual `/dream` (AI-powered)
 - All auto-dream phases plus smart merging
@@ -450,8 +511,9 @@ cyxcode report --format text
 ### Privacy Guard
 
 All audit entries are automatically scrubbed of secrets:
-- API keys (OpenAI, Anthropic, AWS, GitHub)
-- JWTs and bearer tokens
+- API keys and tokens (OpenAI, Anthropic, AWS, GitHub, GitLab, Google, Slack, Stripe, npm, and others)
+- Passwords and keys in `.env` files and similar settings
+- Private keys, JWTs, and bearer tokens
 - URL credentials
 - High-entropy hex strings
 
@@ -461,7 +523,7 @@ All audit entries are automatically scrubbed of secrets:
 
 *Git for AI state — no other AI coding tool has this.*
 
-AI forgets after compaction. Corrections are temporary. The same reminder gets repeated 5 times across sessions. CyxCode is building a **behavior versioning system** that tracks AI state the way git tracks code.
+AI forgets after compaction. Corrections are temporary. The same reminder gets repeated 5 times across sessions. CyxCode has a **behavior versioning system** that tracks AI state the way git tracks code.
 
 ### The Problem
 
@@ -509,7 +571,7 @@ We researched every major AI coding tool. None have behavior versioning:
 | **OpenCode** | File-state only (git worktrees) | None | None | None |
 | **Claude Code** | None | AutoDream (partial, unreleased) | None | None |
 | **Cursor** | None | None | None | None |
-| **CyxCode** | File-state + **AI state** | **Indexed + relevance** | **Strength scoring** | **In progress** |
+| **CyxCode** | File-state + **AI state** | **Indexed + relevance** | **Strength scoring** | **Yes** |
 
 **What existing tools do:**
 - OpenCode snapshots track *files*, not *what the AI learned*
@@ -523,7 +585,7 @@ We researched every major AI coding tool. None have behavior versioning:
 - Dream consolidation — auto-dedup, validate, persist stats on startup
 - Router stats persistence — matches, misses, hit rate tracked across sessions
 
-**What we're building next (entirely new territory):**
+**Behavior versioning adds:**
 - Correction tracking with strength scoring
 - Auto-commit before compaction (nothing lost)
 - Resume from HEAD commit (AI picks up where it left off)
@@ -609,6 +671,7 @@ If you see `opencode` in a directory path or source file, that's normal. If you 
 | [Contributing Patterns](docs/CONTRIBUTING-PATTERNS.md) | Community contribution guide, wanted categories |
 | [State Versioning Design](docs/STATE-VERSIONING.md) | Git for AI state — full design document |
 | [Audit System](docs/AUDIT-SYSTEM.md) | Event journal, reports, token accountability |
+| [CyxWatch Security Layer](docs/security_layer.md) | Guards, policy rules, and confidential files |
 | [Semantic Recall](docs/RECALL.md) | Local vector search over memory + learned patterns, zero API cost |
 | [Performance](docs/PERFORMANCE.md) | Benchmarks, token estimates, session savings |
 
@@ -666,6 +729,7 @@ Available at `http://localhost:4096/dashboard` when running in web/server mode. 
 | 19 | Community patterns (Bun, Rust, Go, Ruby) | **Done** |
 | 20 | Auto-execute fixes (with approval) | **Done** |
 | 21 | Semantic recall layer — local MiniLM embeddings over memory + learned patterns | **Done** |
+| 22 | Confidential files and names kept away from untrusted models | **Done** (next release) |
 
 ---
 
