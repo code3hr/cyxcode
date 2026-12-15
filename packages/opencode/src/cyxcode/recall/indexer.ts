@@ -7,6 +7,7 @@ import { bumpAccessBySourceId, upsertVector } from "./db"
 import { embedBatch, isDisabled } from "./embedder"
 import { recordFact } from "./facts"
 import { reconcile } from "./reconcile"
+import { RecallState } from "./state"
 
 const log = Log.create({ service: "cyxcode-recall-indexer" })
 
@@ -14,8 +15,10 @@ const MAX_TEXT_CHARS = 4000
 
 async function onCompacted(_sessionID: string) {
   if (isDisabled()) return
+  const state = RecallState.get()
   // Delay briefly so Memory's auto-capture (which runs in its own handler) lands first.
   await new Promise<void>((r) => setTimeout(r, 100))
+  if (state.closed) return
   try {
     await reconcile()
   } catch (e) {
@@ -37,8 +40,10 @@ function unwrapPattern(raw: any): { id: string; regex: string; description: stri
 async function onPatternLearned(patternId: string) {
   if (isDisabled()) return
   if (!patternId) return
+  const state = RecallState.get()
   try {
     const file = await LearnedPatterns.read()
+    if (state.closed) return
     const haystack: any[] = [...file.approved, ...file.pending]
     let sp: { id: string; regex: string; description: string; category: string } | null = null
     for (const raw of haystack) {
@@ -85,10 +90,11 @@ async function onMemoryLoaded(memoryId: string) {
   }
 }
 
-type Unsub = () => void
-const subs: Unsub[] = []
-
+/** Follow the current project's events. Requires an open project; repeated calls are ignored. */
 export function registerSubscribers(): void {
+  const subs = RecallState.get().subs
+  if (subs.length > 0) return
+
   subs.push(
     Bus.subscribe(SessionCompaction.Event.Compacted, (event) => {
       onCompacted(event.properties.sessionID).catch((err) =>
@@ -112,11 +118,4 @@ export function registerSubscribers(): void {
       )
     }),
   )
-}
-
-export function unregisterSubscribers(): void {
-  while (subs.length > 0) {
-    const fn = subs.pop()
-    try { fn?.() } catch {}
-  }
 }

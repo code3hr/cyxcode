@@ -3,6 +3,7 @@ import { Log } from "@/util/log"
 import { cacheDir } from "./paths"
 import { RECALL_DIM, RECALL_MODEL } from "./types"
 import { RecallError } from "./errors"
+import { RecallState } from "./state"
 import { embedBatch as sidecarBatch, stop as stopSidecar } from "./sidecar"
 
 const log = Log.create({ service: "cyxcode-recall-embedder" })
@@ -96,15 +97,12 @@ export async function embed(text: string): Promise<Float32Array> {
 
 export async function embedBatch(texts: string[]): Promise<Float32Array[]> {
   if (texts.length === 0) return []
-  const stub = getStub()
-  if (stub) {
-    const out = await stub(texts)
-    state.warmed = true
-    return out
-  }
-  const fn = await loadPipeline()
+  const project = RecallState.get()
+  const fn = getStub() ?? (await loadPipeline())
   const rows = await fn(texts)
   state.warmed = true
+  // The project can close while the model runs; its callers must not write afterwards.
+  if (project.closed) throw new RecallError("project-closed")
   return rows
 }
 

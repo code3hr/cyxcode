@@ -8,6 +8,7 @@ import { redactSecrets } from "../audit"
 import { RECALL_MODEL, type ReindexStats } from "./types"
 import { bumpWatermark, getWatermark, readMeta, upsertVector, wipeVectors, writeMeta } from "./db"
 import { embedBatch, isDisabled } from "./embedder"
+import { RecallState } from "./state"
 
 const log = Log.create({ service: "cyxcode-recall-reconcile" })
 
@@ -164,24 +165,21 @@ async function indexWiki(stats: ReindexStats, force: boolean): Promise<void> {
   }
 }
 
-let inFlight: Promise<ReindexStats> | null = null
-
-export function isReconciling(): boolean {
-  return inFlight !== null
-}
-
 export async function reconcile(opts: { force?: boolean } = {}): Promise<ReindexStats> {
-  if (inFlight) return inFlight
-  inFlight = runReconcile(opts).finally(() => {
-    inFlight = null
+  const state = RecallState.get()
+  if (state.run) return state.run
+  state.run = runReconcile(opts).finally(() => {
+    state.run = undefined
   })
-  return inFlight
+  return state.run
 }
 
 async function runReconcile(opts: { force?: boolean }): Promise<ReindexStats> {
   const stats: ReindexStats = { memoryIndexed: 0, learnedIndexed: 0, wikiIndexed: 0, skipped: 0, errors: 0 }
+  const state = RecallState.get()
 
   await indexWiki(stats, !!opts.force)
+  if (state.closed) return stats
 
   if (isDisabled()) {
     log.debug("reconcile skipped: embedder disabled")
@@ -202,6 +200,7 @@ async function runReconcile(opts: { force?: boolean }): Promise<ReindexStats> {
     log.warn("reconcile: indexMemory failed", { error: e })
     stats.errors++
   }
+  if (state.closed) return stats
 
   try {
     await indexLearned(stats)
@@ -209,6 +208,7 @@ async function runReconcile(opts: { force?: boolean }): Promise<ReindexStats> {
     log.warn("reconcile: indexLearned failed", { error: e })
     stats.errors++
   }
+  if (state.closed) return stats
 
   // Only persist the model marker after both index passes complete without throwing.
   if (stats.errors === 0 && storedModel !== RECALL_MODEL) {

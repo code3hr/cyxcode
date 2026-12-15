@@ -3,6 +3,7 @@ import path from "path"
 import { Database } from "bun:sqlite"
 import { Log } from "@/util/log"
 import { recallDbPath } from "./paths"
+import { RecallState } from "./state"
 import { PRAGMAS, SCHEMA_SQL } from "./schema.sql"
 import { RecallError } from "./errors"
 import { RECALL_DIM, RECALL_MODEL, type VectorRow, type VectorSource } from "./types"
@@ -10,16 +11,11 @@ import { MemoryPrivacy } from "../memory/privacy"
 
 const log = Log.create({ service: "cyxcode-recall-db" })
 
-const g = globalThis as any
-if (!g.__cyxcode_recall_db) g.__cyxcode_recall_db = { ref: null as Database | null, overridePath: null as string | null }
-const state: { ref: Database | null; overridePath: string | null } = g.__cyxcode_recall_db
+const g = globalThis as typeof globalThis & { __cyxcode_recall_override?: string | null }
 
 export function setDbPathOverride(p: string | null) {
-  if (state.ref) {
-    try { state.ref.close() } catch {}
-    state.ref = null
-  }
-  state.overridePath = p
+  RecallState.close()
+  g.__cyxcode_recall_override = p
 }
 
 function applyPragmasAndSchema(d: Database): void {
@@ -42,8 +38,11 @@ function applyPragmasAndSchema(d: Database): void {
 }
 
 export function db(): Database {
-  if (state.ref) return state.ref
-  const p = state.overridePath ?? recallDbPath()
+  const state = RecallState.get()
+  if (state.closed) throw new RecallError("project-closed")
+  const p = g.__cyxcode_recall_override ?? recallDbPath()
+  if (state.ref && state.file === p) return state.ref
+  RecallState.release(state)
   fs.mkdirSync(path.dirname(p), { recursive: true })
   let d: Database
   try {
@@ -68,13 +67,12 @@ export function db(): Database {
   }
 
   state.ref = d
+  state.file = p
   return d
 }
 
 export function close() {
-  if (!state.ref) return
-  try { state.ref.close() } catch {}
-  state.ref = null
+  RecallState.close()
 }
 
 export function toBlob(v: Float32Array): Uint8Array {

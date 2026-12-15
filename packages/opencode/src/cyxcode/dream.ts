@@ -9,7 +9,9 @@
 
 import fs from "fs/promises"
 import path from "path"
+import { existsSync } from "fs"
 import { Log } from "@/util/log"
+import { context } from "../project/context"
 import { CyxPaths } from "./paths"
 import { Memory } from "./memory"
 import type { MemoryIndex } from "./memory"
@@ -501,18 +503,19 @@ export namespace Dream {
   }
 
   async function findAgentsMd(): Promise<string | null> {
-    let dir = process.cwd()
-    for (let i = 0; i < 10; i++) {
+    // Stay inside this project: the process may have been started in a different one.
+    const root = CyxPaths.projectRoot()
+    let dir = context.get()?.directory ?? process.cwd()
+    while (true) {
       const candidate = path.join(dir, "AGENTS.md")
       try {
         await fs.access(candidate)
         return candidate
       } catch {}
       const parent = path.dirname(dir)
-      if (parent === dir) break
+      if (parent === dir || path.relative(dir, root) === "") return null
       dir = parent
     }
-    return null
   }
 
   /**
@@ -538,7 +541,10 @@ export namespace Dream {
   /**
    * Initialize auto-dream on startup
    */
-  export function initAutoDream() {
-    recoverPendingCommit().then(() => run()).catch(() => {})
+  export async function initAutoDream() {
+    // A project without saved state has nothing to consolidate.
+    if (!existsSync(CyxPaths.projectDir())) return
+    await recoverPendingCommit()
+    await run()
   }
 }

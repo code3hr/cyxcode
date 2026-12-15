@@ -34,30 +34,33 @@ export { recoverySkill } from "./skills/recovery"
 export { securitySkill } from "./skills/security"
 export { devopsSkill } from "./skills/devops"
 
+import { Log } from "../util/log"
+import { context } from "../project/context"
+import { Instance } from "../project/instance"
 import { initialize } from "./patterns"
 export { getRouter } from "./router"
 
-let initialized = false
+/** Background services belong to the open project: they start once and stop when it closes. */
+const services = Instance.state(
+  () => {
+    const fail = (name: string) => (err: unknown) =>
+      Log.create({ service: "cyxcode" }).warn("Service failed to start", { name, error: err })
+    return Promise.all([
+      // Initialize memory capture system
+      import("./memory").then((mod) => mod.initMemoryCapture()).catch(fail("memory")),
+      // Initialize recall layer (passive semantic index over memory + learned patterns)
+      import("./recall").then((mod) => mod.Recall.initRecall()).catch(fail("recall")),
+      // Run auto-dream consolidation (phases 1-4, code-only, no tokens)
+      import("./dream").then((mod) => mod.Dream.initAutoDream()).catch(fail("dream")),
+    ])
+  },
+  // Let startup finish so it cannot write to a project that has already closed.
+  async () => {},
+)
 
+/** Load patterns, and start the project's services when called inside an open project. */
 export function initCyxCode() {
   const router = initialize()
-  if (initialized) return router
-  initialized = true
-
-  // Initialize memory capture system
-  import("./memory").then(({ initMemoryCapture }) => {
-    initMemoryCapture()
-  }).catch(() => {})
-
-  // Initialize recall layer (passive semantic index over memory + learned patterns)
-  import("./recall").then(({ Recall }) => {
-    Recall.initRecall().catch(() => {})
-  }).catch(() => {})
-
-  // Run auto-dream consolidation (phases 1-4, code-only, no tokens)
-  import("./dream").then(({ Dream }) => {
-    Dream.initAutoDream()
-  }).catch(() => {})
-
+  if (context.get()) void services()
   return router
 }

@@ -5,6 +5,9 @@
  * Events only, no hooks, no blocking.
  */
 
+import fs from "fs"
+import path from "path"
+import { Instance } from "@/project/instance"
 import { MessageV2 } from "@/session/message-v2"
 import { Session } from "@/session"
 import { SessionID as SessionIDType } from "@/session/schema"
@@ -21,15 +24,50 @@ export { Changelog } from "./changelog"
 export { Branch } from "./branch"
 export type * from "./types"
 
-// Track last active session for process exit handler
-let lastSessionID: string | undefined
-let timer: ReturnType<typeof setTimeout> | undefined
-let running = false
+type Entry = {
+  last?: string
+  timer?: ReturnType<typeof setTimeout>
+  running: boolean
+  watched: boolean
+  flush: () => Promise<void>
+  mark: () => void
+}
+
+const entries = new Set<Entry>()
+
+// Each open project tracks its own session, so activity in one cannot replace or cancel another's commit.
+const state = Instance.state(
+  () => {
+    const entry: Entry = {
+      running: false,
+      watched: false,
+      // Exit handlers run outside any project, so keep this one's context.
+      flush: Instance.bind(async () => {
+        clearTimeout(entry.timer)
+        entry.timer = undefined
+        if (entry.last) await StateVersioning.autoCommit(entry.last, "session-end")
+      }),
+      mark: Instance.bind(() => {
+        if (!entry.last) return
+        const file = path.join(historyBasePath(), "pending-commit.json")
+        fs.mkdirSync(path.dirname(file), { recursive: true })
+        fs.writeFileSync(file, JSON.stringify({ sessionID: entry.last, timestamp: new Date().toISOString() }))
+      }),
+    }
+    entries.add(entry)
+    return entry
+  },
+  async (entry) => {
+    entries.delete(entry)
+    // Commit activity still waiting on the timer; it would otherwise be lost with the project.
+    if (entry.timer) await entry.flush()
+  },
+)
 
 export namespace StateVersioning {
 
   export function trackSession(sessionID: string) {
-    lastSessionID = sessionID
+    state().last = sessionID
   }
 
   export async function autoCommit(
@@ -80,14 +118,15 @@ export namespace StateVersioning {
   }
 
   export function activity(sessionID: string) {
-    lastSessionID = sessionID
-    if (timer) clearTimeout(timer)
-    timer = setTimeout(() => {
-      timer = undefined
-      if (running) return
-      running = true
+    const entry = state()
+    entry.last = sessionID
+    clearTimeout(entry.timer)
+    entry.timer = setTimeout(() => {
+      entry.timer = undefined
+      if (entry.running) return
+      entry.running = true
       autoCommit(sessionID, "activity").finally(() => {
-        running = false
+        entry.running = false
       })
     }, 2000)
   }
@@ -191,28 +230,21 @@ function extractDiscoveries(msgs: MessageV2.WithParts[]): string[] {
 let exitHandlerRegistered = false
 
 export function registerExitHandler() {
+  const entry = state()
+  if (!entry.watched) {
+    entry.watched = true
+    Bus.subscribe(MessageV2.Event.Updated, (evt) => {
+      StateVersioning.activity(evt.properties.info.sessionID)
+    })
+    Bus.subscribe(MessageV2.Event.PartUpdated, (evt) => {
+      StateVersioning.activity(evt.properties.part.sessionID)
+    })
+  }
+
   if (exitHandlerRegistered) return
   exitHandlerRegistered = true
 
-  const handler = async () => {
-    if (timer) {
-      clearTimeout(timer)
-      timer = undefined
-    }
-    if (lastSessionID) {
-      try {
-        await StateVersioning.autoCommit(lastSessionID, "session-end")
-      } catch {}
-    }
-  }
-
-  Bus.subscribe(MessageV2.Event.Updated, (evt) => {
-    StateVersioning.activity(evt.properties.info.sessionID)
-  })
-
-  Bus.subscribe(MessageV2.Event.PartUpdated, (evt) => {
-    StateVersioning.activity(evt.properties.part.sessionID)
-  })
+  const handler = () => Promise.allSettled([...entries].map((item) => item.flush()))
 
   // beforeExit fires on clean exit (not on SIGINT/SIGTERM)
   process.on("beforeExit", () => {
@@ -241,13 +273,9 @@ export function registerExitHandler() {
   // Normal exit
   process.on("exit", () => {
     // Sync write as last resort — exit handler can't be async
-    if (lastSessionID) {
+    for (const item of entries) {
       try {
-        const fs = require("fs")
-        const path = require("path")
-        const exitMarker = path.join(historyBasePath(), "pending-commit.json")
-        fs.mkdirSync(path.dirname(exitMarker), { recursive: true })
-        fs.writeFileSync(exitMarker, JSON.stringify({ sessionID: lastSessionID, timestamp: new Date().toISOString() }))
+        item.mark()
       } catch {}
     }
   })

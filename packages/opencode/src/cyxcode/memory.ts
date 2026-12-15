@@ -716,15 +716,12 @@ function hash(str: string): string {
 
 // --- Init ---
 
-export function initMemoryCapture() {
-  void Promise.all([import("@/bus"), import("@/session/compaction")])
-    .then(([{ Bus }, { SessionCompaction }]) => {
-      Bus.subscribe(SessionCompaction.Event.Compacted, async (event) => {
-        await captureFromCompaction(event.properties.sessionID)
-      })
-    })
-    .catch(() => {})
+export async function initMemoryCapture() {
+  const [{ Bus }, { SessionCompaction }] = await Promise.all([import("@/bus"), import("@/session/compaction")])
+  Bus.subscribe(SessionCompaction.Event.Compacted, async (event) => {
+    await captureFromCompaction(event.properties.sessionID)
+  })
 
   // Prune on startup
-  void Memory.prune()
+  await Memory.prune()
 }

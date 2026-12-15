@@ -4,6 +4,7 @@ export type RecallErrorCode =
   | "db-corrupt"
   | "db-open-failed"
   | "reconcile-failed"
+  | "project-closed"
 
 export class RecallError extends Error {
   readonly code: RecallErrorCode

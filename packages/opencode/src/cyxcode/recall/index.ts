@@ -1,4 +1,7 @@
+import fs from "fs"
 import { Log } from "@/util/log"
+import { context } from "../../project/context"
+import { CyxPaths } from "../paths"
 import { CyxWatch } from "../watch"
 import { db, selectVectors, vectorCount } from "./db"
 import { embed, isDisabled, isWarmed, warmup } from "./embedder"
@@ -6,6 +9,7 @@ import { factsAbout as _factsAbout, factsCount, recordFact as _recordFact } from
 import { registerSubscribers } from "./indexer"
 import { MemoryPrivacy } from "../memory/privacy"
 import { reconcile } from "./reconcile"
+import { RecallState } from "./state"
 import { dot, decayFactor, topK, type Scored } from "./vector"
 import type {
   Fact,
@@ -22,57 +26,43 @@ import type {
 
 const log = Log.create({ service: "cyxcode-recall" })
 
-let initialized = false
-let enabled = false
-
-function missing(e: unknown): boolean {
-  return (e instanceof Error ? e.message : String(e)).includes("No context found for instance")
-}
-
 export function __resetForTest(): void {
-  initialized = false
-  enabled = false
+  RecallState.reset()
 }
 
 export namespace Recall {
+  /** Start recall for the current project. Events are followed once the project is open. */
   export async function initRecall(): Promise<void> {
-    if (initialized) return
-    initialized = true
+    const state = RecallState.get()
+    if (state.closed) return
+    if (context.get()) registerSubscribers()
+    if (state.ready) return
+    state.ready = true
+    state.enabled = true
+
+    // A project without saved state has nothing to load, so do not create a database yet.
+    if (!fs.existsSync(CyxPaths.projectDir())) return
     try {
       db()
-      enabled = true
     } catch (e) {
-      enabled = false
+      state.enabled = false
       log.warn("recall: init failed, disabling", { error: e })
       return
     }
 
-    // Bus subscribers are a separate concern from read-path enablement:
-    // if no Instance context is available (e.g. in unit tests), the query API
-    // still works — we just don't auto-index live events.
-    try {
-      registerSubscribers()
-    } catch (e) {
-      if (missing(e)) {
-        log.debug("recall: Bus subscribers deferred until Instance is available")
-      } else {
-        log.warn("recall: Bus subscribers not registered (no Instance?)", { error: e })
-      }
-    }
-
     // Background: warm up the embedder so the first live similar() call is hot
-    warmup().catch(() => {})
+    if (vectorCount() > 0) warmup().catch(() => {})
 
     // Background: retro-index existing memory + learned stores
     reconcile().catch((e) => log.warn("recall: initial reconcile failed", { error: e }))
   }
 
   export function isReady(): boolean {
-    return enabled && !isDisabled() && isWarmed()
+    return RecallState.get().enabled && !isDisabled() && isWarmed()
   }
 
   export function stats(): RecallStats {
-    if (!enabled) return { vectors: 0, facts: 0, disabled: true }
+    if (!RecallState.get().enabled) return { vectors: 0, facts: 0, disabled: true }
     try {
       return { vectors: vectorCount(), facts: factsCount(), disabled: isDisabled() }
     } catch {
@@ -81,7 +71,7 @@ export namespace Recall {
   }
 
   export async function similar(text: string, opts: SimilarOpts = {}): Promise<Similar[]> {
-    if (!enabled || isDisabled() || !text) return []
+    if (!RecallState.get().enabled || isDisabled() || !text) return []
 
     const limit = opts.limit ?? 5
     const minScore = opts.minScore ?? 0.35
@@ -145,7 +135,7 @@ export namespace Recall {
   }
 
   export async function factsAbout(subject: string, opts?: FactsAboutOpts): Promise<Fact[]> {
-    if (!enabled) return []
+    if (!RecallState.get().enabled) return []
     try {
       return _factsAbout(subject, opts)
     } catch (e) {
@@ -155,7 +145,7 @@ export namespace Recall {
   }
 
   export async function recordFact(triple: Triple, opts?: RecordFactOpts): Promise<Fact | null> {
-    if (!enabled) return null
+    if (!RecallState.get().enabled) return null
     try {
       return _recordFact(triple, opts)
     } catch (e) {
@@ -165,7 +155,7 @@ export namespace Recall {
   }
 
   export async function reindex(): Promise<ReindexStats> {
-    if (!enabled || isDisabled()) {
+    if (!RecallState.get().enabled || isDisabled()) {
       return { memoryIndexed: 0, learnedIndexed: 0, wikiIndexed: 0, skipped: 0, errors: 0 }
     }
     return reconcile({ force: true })
