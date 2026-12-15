@@ -5,6 +5,7 @@ import DESCRIPTION from "./ls.txt"
 import { Instance } from "../project/instance"
 import { Ripgrep } from "../file/ripgrep"
 import { assertExternalDirectory } from "./external-directory"
+import { Confidential } from "../cyxcode/watch/confidential"
 
 export const IGNORE_PATTERNS = [
   "node_modules/",
@@ -56,7 +57,9 @@ export const ListTool = Tool.define("list", {
 
     const ignoreGlobs = IGNORE_PATTERNS.map((p) => `!${p}*`).concat(params.ignore?.map((p) => `!${p}`) || [])
     const files = []
+    const hidden = await Confidential.hidden(ctx.extra?.model)
     for await (const file of Ripgrep.files({ cwd: searchPath, glob: ignoreGlobs, signal: ctx.abort })) {
+      if (hidden(path.resolve(searchPath, file))) continue
       files.push(file)
       if (files.length >= LIMIT) break
     }

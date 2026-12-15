@@ -59,8 +59,30 @@ const Rule = z.object({
   }
 })
 
+const Secret = z.strictObject({
+  /** Files never shared with untrusted models, written like .gitignore entries. */
+  paths: z
+    .array(
+      z
+        .string()
+        .trim()
+        .min(1)
+        .refine((item) => !/^(?:[A-Za-z]:|~|\.\.?[\\/])|\\/.test(item), {
+          message: "use forward slashes and a path relative to the project",
+        }),
+    )
+    .default([]),
+  /** Names replaced by placeholders, such as a product or customer name. */
+  terms: z.array(z.string().trim().min(3)).default([]),
+  /** Models that may see confidential material: "provider/model" patterns, or "local" for this computer. */
+  trusted: z.array(z.string().trim().min(1)).optional(),
+  /** When set, the only models this project may use at all. */
+  models: z.array(z.string().trim().min(1)).optional(),
+})
+
 const Config = z.object({
   version: z.literal(2).default(2),
+  confidential: Secret.optional(),
   rules: z.array(Rule).default([]),
 })
 
@@ -196,11 +218,41 @@ export namespace WatchPolicy {
         const out = Rule.safeParse(item)
         return out.success ? [out.data] : []
       })
+      const secret = raw && typeof raw === "object" && "confidential" in raw ? Secret.safeParse(raw.confidential) : undefined
       warn(p, `Ignored ${list.length - rules.length} invalid policy rule(s)`)
-      return { version: 2, rules }
+      return { version: 2, ...(secret?.success && { confidential: secret.data }), rules }
     } catch {
       warn(p, "Policy file is not valid JSON; only the built-in rules apply")
       return blank()
+    }
+  }
+
+  /** Protection must not switch off quietly, so an unreadable section is an error instead of a default. */
+  export function confidential() {
+    const all = [defaultFile(), file()].flatMap((item) => {
+      if (!fs.existsSync(item)) return []
+      const text = fs.readFileSync(item, "utf-8")
+      if (!text.includes('"confidential"')) return []
+      const fail = (reason: string) =>
+        new Error(`The confidential section of ${item} is not valid, so nothing was shared with the model. ${reason}`)
+      const raw = (() => {
+        try {
+          return JSON.parse(text)
+        } catch (error) {
+          throw fail(String(error))
+        }
+      })()
+      if (raw?.confidential === undefined) return []
+      const out = Secret.safeParse(raw.confidential)
+      if (out.success) return [out.data]
+      throw fail(out.error.issues.map((issue) => `${issue.path.join(".") || "confidential"}: ${issue.message}`).join("; "))
+    })
+    if (all.length === 0) return
+    return {
+      paths: all.flatMap((item) => item.paths),
+      terms: all.flatMap((item) => item.terms),
+      trusted: all.findLast((item) => item.trusted)?.trusted ?? ["local"],
+      models: all.findLast((item) => item.models)?.models,
     }
   }
 
@@ -209,6 +261,7 @@ export namespace WatchPolicy {
     const user = optional(file())
     return {
       version: 2,
+      ...((user.confidential ?? base.confidential) && { confidential: user.confidential ?? base.confidential }),
       rules: [...user.rules, ...base.rules, ...starter().rules],
     }
   }
@@ -228,6 +281,8 @@ export namespace WatchPolicy {
         return true
       }
     })()
+    if (lost && old?.includes('"confidential"') && !out.confidential)
+      throw new Error("The current policy has a confidential section that could not be read. Fix it before saving.")
     // Saving replaces the file, so keep a copy when it holds rules that could not be loaded.
     if (lost && old !== undefined) await fsp.writeFile(file().replace(/\.json$/, `.invalid-${Date.now()}.json`), old)
     await fsp.writeFile(file(), `${JSON.stringify(out, null, 2)}\n`)

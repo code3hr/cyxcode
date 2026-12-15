@@ -189,6 +189,8 @@ describe("secrets", () => {
         for (const raw of [body.slice(0, 30), "hunter2!", "s3cretpw"]) expect(out).not.toContain(raw)
       }
     }
+    for (const prefix of ["1: ", "<content>1: ", "  Line 3: ", ".env:3:", "C:\\app\\.env:3:", "+", "-"])
+      expect(Secrets.redact(`${prefix}DB_PASSWORD=hunter2!`).content).toBe(`${prefix}DB_PASSWORD=[REDACTED:env_secret:1]`)
     expect(Secrets.redact("DB_PASSWORD=hunter2!").content).toBe("DB_PASSWORD=[REDACTED:env_secret:1]")
   })
 

@@ -23,10 +23,10 @@ const detectors: Array<[name: string, regex: RegExp]> = [
   ["jwt", /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g],
   ["bearer_token", /\bBearer\s+[A-Za-z0-9._~+/=-]{24,}/g],
   ["url_credentials", /(\b[a-z][a-z0-9+.-]*:\/\/[^\s:@/]+:)([^\s@/$<{[]+)(?=@)/gi],
-  // KEY=value lines, as in .env files, where even a short value is real.
+  // KEY=value lines, as in .env files, where even a short value is real. Tools add line numbers and diff signs.
   [
     "env_secret",
-    /(^[ \t]*(?:export[ \t]+)?[A-Z0-9_]*(?:PASSWORD|PASSWD|SECRET|TOKEN|API_?KEY|ACCESS_KEY|PRIVATE_KEY)[A-Z0-9_]*[ \t]*=[ \t]*["']?)((?!process\.|import\.|os\.|env\b|true\b|false\b|null\b|None\b)[^\s"'`()[\]{}<>$]{6,})(?=["';,]?[ \t]*(?:#.*)?$)/gm,
+    /(^(?:<\w+>)?(?:[ \t]*(?:Line )?\d+[:|]|(?:[A-Za-z]:)?[^\s:=]+:\d+:|[+-])?[ \t]*(?:export[ \t]+)?[A-Z0-9_]*(?:PASSWORD|PASSWD|SECRET|TOKEN|API_?KEY|ACCESS_KEY|PRIVATE_KEY)[A-Z0-9_]*[ \t]*=[ \t]*["']?)((?!process\.|import\.|os\.|env\b|true\b|false\b|null\b|None\b)[^\s"'`()[\]{}<>$]{6,})(?=["';,]?[ \t]*(?:#.*)?$)/gm,
   ],
   [
     "named_secret",

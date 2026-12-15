@@ -1,3 +1,5 @@
+import { Confidential } from "@/cyxcode/watch/confidential"
+import { Provider } from "@/provider/provider"
 import { Tool } from "./tool"
 import DESCRIPTION from "./task.txt"
 import z from "zod"
@@ -161,6 +163,11 @@ export const TaskTool = Tool.define("task", async (ctx) => {
         await Branch.merge(session.id)
       } catch {}
 
+      await Confidential.handoff({
+        from: session.id,
+        to: ctx.sessionID,
+        model: await Provider.getModel(msg.info.providerID, msg.info.modelID),
+      })
       const text = result.parts.findLast((x) => x.type === "text")?.text ?? ""
 
       const output = [

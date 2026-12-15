@@ -9,6 +9,7 @@ import DESCRIPTION from "./grep.txt"
 import { Instance } from "../project/instance"
 import path from "path"
 import { assertExternalDirectory } from "./external-directory"
+import { Confidential } from "../cyxcode/watch/confidential"
 
 const MAX_LINE_LENGTH = 2000
 
@@ -80,6 +81,7 @@ export const GrepTool = Tool.define("grep", {
     // Handle both Unix (\n) and Windows (\r\n) line endings
     const lines = output.trim().split(/\r?\n/)
     const matches = []
+    const hidden = await Confidential.hidden(ctx.extra?.model)
 
     for (const line of lines) {
       if (!line) continue
@@ -90,6 +92,7 @@ export const GrepTool = Tool.define("grep", {
       const lineNum = parseInt(lineNumStr, 10)
       const lineText = lineTextParts.join("|")
 
+      if (hidden(filePath)) continue
       const stats = Filesystem.stat(filePath)
       if (!stats) continue
 

@@ -584,6 +584,9 @@ function extractKeywords(msgs: MessageV2.WithParts[]): string[] {
 
 async function captureFromCompaction(sessionID: string) {
   try {
+    // Memories are offered to every model, so they must not carry what only a trusted one may see.
+    const { Confidential } = await import("./watch/confidential")
+    if (await Confidential.marked(sessionID)) return
     const { MessageV2 } = await import("@/session/message-v2")
     const msgs: MessageV2.WithParts[] = []
     for await (const msg of MessageV2.stream(sessionID as any)) {

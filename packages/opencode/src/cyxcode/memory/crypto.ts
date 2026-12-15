@@ -52,6 +52,11 @@ export namespace MemoryCrypto {
     return sealed(privacy)
   }
 
+  /** The project's key as text, for naming things without revealing them. */
+  export async function secret() {
+    return b64(await key())
+  }
+
   export async function open(text: string) {
     if (!isEncrypted(text)) return text
     return (await decrypt(text)) ?? ""

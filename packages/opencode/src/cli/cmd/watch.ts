@@ -2,7 +2,8 @@ import type { Argv } from "yargs"
 import { cmd } from "./cmd"
 import { bootstrap } from "../bootstrap"
 import { CyxWatch, type WatchAlert, type WatchEntry } from "../../cyxcode"
-import type { WatchPolicy } from "../../cyxcode/watch/policy"
+import { Confidential } from "../../cyxcode/watch/confidential"
+import { WatchPolicy } from "../../cyxcode/watch/policy"
 
 function event(row: WatchEntry) {
   const info = [
@@ -165,9 +166,70 @@ const PolicyCommand = cmd({
   },
 })
 
+const ProtectCommand = cmd({
+  command: "protect [paths..]",
+  describe: "keep confidential files and names away from AI models",
+  builder: (yargs: Argv) =>
+    yargs
+      .positional("paths", {
+        describe: "files or folders to protect, written like .gitignore entries",
+        type: "string",
+        array: true,
+        default: [],
+      })
+      .option("term", {
+        describe: "name to replace with a placeholder, such as a product or customer name",
+        type: "string",
+        array: true,
+        default: [],
+      })
+      .option("trust", {
+        describe: 'model that may see confidential material, such as "ollama/*" ("local" means this computer)',
+        type: "string",
+        array: true,
+        default: [],
+      })
+      .option("allow", {
+        describe: 'use only these models in this project, such as "anthropic/*"',
+        type: "string",
+        array: true,
+        default: [],
+      }),
+  handler: async (args) => {
+    await bootstrap(process.cwd(), async () => {
+      const old = CyxWatch.policy()
+      const add = (list: string[] | undefined, more: unknown[]) => [...new Set([...(list ?? []), ...more.map(String)])]
+      // Git Bash and PowerShell complete paths with "./" and backslashes.
+      const paths = args.paths.map((item) => String(item).replaceAll("\\", "/").replace(/^\.\//, ""))
+      if ([paths, args.term, args.trust, args.allow].some((item) => item.length > 0))
+        await CyxWatch.savePolicy({
+          ...old,
+          confidential: {
+            paths: add(old.confidential?.paths, paths),
+            terms: add(old.confidential?.terms, args.term),
+            trusted: args.trust.length ? add(old.confidential?.trusted ?? ["local"], args.trust) : old.confidential?.trusted,
+            models: args.allow.length ? add(old.confidential?.models, args.allow) : old.confidential?.models,
+          },
+        })
+      const cfg = WatchPolicy.confidential()
+      if (!cfg) {
+        console.log("Nothing is protected yet. Example: cyxcode watch protect src/engine docs/ideas --term \"Project Falcon\"")
+        return
+      }
+      const files = await Confidential.list()
+      console.log(`Protected paths:  ${cfg.paths.join(", ") || "none"} (${files.length} files)`)
+      console.log(files.slice(0, 10).map((file) => `  ${file}`).concat(files.length > 10 ? `  and ${files.length - 10} more` : []).join("\n"))
+      console.log(`Protected names:  ${cfg.terms.join(", ") || "none"}`)
+      console.log(`Trusted models:   ${cfg.trusted.join(", ") || "none"}`)
+      console.log(`Allowed models:   ${cfg.models?.join(", ") ?? "any"}`)
+      console.log(`Policy file:      ${WatchPolicy.file()}`)
+    })
+  },
+})
+
 export const WatchCommand = cmd({
   command: "watch",
   describe: "inspect CyxWatch runtime telemetry",
-  builder: (yargs: Argv) => yargs.command(ReportCommand).command(RecentCommand).command(AlertCommand).command(PolicyCommand).demandCommand(),
+  builder: (yargs: Argv) => yargs.command(ReportCommand).command(RecentCommand).command(AlertCommand).command(PolicyCommand).command(ProtectCommand).demandCommand(),
   handler: () => {},
 })

@@ -10,6 +10,7 @@ import { Database, eq } from "@/storage/db"
 import { SessionShareTable } from "./share.sql"
 import { Log } from "@/util/log"
 import { Http } from "@/util/http"
+import { WatchPolicy } from "@/cyxcode/watch/policy"
 import type * as SDK from "@cyxcode/sdk/v2"
 
 export namespace ShareNext {
@@ -114,6 +115,7 @@ export namespace ShareNext {
 
   export async function create(sessionID: SessionID) {
     if (disabled) return { id: "", url: "", secret: "" }
+    if (WatchPolicy.confidential()) throw new Error("Sharing is off because this project has confidential rules")
     log.info("creating share", { sessionID })
     const req = await request()
     const response = await Http.fetch(`${req.baseUrl}${req.api.create}`, {
@@ -209,7 +211,7 @@ export namespace ShareNext {
       if (!queued) return
       queue.delete(sessionID)
       const share = get(sessionID)
-      if (!share) return
+      if (!share || WatchPolicy.confidential()) return
 
       const req = await request()
       const response = await Http.fetch(`${req.baseUrl}${req.api.sync(share.id)}`, {

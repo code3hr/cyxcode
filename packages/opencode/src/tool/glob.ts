@@ -6,6 +6,7 @@ import DESCRIPTION from "./glob.txt"
 import { Ripgrep } from "../file/ripgrep"
 import { Instance } from "../project/instance"
 import { assertExternalDirectory } from "./external-directory"
+import { Confidential } from "../cyxcode/watch/confidential"
 
 export const GlobTool = Tool.define("glob", {
   description: DESCRIPTION,
@@ -36,6 +37,7 @@ export const GlobTool = Tool.define("glob", {
     const limit = 100
     const files = []
     let truncated = false
+    const hidden = await Confidential.hidden(ctx.extra?.model)
     for await (const file of Ripgrep.files({
       cwd: search,
       glob: [params.pattern],
@@ -46,6 +48,7 @@ export const GlobTool = Tool.define("glob", {
         break
       }
       const full = path.resolve(search, file)
+      if (hidden(full)) continue
       const stats = Filesystem.stat(full)?.mtime.getTime() ?? 0
       files.push({
         path: full,

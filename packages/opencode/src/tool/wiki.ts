@@ -1,5 +1,6 @@
 import fs from "fs/promises"
 import z from "zod"
+import { Confidential } from "../cyxcode/watch/confidential"
 import { Wiki } from "../cyxcode/wiki"
 import { Tool } from "./tool"
 
@@ -72,6 +73,8 @@ export const WikiWriteTool = Tool.define("wikiwrite", {
     tags: z.array(z.string()).optional().describe("Short tags for later retrieval"),
   }),
   async execute(params, ctx) {
+    if (await Confidential.marked(ctx.sessionID))
+      throw new Error("This session contains confidential material, and wiki notes are shown to every model.")
     await ctx.ask({
       permission: "wikiwrite",
       patterns: [params.id ?? params.title],

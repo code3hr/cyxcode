@@ -5,7 +5,9 @@ import type { Permission } from "../permission"
 import type { SessionID, MessageID } from "../session/schema"
 import { Truncate } from "./truncate"
 import { CyxWatch } from "@/cyxcode/watch"
+import { Confidential } from "@/cyxcode/watch/confidential"
 import { WatchSecret } from "@/cyxcode/watch/secret"
+import { Instance } from "@/project/instance"
 
 export namespace Tool {
   interface Metadata {
@@ -69,8 +71,13 @@ export namespace Tool {
               { cause: error },
             )
           }
+          const real = await Confidential.call(id, args, {
+            sessionID: ctx.sessionID,
+            model: ctx.extra?.model,
+            cwd: () => Instance.directory,
+          })
           const result = await CyxWatch.call(() =>
-            execute(args, {
+            execute(real, {
               ...ctx,
               ask: async (input) => {
                 await ctx.ask(input)

@@ -24,6 +24,7 @@ import { Flag } from "@/flag/flag"
 import { Permission } from "@/permission"
 import { Auth } from "@/auth"
 import { CyxWatch } from "@/cyxcode/watch"
+import { Confidential } from "@/cyxcode/watch/confidential"
 import { WatchSecret } from "@/cyxcode/watch/secret"
 
 export namespace LLM {
@@ -98,6 +99,7 @@ export namespace LLM {
       modelID: input.model.id,
       providerID: input.model.providerID,
     })
+    const gate = await Confidential.gate(input.model, input.sessionID)
     const [language, cfg, provider, auth] = await Promise.all([
       Provider.getLanguage(input.model),
       Config.get(),
@@ -146,6 +148,9 @@ export namespace LLM {
       system.length = 0
       system.push(header, rest.join("\n"))
     }
+    // Some providers take the system prompt outside the messages, so it is cleaned here as well.
+    system.splice(0, system.length, ...system.map(gate.text))
+    if (gate.active) system.push(Confidential.NOTICE)
 
     const variant =
       !input.small && input.model.variants && input.user.variant ? input.model.variants[input.user.variant] : {}
@@ -277,7 +282,7 @@ export namespace LLM {
           })
           const output = typeof result === "string" ? result : (result?.output ?? JSON.stringify(result))
           return {
-            result: output,
+            result: gate.text(output),
             metadata: typeof result === "object" ? result?.metadata : undefined,
             title: typeof result === "object" ? result?.title : undefined,
           }
@@ -349,6 +354,12 @@ export namespace LLM {
                 args.params.prompt = ProviderTransform.message(args.params.prompt, input.model, options)
               }
               return args.params
+            },
+          },
+          {
+            // Last, so it sees exactly what the provider will receive.
+            async transformParams(args) {
+              return { ...args.params, prompt: gate.value(args.params.prompt), tools: gate.value(args.params.tools) }
             },
           },
         ],

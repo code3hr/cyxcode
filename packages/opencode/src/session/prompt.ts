@@ -1519,12 +1519,13 @@ export namespace SessionPrompt {
 
               if (part.mime === "application/x-directory") {
                 const args = { filePath: filepath }
+                const model = await Provider.getModel(info.model.providerID, info.model.modelID)
                 const listCtx: Tool.Context = {
                   sessionID: input.sessionID,
                   abort: new AbortController().signal,
                   agent: input.agent!,
                   messageID: info.id,
-                  extra: { bypassCwdCheck: true },
+                  extra: { bypassCwdCheck: true, model },
                   messages: [],
                   metadata: async () => {},
                   ask: async () => {},

@@ -260,6 +260,8 @@ export namespace Session {
         agent: original.agent,
         model: original.model,
       })
+      const { Confidential } = await import("@/cyxcode/watch/confidential")
+      if (await Confidential.marked(original.id)) Confidential.mark(session.id)
       const msgs = await messages({ sessionID: input.sessionID })
       const idMap = new Map<string, MessageID>()
 
