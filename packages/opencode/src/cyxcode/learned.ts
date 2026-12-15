@@ -15,6 +15,7 @@ import { BaseSkill } from "./base-skill"
 import type { Pattern, Fix } from "./types"
 import { Log } from "@/util/log"
 import { CyxPaths } from "./paths"
+import { Secrets } from "./secrets"
 
 const log = Log.create({ service: "cyxcode-learned" })
 
@@ -50,7 +51,12 @@ export namespace PendingCapture {
       }
     }
     const entries = buffer.get(messageID) || []
-    entries.push({ errorOutput: errorOutput.slice(0, 2000), failedCommand, exitCode })
+    // Learned patterns are saved to disk and may be shared, so keep secrets out from the start.
+    entries.push({
+      errorOutput: Secrets.redact(errorOutput).content.slice(0, 2000),
+      failedCommand: Secrets.redact(failedCommand).content,
+      exitCode,
+    })
     buffer.set(messageID, entries)
   }
 
@@ -368,6 +374,7 @@ export function generatePattern(
 // --- LearnedSkill ---
 
 export class LearnedSkill extends BaseSkill {
+  protected override contextual = false
   name = "learned"
   description = "Patterns learned from AI-handled errors"
   version = "1.0.0"

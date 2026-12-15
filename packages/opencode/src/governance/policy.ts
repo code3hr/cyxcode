@@ -245,7 +245,13 @@ export namespace GovernancePolicy {
         return false
       }
       const command = args.command || ""
-      const commandMatches = policy.commands.some((pattern) => Wildcard.match(command, pattern))
+      const matches = (text: string) => policy.commands!.some((pattern) => Wildcard.match(text, pattern))
+      // Approving "git status" must not approve what is chained after it; blocking applies to any part.
+      const parts = command.replace(/\d*>&\d|&>/g, " ").split(/&&|\|\||[;|&\n`]|\$\(/).map((part: string) => part.trim()).filter(Boolean)
+      const commandMatches =
+        policy.action === "auto-approve"
+          ? matches(command) && parts.every(matches)
+          : matches(command) || parts.some(matches)
       if (!commandMatches) {
         return false
       }

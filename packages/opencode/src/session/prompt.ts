@@ -39,6 +39,7 @@ import { ConfigMarkdown } from "../config/markdown"
 import { SessionSummary } from "./summary"
 import { NamedError } from "@cyxcode/util/error"
 import { getRouter, initCyxCode } from "../cyxcode"
+import { WatchSecret } from "../cyxcode/watch/secret"
 import { Recall } from "../cyxcode/recall"
 import { fn } from "@/util/fn"
 import { SessionProcessor } from "./processor"
@@ -1188,7 +1189,8 @@ export namespace SessionPrompt {
           }
         }
 
-        const truncated = await Truncate.output(textParts.join("\n\n"), {}, input.agent)
+        const scan = await WatchSecret.scan({ source: `mcp:${key}`, text: textParts.join("\n\n") })
+        const truncated = await Truncate.output(scan.content, {}, input.agent)
         const metadata = {
           ...(result.metadata ?? {}),
           truncated: truncated.truncated,
@@ -1205,7 +1207,15 @@ export namespace SessionPrompt {
             sessionID: ctx.sessionID,
             messageID: input.processor.message.id,
           })),
-          content: result.content, // directly return content to preserve ordering when outputting to model
+          content: scan.redacted
+            ? result.content.map((part: { type: string; text?: string; resource?: { text?: string } }) => ({
+                ...part,
+                ...(part.text && { text: WatchSecret.redact(part.text).content }),
+                ...(part.resource?.text && {
+                  resource: { ...part.resource, text: WatchSecret.redact(part.resource.text).content },
+                }),
+              }))
+            : result.content, // directly return content to preserve ordering when outputting to model
         }
       }
       tools[key] = item
@@ -2043,7 +2053,7 @@ NOTE: At any point in time through this workflow you should feel free to ask the
       initCyxCode()
       await getRouter().ready
       const router = getRouter()
-      const matches = router.findMatching(output)
+      const matches = router.findMatching(output, input.command)
       if (matches.length > 0) {
         const best = matches[0]
         const fixes = best.match.pattern.fixes
@@ -2083,6 +2093,8 @@ NOTE: At any point in time through this workflow you should feel free to ask the
       }
     }
 
+    // The next turn sends this output to the model.
+    output = (await WatchSecret.scan({ source: "shell", text: output })).content
     msg.time.completed = Date.now()
     await Session.updateMessage(msg)
     if (part.state.status === "running") {

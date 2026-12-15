@@ -97,7 +97,7 @@ export const scanPatterns: Pattern[] = [
   // DIRECTORY TRAVERSAL
   {
     id: "scan-directory-traversal",
-    regex: /directory traversal|path traversal|\.\.\/|LFI.*vulnerable/i,
+    regex: /directory traversal|path traversal|LFI.*vulnerable/i,
     category: "scan",
     description: "Directory traversal vulnerability detected",
     fixes: [

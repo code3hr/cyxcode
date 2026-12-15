@@ -26,7 +26,7 @@ test.each([
     },
   })
   const requests: Request[] = []
-  const fetcher = spyOn(Http, "fetch").mockImplementation(async (input, init) => {
+  const fetcher = spyOn(Http, "configured").mockImplementation(async (input, init) => {
     requests.push(new Request(input, init))
     return Response.json({
       candidates: [{ content: { role: "model", parts: [{ text: "ok" }] }, finishReason: "STOP" }],

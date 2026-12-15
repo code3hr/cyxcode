@@ -175,10 +175,31 @@ export namespace WatchPolicy {
     return parse(JSON.parse(fs.readFileSync(p, "utf-8")))
   }
 
+  const warned = new Set<string>()
+
+  function warn(file: string, text: string) {
+    if (warned.has(file + text)) return
+    warned.add(file + text)
+    void import("../../util/log").then(({ Log }) => Log.create({ service: "cyxwatch" }).warn(text, { file }))
+  }
+
+  /** One mistyped rule must not switch off the others: keep every valid rule and report the rest. */
   function optional(p: string): Config {
+    if (!fs.existsSync(p)) return blank()
     try {
       return read(p)
+    } catch {}
+    try {
+      const raw: unknown = JSON.parse(fs.readFileSync(p, "utf-8"))
+      const list = raw && typeof raw === "object" && "rules" in raw && Array.isArray(raw.rules) ? raw.rules : []
+      const rules = list.flatMap((item: unknown) => {
+        const out = Rule.safeParse(item)
+        return out.success ? [out.data] : []
+      })
+      warn(p, `Ignored ${list.length - rules.length} invalid policy rule(s)`)
+      return { version: 2, rules }
     } catch {
+      warn(p, "Policy file is not valid JSON; only the built-in rules apply")
       return blank()
     }
   }
@@ -199,6 +220,16 @@ export namespace WatchPolicy {
   export async function save(cfg: Config) {
     const out = parse(cfg)
     await fsp.mkdir(path.dirname(file()), { recursive: true })
+    const old = await fsp.readFile(file(), "utf-8").catch(() => undefined)
+    const lost = (() => {
+      try {
+        return old !== undefined && !check(JSON.parse(old)).ok
+      } catch {
+        return true
+      }
+    })()
+    // Saving replaces the file, so keep a copy when it holds rules that could not be loaded.
+    if (lost && old !== undefined) await fsp.writeFile(file().replace(/\.json$/, `.invalid-${Date.now()}.json`), old)
     await fsp.writeFile(file(), `${JSON.stringify(out, null, 2)}\n`)
     return out
   }

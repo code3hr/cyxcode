@@ -276,7 +276,7 @@ export const BashTool = Tool.define("bash", async () => {
         await getRouter().ready
         const router = getRouter()
         if (Flag.CYXCODE_DEBUG) log.info("cyxcode router", { skills: router.all().length })
-        const matches = router.findMatching(output)
+        const matches = router.findMatching(output, params.command)
         if (matches.length > 0) {
           const best = matches[0]
           const fixes = best.match.pattern.fixes

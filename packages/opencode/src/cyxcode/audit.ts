@@ -23,6 +23,7 @@
  * @module cyxcode/audit
  */
 
+import { Secrets } from "./secrets"
 import { Storage } from "../storage/storage"
 import { Instance } from "../project/instance"
 import { Bus } from "../bus"
@@ -69,7 +70,8 @@ export function redactSecrets(text: string): string {
   for (const [name, pattern] of Object.entries(SECRET_PATTERNS)) {
     clean = clean.replace(pattern, `[REDACTED:${name}]`)
   }
-  return clean
+  // The patterns above favour caution for stored text; this adds every format hidden from models.
+  return Secrets.redact(clean, (name) => `[REDACTED:${name}]`).content
 }
 
 // ============================================================================

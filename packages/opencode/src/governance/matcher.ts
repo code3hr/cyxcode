@@ -100,6 +100,8 @@ export namespace GovernanceMatcher {
     // Check if URL and extract hostname
     try {
       const url = new URL(trimmed)
+      // An address inside a URL is still an address, so IP rules must apply to it.
+      if (IPV4_REGEX.test(url.hostname)) return { raw: trimmed, type: "ip", normalized: url.hostname }
       return {
         raw: trimmed,
         type: "url",

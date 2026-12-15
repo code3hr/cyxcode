@@ -47,6 +47,11 @@ export namespace MemoryCrypto {
     return text.trim().startsWith(`${mark}.`)
   }
 
+  /** Whether text with this privacy is stored encrypted. */
+  export function seals(privacy?: Privacy) {
+    return sealed(privacy)
+  }
+
   export async function open(text: string) {
     if (!isEncrypted(text)) return text
     return (await decrypt(text)) ?? ""

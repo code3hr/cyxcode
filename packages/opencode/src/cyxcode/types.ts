@@ -148,7 +148,7 @@ export interface PatternSkill {
   patterns: Pattern[]
   
   /** Match an error against patterns */
-  match(error: string): PatternMatch | null
+  match(error: string, command?: string): PatternMatch | null
   
   /** Execute a fix */
   execute(ctx: SkillContext, match: PatternMatch): Promise<SkillResult>
@@ -166,7 +166,7 @@ export interface SkillRegistry {
   all(): PatternSkill[]
   
   /** Find skills that might handle an error */
-  findMatching(error: string): Array<{ skill: PatternSkill; match: PatternMatch }>
+  findMatching(error: string, command?: string): Array<{ skill: PatternSkill; match: PatternMatch }>
   
   /** Get pattern stats */
   stats(): {

@@ -5,7 +5,22 @@
 import type { Pattern, PatternMatch, PatternSkill, SkillContext, SkillResult, Fix } from "./types"
 import { Template } from "./template"
 
+const tools: Record<string, RegExp | undefined> = {
+  ansible: /\bansible/i,
+  cicd: /\b(gh|glab|act|gitlab|github|jenkins|circleci|ci)\b/i,
+  cloud: /\b(aws|sam|cdk|gcloud|gsutil|bq|az|azd)\b/i,
+  kubernetes: /\b(kubectl|k9s|helm|minikube|kind|k3s|kustomize|oc|skaffold)\b/i,
+  terraform: /\b(terraform|tofu|terragrunt|tf)\b/i,
+  auth: /\b(curl|wget|https?|gh|git|npm|pnpm|yarn|bun|docker|aws|gcloud|az|oauth|jwt|login)\b/i,
+  network: /\b(curl|wget|https?|ssh|ping|nc|nmap|dig|nslookup|iptables|ufw|firewall\S*|openvpn|wg|vpn)\b/i,
+  scan: /\b(nmap|nikto|sqlmap|snyk|trivy|semgrep|gitleaks|trufflehog|bandit|zap|nuclei|audit|scan)\b/i,
+  ssh: /\b(ssh\S*|scp|sftp|rsync|git)\b/i,
+  ssl: /\b(openssl|curl|wget|https?|git|npm|pnpm|yarn|bun|pip3?|docker|certbot|ssl|tls)\b/i,
+}
+
 export abstract class BaseSkill implements PatternSkill {
+  /** Built-in tool patterns apply only to commands that use the tool; learned ones match on their own. */
+  protected contextual = true
   abstract name: string
   abstract description: string
   abstract version: string
@@ -15,8 +30,11 @@ export abstract class BaseSkill implements PatternSkill {
   /**
    * Match an error against all patterns in this skill
    */
-  match(error: string): PatternMatch | null {
+  match(error: string, command?: string): PatternMatch | null {
     for (const pattern of this.patterns) {
+      // "Pending" in a test report is not a Kubernetes problem: the command has to involve the tool.
+      const tool = tools[pattern.category]
+      if (this.contextual && command !== undefined && tool && !tool.test(command)) continue
       const regexMatch = pattern.regex.exec(error)
       if (regexMatch) {
         const captures = regexMatch.slice(1)

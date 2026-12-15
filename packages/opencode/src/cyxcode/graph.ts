@@ -205,8 +205,8 @@ function extract(msgs: MessageV2.WithParts[]): string[] {
 
       if (part.type !== "tool" || part.state.status !== "completed") continue
       const input = part.state.input
-      if (input?.file_path) {
-        const fp = String(input.file_path)
+      if (input?.filePath ?? input?.file_path) {
+        const fp = String(input.filePath ?? input.file_path)
         out.add(path.basename(fp).toLowerCase())
         out.add(path.basename(fp, path.extname(fp)).toLowerCase())
       }

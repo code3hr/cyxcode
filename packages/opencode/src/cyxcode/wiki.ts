@@ -135,7 +135,7 @@ async function plain(text: string) {
 
 function strip(text: string): string {
   return text
-    .replace(/^---[\s\S]*?---\s*/m, "")
+    .trim()
     .replace(/^#\s+.+\n?/, "")
     .trim()
 }
@@ -158,6 +158,13 @@ function kind(file: string): WikiPage["kind"] {
 function full(page: Pick<WikiPage, "path" | "kind">): string {
   if (page.kind === "wiki") return path.join(CyxPaths.projectDir(), page.path)
   return path.join(CyxPaths.projectRoot(), page.path)
+}
+
+/** The index comes with the repository, so ignore pages that point outside the project. */
+function inside(page: WikiPage) {
+  if (typeof page?.path !== "string" || !/\.md$/i.test(page.path)) return false
+  const rel = path.relative(page.kind === "wiki" ? CyxPaths.projectDir() : CyxPaths.projectRoot(), full(page))
+  return rel !== "" && !path.isAbsolute(rel) && rel.split(path.sep)[0] !== ".."
 }
 
 function priv(page: WikiPage): WikiPage {
@@ -199,7 +206,6 @@ function title(data: Record<string, unknown>, text: string, file: string): strin
 
 function summary(text: string): string {
   const clean = text
-    .replace(/^---[\s\S]*?---\s*/m, "")
     .replace(/^#.+$/m, "")
     .trim()
 
@@ -277,8 +283,8 @@ function extract(msgs: MessageV2.WithParts[]): string[] {
       }
       if (part.type === "tool" && part.state.status === "completed") {
         const input = part.state.input
-        if (input?.file_path) {
-          const fp = String(input.file_path)
+        if (input?.filePath ?? input?.file_path) {
+          const fp = String(input.filePath ?? input.file_path)
           out.add(path.basename(fp).toLowerCase())
           out.add(path.basename(fp, path.extname(fp)).toLowerCase())
         }
@@ -365,10 +371,15 @@ async function sync(idx: WikiIndex): Promise<void> {
     const file = full(page)
     const md = await ConfigMarkdown.parse(file).catch(() => undefined)
     if (!md) return
-    const text = await plain(md.content)
-    const title = typeof md.data.title === "string" ? md.data.title : page.title
-    const tags = Array.isArray(md.data.tags) ? md.data.tags.filter((tag): tag is string => typeof tag === "string") : page.tags
-    await fs.writeFile(file, await renderStore({ title, body: strip(text), tags }, MemoryPrivacy.classify(page)))
+    // These are the user's notes: touch one only when its encryption has to change, and keep the rest as written.
+    const privacy = MemoryPrivacy.classify(page)
+    if (MemoryCrypto.seals(privacy) === MemoryCrypto.isEncrypted(md.content)) return
+    const next = await MemoryCrypto.store(md.content, privacy)
+    // Without the right key the note cannot be opened; leave it for when the key is back.
+    if (next === md.content) return
+    // Encryption covers the heading too, so keep the title readable for links.
+    const data = MemoryCrypto.isEncrypted(next) ? { title: page.title, ...md.data } : md.data
+    await fs.writeFile(file, matter.stringify(next, data))
   }))
 }
 
@@ -386,7 +397,7 @@ export namespace Wiki {
     if (!content) return { version: 1, pages: [] }
     try {
       const idx = JSON.parse(content) as WikiIndex
-      return { version: 1, pages: idx.pages.map(priv) }
+      return { version: 1, pages: idx.pages.filter(inside).map(priv) }
     } catch {
       return { version: 1, pages: [] }
     }
@@ -683,7 +694,9 @@ export namespace Wiki {
 
     const file = full(page)
     const md = await ConfigMarkdown.parse(file).catch(() => undefined)
-    const body = strip(await plain(md?.content ?? ""))
+    const open = await plain(md?.content ?? "")
+    if (md && !open && MemoryCrypto.isEncrypted(md.content)) throw new Error("wiki note cannot be decrypted")
+    const body = strip(open)
     const tags = Array.isArray(md?.data?.tags)
       ? md?.data?.tags.filter((tag): tag is string => typeof tag === "string")
       : page.tags

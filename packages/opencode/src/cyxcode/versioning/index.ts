@@ -182,7 +182,8 @@ function extractFiles(msgs: MessageV2.WithParts[]): string[] {
     for (const part of msg.parts) {
       if (part.type === "tool" && part.state.status === "completed") {
         const input = part.state.input as Record<string, any>
-        if (input?.file_path) files.add(String(input.file_path))
+        const file = input?.filePath ?? input?.file_path
+        if (file) files.add(String(file))
         if (input?.path && typeof input.path === "string" && input.path.length > 0) {
           files.add(input.path)
         }

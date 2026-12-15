@@ -58,11 +58,11 @@ export class SkillRouterImpl implements SkillRegistry {
   /**
    * Find all skills that match an error
    */
-  findMatching(error: string): Array<{ skill: PatternSkill; match: PatternMatch }> {
+  findMatching(error: string, command?: string): Array<{ skill: PatternSkill; match: PatternMatch }> {
     const matches: Array<{ skill: PatternSkill; match: PatternMatch }> = []
 
     for (const skill of this.skills.values()) {
-      const match = skill.match(error)
+      const match = skill.match(error, command)
       if (match) {
         matches.push({ skill, match })
       }
@@ -207,7 +207,7 @@ export const SkillRouter = {
   register: (skill: PatternSkill) => getRouter().register(skill),
   all: () => getRouter().all(),
   get: (name: string) => getRouter().get(name),
-  findMatching: (error: string) => getRouter().findMatching(error),
+  findMatching: (error: string, command?: string) => getRouter().findMatching(error, command),
   route: (ctx: SkillContext) => getRouter().route(ctx),
   recordMatch: (name: string) => getRouter().recordMatch(name),
   recordMiss: (id?: string, output?: string, command?: string, code?: number) =>

@@ -117,7 +117,7 @@ export const cloudPatterns: Pattern[] = [
   // CLOUD - RATE LIMIT
   {
     id: "cloud-rate-limit",
-    regex: /Rate Exceeded|Throttling|RequestLimitExceeded|rateLimitExceeded|429/i,
+    regex: /Rate Exceeded|Throttling|RequestLimitExceeded|rateLimitExceeded|\b429\b.*(?:too many|rate|quota)/i,
     category: "cloud",
     description: "Cloud API rate limit exceeded",
     fixes: [

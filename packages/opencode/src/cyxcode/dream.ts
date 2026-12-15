@@ -138,49 +138,29 @@ export namespace Dream {
     const index = await Memory.readIndex()
     if (index.entries.length < 2) return { merged: 0 }
 
-    const toRemove = new Set<string>()
-    let merged = 0
-
-    for (let i = 0; i < index.entries.length; i++) {
-      if (toRemove.has(index.entries[i].id)) continue
-      for (let j = i + 1; j < index.entries.length; j++) {
-        if (toRemove.has(index.entries[j].id)) continue
-
-        const a = index.entries[i]
-        const b = index.entries[j]
-
-        // Jaccard similarity on tags
-        const setA = new Set(a.tags)
-        const setB = new Set(b.tags)
-        const intersection = [...setA].filter(t => setB.has(t)).length
-        const union = new Set([...setA, ...setB]).size
-
-        if (union > 0 && intersection / union > 0.5) {
-          // Merge: keep higher accessCount, union tags
-          const keep = a.accessCount >= b.accessCount ? a : b
-          const drop = keep === a ? b : a
-
-          keep.tags = [...new Set([...a.tags, ...b.tags])]
-          if (keep.summary.length < drop.summary.length) keep.summary = drop.summary
-
-          toRemove.add(drop.id)
-          merged++
-
-          // Delete dropped file
-          try {
-            await fs.unlink(path.join(Memory.getBasePath(), drop.file))
-          } catch {}
+    return Memory.edit(async (data) => {
+      const kept = new Map<string, MemoryIndex["entries"][number]>()
+      const drop = new Set<string>()
+      for (const entry of data.entries) {
+        // Shared tags only mean a shared topic. Merge notes whose text is the same; keep everything else.
+        const text = (await Memory.body(entry).catch(() => "")).replace(/\s+/g, " ").trim()
+        if (!text) continue
+        const same = kept.get(text)
+        if (!same) {
+          kept.set(text, entry)
+          continue
         }
+        const [keep, gone] = same.accessCount >= entry.accessCount ? [same, entry] : [entry, same]
+        keep.tags = [...new Set([...same.tags, ...entry.tags])]
+        if (keep.summary.length < gone.summary.length) keep.summary = gone.summary
+        kept.set(text, keep)
+        drop.add(gone.id)
+        await fs.unlink(path.join(Memory.getBasePath(), gone.file)).catch(() => {})
       }
-    }
-
-    if (merged > 0) {
-      index.entries = index.entries.filter(e => !toRemove.has(e.id))
-      await Memory.writeIndex(index)
-      log.debug("Merged memories", { merged })
-    }
-
-    return { merged }
+      data.entries = data.entries.filter((entry) => !drop.has(entry.id))
+      if (drop.size > 0) log.debug("Merged memories", { merged: drop.size })
+      return { merged: drop.size }
+    })
   }
 
   /**
@@ -191,19 +171,14 @@ export namespace Dream {
     let removedPatterns = 0
 
     // Validate memory files exist
+    const base = Memory.getBasePath()
     const index = await Memory.readIndex()
-    const validEntries = []
-    for (const entry of index.entries) {
-      try {
-        await fs.access(path.join(Memory.getBasePath(), entry.file))
-        validEntries.push(entry)
-      } catch {
-        removedMemories++
-      }
-    }
-    if (removedMemories > 0) {
-      index.entries = validEntries
-      await Memory.writeIndex(index)
+    const gone = new Set(index.entries.filter((entry) => !existsSync(path.join(base, entry.file))).map((entry) => entry.id))
+    if (gone.size > 0) {
+      await Memory.edit((data) => {
+        data.entries = data.entries.filter((entry) => !gone.has(entry.id))
+      })
+      removedMemories = gone.size
     }
 
     // Validate learned pattern regexes

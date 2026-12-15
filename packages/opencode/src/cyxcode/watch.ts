@@ -461,13 +461,15 @@ function guard(input: Request): WatchGuard {
   const each = (key: string) =>
     input.patterns.map((item) => ({ ...input, patterns: [item], metadata: { ...input.metadata, [key]: item } }))
   const parts = (() => {
+    if (input.permission === "bash") {
+      if (typeof input.metadata?.command !== "string") return each("command")
+      return input.patterns.length > 1 ? [input, ...each("command")] : [input]
+    }
     if (input.patterns.length < 2) return [input]
-    if (input.permission === "bash")
-      return typeof input.metadata?.command === "string" ? [input, ...each("command")] : each("command")
     if (["edit", "write", "read"].includes(input.permission)) return each("filepath")
     return [input]
   })()
-  return parts.map(inspect).reduce((a, b) => (rank[b.decision] > rank[a.decision] ? b : a))
+  return (parts.length > 0 ? parts : [input]).map(inspect).reduce((a, b) => (rank[b.decision] > rank[a.decision] ? b : a))
 }
 
 function approval(input: Request) {

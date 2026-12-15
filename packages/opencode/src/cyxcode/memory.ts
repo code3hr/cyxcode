@@ -17,6 +17,8 @@ import { Wiki } from "./wiki"
 import { CyxWatch } from "./watch"
 import { MemoryPrivacy, type MemoryApproval, type Privacy } from "./memory/privacy"
 import { MemoryCrypto } from "./memory/crypto"
+import { randomUUID } from "node:crypto"
+import { Lock } from "../util/lock"
 
 const log = Log.create({ service: "cyxcode-memory" })
 
@@ -137,13 +139,68 @@ function basePath(): string {
   return CyxPaths.memoryDir()
 }
 
-function indexPath(): string {
-  return path.join(basePath(), "index.json")
+// --- Index I/O ---
+
+/** Index files come with the repository, so an entry may only name a note inside its own directory. */
+function valid(entry: Partial<MemoryEntry> | null): entry is MemoryEntry {
+  return (
+    typeof entry?.id === "string" &&
+    typeof entry.file === "string" &&
+    /^[^\\/:]+\.md$/i.test(entry.file) &&
+    Array.isArray(entry.tags) &&
+    typeof entry.summary === "string"
+  )
 }
 
-// --- File I/O with write lock ---
+function parse(raw: string): MemoryIndex | undefined {
+  try {
+    const idx = JSON.parse(raw) as Partial<MemoryIndex> | null
+    if (!Array.isArray(idx?.entries)) return
+    return { version: 1, entries: idx.entries.filter(valid).map(norm) }
+  } catch {}
+}
 
-let writeLock: Promise<void> = Promise.resolve()
+async function open(dir: string): Promise<MemoryIndex> {
+  const raw = await fs.readFile(path.join(dir, "index.json"), "utf-8").catch(() => undefined)
+  if (raw === undefined) return { version: 1, entries: [] }
+  const idx = parse(raw)
+  if (!idx) log.warn("Memory index is not readable", { dir })
+  return idx ?? { version: 1, entries: [] }
+}
+
+/** Serialize the complete read/modify/write operation so concurrent saves keep every entry. */
+async function change<T>(dir: string, fn: (data: MemoryIndex) => T | Promise<T>): Promise<T> {
+  const file = path.join(dir, "index.json")
+  using _ = await Lock.write(file)
+  const raw = await fs.readFile(file, "utf-8").catch((err: NodeJS.ErrnoException) => {
+    if (err.code === "ENOENT") return undefined
+    throw err
+  })
+  const idx = raw === undefined ? undefined : parse(raw)
+  if (raw !== undefined && !idx) {
+    // Keep a damaged index for recovery instead of replacing it with an empty one.
+    const kept = path.join(dir, `index.damaged-${Date.now()}.json`)
+    await fs.rename(file, kept)
+    log.warn("Memory index was damaged and has been set aside", { kept })
+  }
+  const data = idx ?? { version: 1, entries: [] }
+  const before = JSON.stringify(data)
+  const result = await fn(data)
+  if (JSON.stringify(data) !== before) await put(dir, data)
+  return result
+}
+
+async function put(dir: string, data: MemoryIndex) {
+  await fs.mkdir(dir, { recursive: true })
+  const file = path.join(dir, "index.json")
+  const tmp = `${file}.${randomUUID()}.tmp`
+  try {
+    await fs.writeFile(tmp, JSON.stringify(data, null, 2))
+    await fs.rename(tmp, file)
+  } finally {
+    await fs.rm(tmp, { force: true })
+  }
+}
 
 export namespace Memory {
   export function presets(): MemoryPreset[] {
@@ -168,26 +225,31 @@ export namespace Memory {
 
   export async function applyPreset(id: MemoryPreset["id"]) {
     if (!presetIDs.includes(id)) return undefined
-    const idx = await readIndex()
-    const entries = idx.entries.map((entry) => preset(entry, id))
-    const updated = entries.filter((entry, i) => entry.privacy !== norm(idx.entries[i]!).privacy).length
-    await syncContent(basePath(), entries)
-    await writeIndex({ version: 1, entries })
-    return {
-      preset: presets().find((item) => item.id === id)!,
-      updated,
-      entries,
-    }
+    return edit(async (idx) => {
+      const entries = idx.entries.map((entry) => preset(entry, id))
+      const updated = entries.filter((entry, i) => entry.privacy !== norm(idx.entries[i]!).privacy).length
+      await syncContent(basePath(), entries)
+      idx.entries = entries
+      return {
+        preset: presets().find((item) => item.id === id)!,
+        updated,
+        entries,
+      }
+    })
   }
 
   export async function readIndex(): Promise<MemoryIndex> {
-    try {
-      const content = await fs.readFile(indexPath(), "utf-8")
-      const idx = JSON.parse(content) as MemoryIndex
-      return { version: 1, entries: idx.entries.map(norm) }
-    } catch {
-      return { version: 1, entries: [] }
-    }
+    return open(basePath())
+  }
+
+  /** Change the project index while holding its lock. Do not call other index writers from the callback. */
+  export async function edit<T>(fn: (data: MemoryIndex) => T | Promise<T>): Promise<T> {
+    return change(basePath(), fn)
+  }
+
+  /** Read one note's text. */
+  export async function body(entry: MemoryEntry) {
+    return readContent(path.join(basePath(), entry.file))
   }
 
   export function getBasePath(): string {
@@ -195,63 +257,41 @@ export namespace Memory {
   }
 
   export async function writeIndex(data: MemoryIndex): Promise<void> {
-    writeLock = writeLock.then(async () => {
-      await fs.mkdir(basePath(), { recursive: true })
-      await fs.writeFile(indexPath(), JSON.stringify(data, null, 2))
-    }).catch(e => log.warn("Failed to write memory index", { error: e }))
-    await writeLock
+    using _ = await Lock.write(path.join(basePath(), "index.json"))
+    await put(basePath(), data)
   }
 
   export async function save(id: string, tags: string[], summary: string, content: string, scope: "project" | "global" = "project"): Promise<void> {
     const dir = scope === "global" ? CyxPaths.globalMemoryDir() : basePath()
-    const idxPath = path.join(dir, "index.json")
+    // Ids become file names.
+    const file = id.replace(/[^\w.-]+/g, "-") + ".md"
+    const saved = await change(dir, async (data) => {
+      // Dedup by id, or by similar content (check summary overlap)
+      if (data.entries.some((item) => item.id === id || item.summary === summary || item.file === file)) return false
 
-    // Read index from target dir
-    let data: MemoryIndex
-    try {
-      const raw = await fs.readFile(idxPath, "utf-8")
-      data = JSON.parse(raw) as MemoryIndex
-    } catch {
-      data = { version: 1, entries: [] }
-    }
+      const entry = norm({
+        id,
+        file,
+        tags,
+        summary,
+        created: new Date().toISOString().slice(0, 10),
+        accessed: new Date().toISOString().slice(0, 10),
+        accessCount: 0,
+        privacy: "private",
+      })
 
-    // Dedup by id
-    if (data.entries.some(e => e.id === id)) return
-
-    // Dedup by similar content (check summary overlap)
-    const existing = data.entries.find(e => e.summary === summary)
-    if (existing) return
-
-    const file = id + ".md"
-    const entry = norm({
-      id,
-      file,
-      tags,
-      summary,
-      created: new Date().toISOString().slice(0, 10),
-      accessed: new Date().toISOString().slice(0, 10),
-      accessCount: 0,
-      privacy: "private",
-    })
-
-    // Write memory file
-    await fs.mkdir(dir, { recursive: true })
-    await storeContent(path.join(dir, file), content, entry.privacy)
-
-    data.entries.push(entry)
-
-    // Cap entries
-    while (data.entries.length > MAX_ENTRIES) {
-      const oldest = data.entries.shift()!
-      try { await fs.unlink(path.join(dir, oldest.file)) } catch {}
-    }
-
-    // Write index
-    writeLock = writeLock.then(async () => {
+      // Write memory file
       await fs.mkdir(dir, { recursive: true })
-      await fs.writeFile(idxPath, JSON.stringify(data, null, 2))
-    }).catch(e => log.warn("Failed to write memory index", { error: e }))
-    await writeLock
+      await storeContent(path.join(dir, file), content, entry.privacy)
+      data.entries.push(entry)
+
+      // Cap entries
+      for (const oldest of data.entries.splice(0, Math.max(0, data.entries.length - MAX_ENTRIES))) {
+        await fs.unlink(path.join(dir, oldest.file)).catch(() => {})
+      }
+      return true
+    })
+    if (!saved) return
 
     void CyxWatch.memory({
       action: "write",
@@ -322,19 +362,21 @@ export namespace Memory {
   }
 
   export async function update(id: string, input: { privacy?: MemoryEntry["privacy"]; tags?: string[]; summary?: string }) {
-    const idx = await readIndex()
-    const pos = idx.entries.findIndex((entry) => entry.id === id)
-    if (pos < 0) return undefined
-    const entry = idx.entries[pos]!
-    const next: MemoryEntry = {
-      ...entry,
-      privacy: MemoryPrivacy.classify({ ...entry, ...input }),
-      tags: input.tags ?? entry.tags,
-      summary: input.summary ?? entry.summary,
-    }
-    idx.entries[pos] = next
-    await syncContent(basePath(), [next])
-    await writeIndex(idx)
+    const next = await edit(async (idx) => {
+      const pos = idx.entries.findIndex((entry) => entry.id === id)
+      if (pos < 0) return undefined
+      const entry = idx.entries[pos]!
+      const next: MemoryEntry = {
+        ...entry,
+        privacy: MemoryPrivacy.classify({ ...entry, ...input }),
+        tags: input.tags ?? entry.tags,
+        summary: input.summary ?? entry.summary,
+      }
+      idx.entries[pos] = next
+      await syncContent(basePath(), [next])
+      return next
+    })
+    if (!next) return undefined
     void CyxWatch.memory({
       action: "write",
       source: path.join(basePath(), next.file),
@@ -348,8 +390,10 @@ export namespace Memory {
     const idx = await readIndex()
     const entry = idx.entries.find((item) => item.id === id)
     if (!entry) return false
-    await fs.unlink(path.join(basePath(), entry.file)).catch(() => {})
-    await writeIndex({ version: 1, entries: idx.entries.filter((item) => item.id !== id) })
+    await edit(async (data) => {
+      data.entries = data.entries.filter((item) => item.id !== id)
+      await fs.unlink(path.join(basePath(), entry.file)).catch(() => {})
+    })
     void CyxWatch.memory({
       action: "write",
       source: path.join(basePath(), entry.file),
@@ -361,13 +405,7 @@ export namespace Memory {
 
   /** Load entries from a specific memory directory */
   async function loadFromDir(dir: string): Promise<{ index: MemoryIndex; dir: string }> {
-    try {
-      const content = await fs.readFile(path.join(dir, "index.json"), "utf-8")
-      const idx = JSON.parse(content) as MemoryIndex
-      return { index: { version: 1, entries: idx.entries.map(norm) }, dir }
-    } catch {
-      return { index: { version: 1, entries: [] }, dir }
-    }
+    return { index: await open(dir), dir }
   }
 
   /** Load content from a specific directory */
@@ -439,14 +477,13 @@ export namespace Memory {
 
             // Update accessed timestamps for project memories
             const now = new Date().toISOString().slice(0, 10)
-            for (const match of matches) {
-              const entry = data.entries.find(e => e.id === match.id)
-              if (entry) {
+            const used = new Set(matches.map((match) => match.id))
+            await edit((idx) => {
+              for (const entry of idx.entries.filter((item) => used.has(item.id))) {
                 entry.accessed = now
                 entry.accessCount++
               }
-            }
-            await writeIndex(data)
+            }).catch((error) => log.warn("Failed to record memory access", { error }))
           }
         }
       }
@@ -479,26 +516,17 @@ export namespace Memory {
   }
 
   export async function prune(): Promise<void> {
-    try {
-      const data = await readIndex()
-      const now = Date.now()
-      const cutoff = PRUNE_DAYS * 24 * 60 * 60 * 1000
-      const before = data.entries.length
-
-      data.entries = data.entries.filter(entry => {
-        const age = now - new Date(entry.accessed).getTime()
-        if (age > cutoff && entry.accessCount < PRUNE_MIN_ACCESS) {
-          try { require("fs").unlinkSync(path.join(basePath(), entry.file)) } catch {}
-          return false
-        }
-        return true
-      })
-
-      if (data.entries.length < before) {
-        await writeIndex(data)
-        log.debug("Pruned memories", { removed: before - data.entries.length })
-      }
-    } catch {}
+    const cutoff = Date.now() - PRUNE_DAYS * 24 * 60 * 60 * 1000
+    const stale = (entry: MemoryEntry) =>
+      new Date(entry.accessed).getTime() < cutoff && entry.accessCount < PRUNE_MIN_ACCESS
+    const index = await readIndex()
+    if (!index.entries.some(stale)) return
+    await edit(async (data) => {
+      const old = data.entries.filter(stale)
+      data.entries = data.entries.filter((entry) => !stale(entry))
+      await Promise.all(old.map((entry) => fs.unlink(path.join(basePath(), entry.file)).catch(() => {})))
+      log.debug("Pruned memories", { removed: old.length })
+    })
   }
 }
 
@@ -523,8 +551,8 @@ function extractKeywords(msgs: MessageV2.WithParts[]): string[] {
       // Tool parts — extract file paths
       if (part.type === "tool" && part.state.status === "completed") {
         const input = part.state.input
-        if (input?.file_path) {
-          const fp = String(input.file_path)
+        if (input?.filePath ?? input?.file_path) {
+          const fp = String(input.filePath ?? input.file_path)
           keywords.add(path.basename(fp).toLowerCase())
           keywords.add(path.basename(fp, path.extname(fp)).toLowerCase())
         }
@@ -678,7 +706,7 @@ async function captureWikiDiscoveries(sessionID: string, discoveries: string | n
 }
 
 function extractSection(text: string, heading: string): string | null {
-  const regex = new RegExp(`^##\\s*${heading}[\\s\\S]*?(?=^##|$)`, "mi")
+  const regex = new RegExp(`^##\\s*${heading}[\\s\\S]*?(?=^##\\s|(?![\\s\\S]))`, "mi")
   const match = text.match(regex)
   if (!match) return null
   // Remove the heading line itself

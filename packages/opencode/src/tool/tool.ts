@@ -83,6 +83,10 @@ export namespace Tool {
             text: result.output,
           })
           const output = scan.content
+          // Tools may repeat their output in metadata, which is stored with the session.
+          const copy: unknown = result.metadata.output
+          if (scan.redacted && typeof copy === "string")
+            Object.assign(result.metadata, { output: WatchSecret.redact(copy).content })
           // skip truncation for tools that handle it themselves
           if (result.metadata.truncated !== undefined) {
             return {

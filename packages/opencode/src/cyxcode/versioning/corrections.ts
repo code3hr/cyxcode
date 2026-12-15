@@ -64,7 +64,7 @@ export namespace Corrections {
     try {
       const content = await fs.readFile(targetPath, "utf-8")
       const existing = JSON.parse(content) as Correction
-      if (existing.id && existing.rule) return reinforce(existing)
+      if (existing.id && existing.rule) return reinforce(existing, scope)
     } catch {}
 
     // Get current session count for decay baseline
@@ -112,20 +112,22 @@ export namespace Corrections {
     return correction
   }
 
-  export async function reinforce(correction: Correction): Promise<Correction> {
+  export async function reinforce(correction: Correction, scope: "project" | "global" = "project"): Promise<Correction> {
     correction.strength++
     correction.updated = new Date().toISOString()
     // Reset decay baseline to current session count
     try {
-      const statsPath = path.join(historyBasePath(), "..", "cyxcode-stats.json")
+      const statsPath = scope === "global" ? CyxPaths.globalStatsPath() : CyxPaths.statsPath()
       const stats = JSON.parse(require("fs").readFileSync(statsPath, "utf-8"))
       correction.decayBase = stats.sessions || 0
     } catch {
       correction.decayBase = 0
     }
 
+    const file =
+      scope === "global" ? path.join(CyxPaths.globalCorrectionsDir(), correction.id + ".json") : correctionPath(correction.id)
     writeLock = writeLock.then(async () => {
-      await fs.writeFile(correctionPath(correction.id), JSON.stringify(correction, null, 2))
+      await fs.writeFile(file, JSON.stringify(correction, null, 2))
     }).catch(e => log.warn("Failed to reinforce correction", { error: e }))
     await writeLock
 

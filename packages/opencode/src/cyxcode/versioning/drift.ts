@@ -124,8 +124,9 @@ function extractAIActions(msgs: MessageV2.WithParts[]): AIAction[] {
         if (input?.command) {
           actions.push({ type: "tool-command", content: String(input.command) })
         }
-        if (input?.file_path) {
-          actions.push({ type: "tool-file", content: String(input.file_path) })
+        const file = input?.filePath ?? input?.file_path
+        if (file) {
+          actions.push({ type: "tool-file", content: String(file) })
         }
       }
 

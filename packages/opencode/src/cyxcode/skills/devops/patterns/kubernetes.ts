@@ -96,7 +96,7 @@ export const kubernetesPatterns: Pattern[] = [
   // PENDING POD
   {
     id: "k8s-pod-pending",
-    regex: /Pending|Unschedulable|FailedScheduling|Insufficient.*cpu|Insufficient.*memory/i,
+    regex: /\bPending\b|Unschedulable|FailedScheduling|Insufficient.*cpu|Insufficient.*memory/i,
     category: "kubernetes",
     description: "Pod stuck in Pending state",
     fixes: [
