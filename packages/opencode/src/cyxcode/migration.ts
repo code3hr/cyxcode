@@ -20,6 +20,7 @@ export type MigrationReport = {
   stats: number
   commands: number
   agents: number
+  security: number
   totalFiles: number
 }
 
@@ -39,6 +40,12 @@ const MIGRATION_MAP: MigrationItem[] = [
   { type: "dir", src: "history", dest: "history", category: "history" },
   { type: "dir", src: "command", dest: "command", category: "commands" },
   { type: "dir", src: "agent", dest: "agent", category: "agents" },
+  { type: "dir", src: "wiki", dest: "wiki", category: "memories" },
+  { type: "file", src: "cyxwatch/policy.json", dest: "cyxwatch/policy.json", category: "security" },
+  { type: "dir", src: "cyxwatch/policies", dest: "cyxwatch/policies", category: "security" },
+  // Without its key, sensitive memory cannot be read after the move.
+  { type: "file", src: "cyxwatch/memory.key", dest: "cyxwatch/memory.key", category: "security" },
+  { type: "file", src: "cyxwatch/confidential-sessions.txt", dest: "cyxwatch/confidential-sessions.txt", category: "security" },
 ]
 
 // --- Recursive copy ---
@@ -107,6 +114,7 @@ export namespace CyxMigration {
       stats: 0,
       commands: 0,
       agents: 0,
+      security: 0,
       totalFiles: 0,
     }
 

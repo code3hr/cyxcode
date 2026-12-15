@@ -229,7 +229,9 @@ export namespace WatchPolicy {
 
   /** Protection must not switch off quietly, so an unreadable section is an error instead of a default. */
   export function confidential() {
-    const all = [defaultFile(), file()].flatMap((item) => {
+    // Rules written before "cyxcode init" stay valid until the new folder has its own policy.
+    const old = path.join(CyxPaths.projectRoot(), ".opencode", "cyxwatch", "policy.json")
+    const all = [defaultFile(), fs.existsSync(file()) ? file() : old].flatMap((item) => {
       if (!fs.existsSync(item)) return []
       const text = fs.readFileSync(item, "utf-8")
       if (!text.includes('"confidential"')) return []

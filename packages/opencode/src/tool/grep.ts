@@ -61,6 +61,8 @@ export const GrepTool = Tool.define("grep", {
     const errorOutput = await text(proc.stderr)
     const exitCode = await proc.exited
 
+    const hidden = await Confidential.hidden(ctx.extra?.model)
+
     // Exit codes: 0 = matches found, 1 = no matches, 2 = errors (but may still have matches)
     // With --no-messages, we suppress error output but still get exit code 2 for broken symlinks etc.
     // Only fail if exit code is 2 AND no output was produced
@@ -68,7 +70,7 @@ export const GrepTool = Tool.define("grep", {
       return {
         title: params.pattern,
         metadata: { matches: 0, truncated: false },
-        output: "No files found",
+        output: "No files found" + hidden.skipped,
       }
     }
 
@@ -81,7 +83,6 @@ export const GrepTool = Tool.define("grep", {
     // Handle both Unix (\n) and Windows (\r\n) line endings
     const lines = output.trim().split(/\r?\n/)
     const matches = []
-    const hidden = await Confidential.hidden(ctx.extra?.model)
 
     for (const line of lines) {
       if (!line) continue
@@ -92,7 +93,7 @@ export const GrepTool = Tool.define("grep", {
       const lineNum = parseInt(lineNumStr, 10)
       const lineText = lineTextParts.join("|")
 
-      if (hidden(filePath)) continue
+      if (hidden.test(filePath)) continue
       const stats = Filesystem.stat(filePath)
       if (!stats) continue
 
@@ -114,7 +115,7 @@ export const GrepTool = Tool.define("grep", {
       return {
         title: params.pattern,
         metadata: { matches: 0, truncated: false },
-        output: "No files found",
+        output: "No files found" + hidden.skipped,
       }
     }
 
@@ -153,7 +154,7 @@ export const GrepTool = Tool.define("grep", {
         matches: totalMatches,
         truncated,
       },
-      output: outputLines.join("\n"),
+      output: outputLines.join("\n") + hidden.skipped,
     }
   },
 })

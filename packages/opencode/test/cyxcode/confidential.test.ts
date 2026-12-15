@@ -2,6 +2,8 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test
 import fs from "node:fs/promises"
 import path from "node:path"
 import type { ModelMessage } from "ai"
+import { CyxMigration } from "../../src/cyxcode/migration"
+import { CyxPaths } from "../../src/cyxcode/paths"
 import { disable } from "../../src/cyxcode/recall/embedder"
 import { CyxWatch } from "../../src/cyxcode/watch"
 import { Confidential } from "../../src/cyxcode/watch/confidential"
@@ -232,7 +234,13 @@ describe("tools", () => {
         await expect(bash.execute({ command, description: "x" }, ctx)).rejects.toThrow("is confidential")
       expect((await grep.execute({ pattern: "function" }, ctx)).output).not.toContain("anneal")
       expect((await grep.execute({ pattern: "function" }, ctx)).output).toContain("greet")
-      expect((await glob.execute({ pattern: "**/*.ts" }, ctx)).output).not.toContain("anneal")
+      // The answer must not reveal whether a guess about a protected file was right.
+      expect((await grep.execute({ pattern: "7\\.31" }, ctx)).output).toBe(
+        (await grep.execute({ pattern: "8\\.42" }, ctx)).output,
+      )
+      const found = (await glob.execute({ pattern: "**/*.ts" }, ctx)).output
+      expect(found).not.toContain("anneal")
+      expect(found).toContain("1 matching file is confidential")
       expect((await read.execute({ filePath: path.join(dir, "src/greet.ts") }, ctx)).output).toContain("Hello")
       expect(await Bun.file(file).text()).toBe(engine)
     }))
@@ -280,6 +288,22 @@ describe("tools", () => {
       await edit.execute({ filePath: file, oldString: "mode=dev", newString: "mode=prod" }, ctx)
       expect(await Bun.file(file).text()).toBe("DB_PASSWORD=hunter2!\nmode=prod\n")
     }))
+})
+
+test("rules written before the project is initialized keep working afterwards", async () => {
+  await using tmp = await tmpdir({ git: true })
+  const old = path.join(tmp.path, ".opencode/cyxwatch")
+  await Bun.write(path.join(old, "policy.json"), JSON.stringify({ version: 2, confidential: rules, rules: [] }))
+  await Bun.write(path.join(old, "memory.key"), "key")
+  const read = () => Instance.provide({ directory: tmp.path, fn: async () => WatchPolicy.confidential()?.paths })
+  expect(await read()).toEqual(rules.paths)
+  await fs.mkdir(path.join(tmp.path, ".cyxcode"))
+  CyxPaths.invalidateCache()
+  expect(await read()).toEqual(rules.paths)
+  expect(await CyxMigration.needsMigration(tmp.path)).toBe(true)
+  await CyxMigration.migrate(tmp.path)
+  expect(await read()).toEqual(rules.paths)
+  expect(await Bun.file(path.join(tmp.path, ".cyxcode/cyxwatch/memory.key")).text()).toBe("key")
 })
 
 test("protected projects cannot be shared", () =>

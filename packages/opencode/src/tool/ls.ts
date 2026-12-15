@@ -59,7 +59,7 @@ export const ListTool = Tool.define("list", {
     const files = []
     const hidden = await Confidential.hidden(ctx.extra?.model)
     for await (const file of Ripgrep.files({ cwd: searchPath, glob: ignoreGlobs, signal: ctx.abort })) {
-      if (hidden(path.resolve(searchPath, file))) continue
+      if (hidden.test(path.resolve(searchPath, file))) continue
       files.push(file)
       if (files.length >= LIMIT) break
     }
@@ -118,7 +118,7 @@ export const ListTool = Tool.define("list", {
         count: files.length,
         truncated: files.length >= LIMIT,
       },
-      output,
+      output: output + hidden.note(),
     }
   },
 })

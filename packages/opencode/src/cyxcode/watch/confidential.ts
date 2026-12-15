@@ -192,12 +192,25 @@ export namespace Confidential {
     return (await index(WatchPolicy.confidential()?.paths ?? [])).files
   }
 
-  /** Which files a search must leave out for this model. */
+  /** Leaves protected files out of a search, and says so: otherwise the model keeps looking for them. */
   export async function hidden(model?: Ref) {
     const cfg = WatchPolicy.confidential()
-    if (!cfg?.paths.length || (model && (await listed(model, cfg.trusted)))) return () => false
+    const held = new Set<string>()
+    if (!cfg?.paths.length || (model && (await listed(model, cfg.trusted)))) return { test: () => false, note: () => "", skipped: "" }
     const match = matcher(cfg.paths)
-    return (file: string) => match(file)
+    return {
+      test: (file: string) => {
+        if (!match(file)) return false
+        held.add(file)
+        return true
+      },
+      note: () =>
+        held.size
+          ? `\n\n(${held.size} matching ${held.size === 1 ? "file is" : "files are"} confidential and not shared with this model. Do not look for ${held.size === 1 ? "it" : "them"}.)`
+          : "",
+      /** For content searches: the same text every time, since a count would confirm guesses about the content. */
+      skipped: "\n\n(Confidential files were not searched.)",
+    }
   }
 
   /** Check a tool call before it runs, and put real names back into its arguments. */

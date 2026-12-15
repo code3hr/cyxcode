@@ -174,6 +174,7 @@ async function initProject(dir: string, migrate: boolean): Promise<void> {
         if (report.stats > 0) console.log(`    stats: ${report.stats}`)
         if (report.commands > 0) console.log(`    commands: ${report.commands}`)
         if (report.agents > 0) console.log(`    agents: ${report.agents}`)
+        if (report.security > 0) console.log(`    security rules: ${report.security}`)
       }
     }
   }

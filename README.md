@@ -256,7 +256,7 @@ cyxcode watch protect        # show what is protected
 | **Trusted models** (`--trust "ollama/*"`) | These models may see everything. By default only models running on this computer are trusted. A session in which a trusted model saw protected material cannot continue with another model. |
 | **Allowed models** (`--allow "anthropic/*"`) | Every other model is refused in this project. Use it to stay with providers whose terms you accept. |
 
-The rules are saved in `.cyxcode/cyxwatch/policy.json`, so you can commit them for your team. If the rules contain a mistake, CyxCode stops sending requests instead of switching protection off. Protected projects cannot be shared with `/share`.
+The rules are saved in `.cyxcode/cyxwatch/policy.json` (the command prints the exact location), so you can commit them for your team. If the rules contain a mistake, CyxCode stops sending requests instead of switching protection off. Protected projects cannot be shared with `/share`.
 
 **What it cannot do:**
 

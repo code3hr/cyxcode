@@ -48,7 +48,7 @@ export const GlobTool = Tool.define("glob", {
         break
       }
       const full = path.resolve(search, file)
-      if (hidden(full)) continue
+      if (hidden.test(full)) continue
       const stats = Filesystem.stat(full)?.mtime.getTime() ?? 0
       files.push({
         path: full,
@@ -75,7 +75,7 @@ export const GlobTool = Tool.define("glob", {
         count: files.length,
         truncated,
       },
-      output: output.join("\n"),
+      output: output.join("\n") + hidden.note(),
     }
   },
 })
