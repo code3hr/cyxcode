@@ -55,7 +55,10 @@ const services = Instance.state(
     ])
   },
   // Let startup finish so it cannot write to a project that has already closed.
-  async () => {},
+  async () => {
+    const { Dream } = await import("./dream")
+    await Dream.flushStats()
+  },
 )
 
 /** Load patterns, and start the project's services when called inside an open project. */

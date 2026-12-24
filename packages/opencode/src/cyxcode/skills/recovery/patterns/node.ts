@@ -7,10 +7,23 @@
 import type { Pattern } from "../../../types"
 
 export const nodePatterns: Pattern[] = [
+  // TYPESCRIPT ERRORS
+  {
+    id: "ts-cannot-find-module",
+    regex: /TS2307.*Cannot find module ['"](@[\w~][\w.-]*\/[\w.-]+|(?!src\/)[a-z0-9][\w.-]*)(?:\/[^'"]*)?['"]/,
+    category: "node",
+    description: "TypeScript cannot find module",
+    extractors: { module: 0 },
+    fixes: [
+      { id: "install-module", command: "npm install $1", description: "Install the module", priority: 1 },
+      { id: "install-types", instructions: "If the module is installed but has no types, install its @types package", description: "Install TypeScript types", priority: 2 },
+    ],
+  },
+
   // MODULE NOT FOUND
   {
     id: "node-module-not-found",
-    regex: /Cannot find (?:module|package) ['"]([@\w\/-]+)['"]/,
+    regex: /Cannot find (?:module|package) ['"](@[\w~][\w.-]*\/[\w.-]+|(?!src\/)[a-z0-9][\w.-]*)(?:\/[^'"]*)?['"]/,
     category: "node",
     description: "Node.js module not found",
     extractors: { module: 0 },
@@ -25,7 +38,7 @@ export const nodePatterns: Pattern[] = [
   // NPM ERR! EACCES
   {
     id: "npm-eacces",
-    regex: /npm ERR! code EACCES|EACCES.*permission denied/i,
+    regex: /npm (?:ERR!|error) code EACCES|npm (?:ERR!|error).*EACCES.*permission denied/i,
     category: "node",
     description: "npm permission denied error",
     fixes: [
@@ -37,7 +50,7 @@ export const nodePatterns: Pattern[] = [
   // NPM ERR! ENOENT
   {
     id: "npm-enoent-package",
-    regex: /npm ERR! code ENOENT.*package\.json/i,
+    regex: /npm (?:ERR!|error) (?:enoent )?.*(?:Could not read package\.json|ENOENT.*package\.json)|npm (?:ERR!|error) path .*package\.json/i,
     category: "node",
     description: "package.json not found",
     fixes: [
@@ -48,7 +61,7 @@ export const nodePatterns: Pattern[] = [
   // PEER DEPENDENCIES
   {
     id: "npm-peer-deps",
-    regex: /npm ERR! code ERESOLVE|peer dep.*conflict|Could not resolve dependency/i,
+    regex: /npm (?:ERR!|error) code ERESOLVE|npm (?:ERR!|error).*Could not resolve dependency/i,
     category: "node",
     description: "npm peer dependency conflict",
     fixes: [
@@ -60,7 +73,7 @@ export const nodePatterns: Pattern[] = [
   // NODE VERSION MISMATCH
   {
     id: "node-version-mismatch",
-    regex: /The engine "node" is incompatible|requires.*node.*(\d+)/i,
+    regex: /The engine "node" is incompatible|npm (?:ERR!|error) code EBADENGINE|requires (?:a )?node(?:\.js)? (?:version|v?\d|>=)/i,
     category: "node",
     description: "Node.js version mismatch",
     fixes: [
@@ -71,36 +84,24 @@ export const nodePatterns: Pattern[] = [
   // NPM REGISTRY ERROR
   {
     id: "npm-registry-error",
-    regex: /npm ERR! code E(404|500|503)|registry.*not found/i,
+    regex: /npm (?:ERR!|error) code E(?:404|500|503)/i,
     category: "node",
     description: "npm registry error",
     fixes: [
-      { id: "npm-cache-clean", command: "npm cache clean --force", description: "Clean npm cache", priority: 1 },
-      { id: "npm-registry-reset", command: "npm config set registry https://registry.npmjs.org/", description: "Reset npm registry", priority: 2 },
-    ],
-  },
-
-  // TYPESCRIPT ERRORS
-  {
-    id: "ts-cannot-find-module",
-    regex: /TS2307.*Cannot find module ['"]([@\w\/-]+)['"]|error TS2307/,
-    category: "node",
-    description: "TypeScript cannot find module",
-    extractors: { module: 0 },
-    fixes: [
-      { id: "install-types", command: "npm install -D @types/$1", description: "Install TypeScript types", priority: 1 },
-      { id: "install-module", command: "npm install $1", description: "Install the module", priority: 2 },
+      { id: "check-name", instructions: "For E404, check the package name and that you have access to it. For E500 or E503, try again later.", description: "Check the package name", priority: 1 },
+      { id: "npm-registry-reset", command: "npm config set registry https://registry.npmjs.org/", description: "Go back to the default registry", priority: 2 },
     ],
   },
 
   // NODE_MODULES CORRUPTION
   {
     id: "node-modules-corrupt",
-    regex: /EINTEGRITY|integrity checksum failed|Unexpected end of JSON/i,
+    regex: /EINTEGRITY|integrity checksum failed|npm (?:ERR!|error).*Unexpected end of JSON/i,
     category: "node",
     description: "Corrupted node_modules or package-lock",
     fixes: [
-      { id: "rm-reinstall", command: "rm -rf node_modules package-lock.json && npm install", description: "Remove node_modules and reinstall", priority: 1 },
+      { id: "npm-cache-clean", command: "npm cache clean --force && npm install", description: "Clear the npm cache and reinstall", priority: 1 },
+      { id: "rm-reinstall", command: "rm -rf node_modules && npm install", description: "Reinstall node_modules from the lockfile", priority: 2 },
     ],
   },
 

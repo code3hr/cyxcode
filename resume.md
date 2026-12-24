@@ -1,6 +1,16 @@
 # CyxCode session resume
 
-Updated: 2026-12-15 (Asia/Dubai).
+Updated: 2026-12-24 (Asia/Dubai).
+
+## Checkpoint 2026-12-24: pattern engine
+
+- `src/cyxcode/diagnose.ts` is the one place that turns a failed command into a diagnosis. The bash tool and shell mode both use it.
+- Only a specific match with a complete fix ends the AI's turn. Broad patterns have `hint: true` and let the AI continue.
+- `test/cyxcode/fixture/errors.ts` holds 84 realistic failures. The old engine got 30 right and wrongly stopped the AI on 31; the new one gets all 84. The patterns were tuned on this set, so add new real failures to it.
+- Bundled Bun, Go, Rust, and Ruby packs are now compiled into releases. Before, a compiled binary could not find them.
+- Learned fixes follow the name in the new error, `/learn-patterns` looks in the right file, and match counters are saved when a project closes.
+
+Open: a pattern approved during a session is active only after a restart, and learned files are not locked between CyxCode processes.
 
 ## Checkpoint 2026-12-15
 

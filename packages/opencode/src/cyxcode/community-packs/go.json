@@ -1,11 +1,11 @@
 {
   "name": "go-errors",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "CyxCode Team",
   "patterns": [
     {
       "id": "go-mod-not-found",
-      "regex": "go: module ([^\\s]+).*not found|cannot find module providing package ([^:]+)",
+      "regex": "go: module ([^\\s:]+).*not found|(?:no required module provides package|cannot find module providing package) ([^\\s;:]+)",
       "category": "go",
       "description": "Go module not found",
       "fixes": [
@@ -16,6 +16,7 @@
     {
       "id": "go-import-cycle",
       "regex": "import cycle not allowed|package ([^\\s]+) imports ([^\\s]+).*imports \\1",
+      "hint": true,
       "category": "go",
       "description": "Circular import detected",
       "fixes": [
@@ -33,7 +34,7 @@
     },
     {
       "id": "go-mod-missing",
-      "regex": "go\\.mod file not found|go: cannot find main module|no required module provides package",
+      "regex": "go\\.mod file not found|go: cannot find main module",
       "category": "go",
       "description": "No go.mod file in project",
       "fixes": [
@@ -42,16 +43,17 @@
     },
     {
       "id": "go-version-required",
-      "regex": "go: ([^\\s]+) requires go >= ([\\d.]+)|requires go ([\\d.]+) or later",
+      "regex": "go: [^\\s]+ requires go >= ([\\d.]+)|requires go ([\\d.]+) or later",
       "category": "go",
       "description": "Go version too old for module",
       "fixes": [
-        { "id": "upgrade-go", "instructions": "Upgrade Go to version $2 or higher", "description": "Upgrade Go version", "priority": 1 }
+        { "id": "upgrade-go", "instructions": "Upgrade Go to version $1 or higher", "description": "Upgrade Go version", "priority": 1 }
       ]
     },
     {
       "id": "go-undefined",
       "regex": "undefined: ([\\w.]+)",
+      "hint": true,
       "category": "go",
       "description": "Undefined identifier",
       "fixes": [
@@ -61,6 +63,7 @@
     {
       "id": "go-type-error",
       "regex": "cannot use ([^\\s]+).*as.*([^\\s]+) in|cannot convert ([^\\s]+).*to type ([^\\s]+)",
+      "hint": true,
       "category": "go",
       "description": "Type incompatibility",
       "fixes": [
@@ -70,6 +73,7 @@
     {
       "id": "go-syntax-error",
       "regex": "expected ([^,]+), found ([^\\s]+)|syntax error: unexpected ([^,]+)",
+      "hint": true,
       "category": "go",
       "description": "Syntax error - unexpected token",
       "fixes": [
@@ -79,6 +83,7 @@
     {
       "id": "go-test-fail",
       "regex": "FAIL\\s+([^\\s]+)\\s+\\[|--- FAIL: ([^\\s]+)",
+      "hint": true,
       "category": "go",
       "description": "Go test failure",
       "fixes": [

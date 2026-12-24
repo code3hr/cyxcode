@@ -10,10 +10,11 @@ export const authPatterns: Pattern[] = [
     id: "auth-401-unauthorized",
     regex: /401 Unauthorized|HTTP.*401|Authentication required|WWW-Authenticate/i,
     category: "auth",
+    hint: true,
     description: "Authentication required (401)",
     fixes: [
       { id: "check-token", instructions: "Verify your API token or credentials are valid and not expired", description: "Check credentials", priority: 1 },
-      { id: "env-token", command: "echo $API_TOKEN | head -c 10", description: "Verify token is set in environment", priority: 2 },
+      { id: "env-token", command: "test -n \"$API_TOKEN\" && echo set", description: "Verify token is set in environment", priority: 2 },
       { id: "refresh-token", instructions: "Refresh your authentication token", description: "Refresh token", priority: 3 },
     ],
   },
@@ -23,6 +24,7 @@ export const authPatterns: Pattern[] = [
     id: "auth-403-forbidden",
     regex: /403 Forbidden|HTTP.*403|Access denied|Insufficient permissions/i,
     category: "auth",
+    hint: true,
     description: "Access forbidden (403)",
     fixes: [
       { id: "check-perms", instructions: "Verify you have the required permissions/role for this operation", description: "Check permissions", priority: 1 },
@@ -59,6 +61,7 @@ export const authPatterns: Pattern[] = [
     id: "auth-oauth-error",
     regex: /OAuth.*error|invalid_grant|invalid_client|unauthorized_client|access_denied/i,
     category: "auth",
+    hint: true,
     description: "OAuth authentication error",
     fixes: [
       { id: "check-client-id", instructions: "Verify client_id and client_secret are correct", description: "Check OAuth credentials", priority: 1 },
@@ -72,6 +75,7 @@ export const authPatterns: Pattern[] = [
     id: "auth-cors-error",
     regex: /CORS.*blocked|Access-Control-Allow-Origin|Cross-Origin Request Blocked|No 'Access-Control-Allow-Origin'/i,
     category: "auth",
+    hint: true,
     description: "CORS policy blocked request",
     fixes: [
       { id: "cors-header", instructions: "Add Access-Control-Allow-Origin header to server response", description: "Add CORS headers", priority: 1 },
@@ -85,6 +89,7 @@ export const authPatterns: Pattern[] = [
     id: "auth-jwt-malformed",
     regex: /jwt malformed|invalid token|JsonWebTokenError|JWT.*invalid/i,
     category: "auth",
+    hint: true,
     description: "Malformed JWT token",
     fixes: [
       { id: "decode-jwt", command: "echo $TOKEN | cut -d'.' -f2 | base64 -d 2>/dev/null | jq .", description: "Decode and inspect JWT", priority: 1 },

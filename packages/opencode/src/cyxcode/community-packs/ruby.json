@@ -1,11 +1,11 @@
 {
   "name": "ruby-errors",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "CyxCode Team",
   "patterns": [
     {
       "id": "ruby-load-file",
-      "regex": "cannot load such file -- ([^\\s(]+)|LoadError.*cannot load such file",
+      "regex": "cannot load such file -- ([\\w-]+)(?=[\\s/(]|$)",
       "category": "ruby",
       "description": "Ruby file/gem not found",
       "fixes": [
@@ -26,6 +26,7 @@
     {
       "id": "ruby-syntax-error",
       "regex": "SyntaxError:.*unexpected ([^,]+)|syntax error, unexpected",
+      "hint": true,
       "category": "ruby",
       "description": "Ruby syntax error",
       "fixes": [
@@ -54,6 +55,7 @@
     {
       "id": "ruby-constant-undefined",
       "regex": "NameError: uninitialized constant ([^\\s]+)|NameError.*([A-Z][\\w:]+) is not defined",
+      "hint": true,
       "category": "ruby",
       "description": "Uninitialized constant/class",
       "fixes": [
@@ -72,6 +74,7 @@
     {
       "id": "ruby-rails-routing-error",
       "regex": "No route matches|ActionController::RoutingError|Routing Error",
+      "hint": true,
       "category": "ruby",
       "description": "Rails routing error",
       "fixes": [
@@ -81,6 +84,7 @@
     {
       "id": "ruby-method-undefined",
       "regex": "NoMethodError: undefined method `([^']+)' for|undefined method .* for .* of type",
+      "hint": true,
       "category": "ruby",
       "description": "Undefined method called",
       "fixes": [

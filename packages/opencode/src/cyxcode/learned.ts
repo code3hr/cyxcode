@@ -12,6 +12,7 @@ import path from "path"
 import { randomUUID } from "node:crypto"
 import { Lock } from "../util/lock"
 import { BaseSkill } from "./base-skill"
+import { Diagnosis } from "./diagnose"
 import type { Pattern, Fix } from "./types"
 import { Log } from "@/util/log"
 import { CyxPaths } from "./paths"
@@ -291,43 +292,67 @@ function escapeRegex(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 }
 
-function generalize(escaped: string): string {
-  let result = escaped
+/** Parts of an error that change from one occurrence to the next, with the regex for "any such value". */
+const parts: Array<[RegExp, string]> = [
+  [/https?:\/\/[^\s'"`)]+/, "https?:\\/\\/\\S+"],
+  [/'[^']+'/, "'([^']+)'"],
+  [/"[^"]+"/, '"([^"]+)"'],
+  [/`[^`]+`/, "`([^`]+)`"],
+  [/(?<![\w.@/])(?:[a-z]:)?[\\/][\w.@~-]+(?:[\\/][\w.@~-]+)+/, "[^\\s'\"]+"],
+  [/\d+(?:\.\d+)+/, "[\\d.]+"],
+  [/\b(?=[a-f]*\d)[0-9a-f]{7,}\b/, "[0-9a-f]+"],
+  [/:\d+:\d+/, ":\\d+:\\d+"],
+]
+const volatile = new RegExp(parts.map(([part]) => `(${part.source})`).join("|"), "gi")
 
-  // URLs with paths -> keep domain, capture last path segment
-  result = result.replace(/(https?:\\\/\\\/[\w.-]+(?:\\\/[\w.-]+)*)\\\/([\w@.-]+)/g, "$1\\/(\\S+)")
-
-  // Absolute paths -> capture group
-  result = result.replace(/(?<!https?:)\\\/\S+/g, "(\\S+)")
-
-  // Version strings -> flexible
-  result = result.replace(/\d+\\\.\d+(\\\.\d+)*/g, "[\\d.]+")
-
-  // Quoted content -> capture groups
-  result = result.replace(/'[^']*'/g, "'([^']+)'")
-  result = result.replace(/"[^"]*"/g, '"([^"]+)"')
-
-  // Hex hashes (7+ chars) -> flexible
-  result = result.replace(/[0-9a-f]{7,}/gi, "[0-9a-f]+")
-
-  return result
+/**
+ * Turn one error line and its fix into a reusable pair. A quoted name is generalized only when
+ * the fix mentions it, and then the fix refers to it as $1: `npm install express` must not be
+ * the answer to a missing lodash.
+ */
+function generalize(line: string, fix: { command?: string; description: string }) {
+  const names: string[] = []
+  const uses = (name: string) =>
+    new RegExp(`(?<![\\w@./-])${escapeRegex(name)}(?![\\w/-]|\\.\\w)`, "g")
+  const text = fix.command ?? fix.description
+  let last = 0
+  let regex = ""
+  for (const hit of line.matchAll(volatile)) {
+    const index = hit.slice(1).findIndex((value) => value !== undefined)
+    const quoted = /^['"`]/.test(hit[0])
+    const name = quoted ? hit[0].slice(1, -1) : ""
+    const known = quoted && uses(name).test(text)
+    if (known) names.push(name)
+    const path = /^(?:[a-z]:)?[\\/]/i.test(name)
+    regex += escapeRegex(line.slice(last, hit.index))
+    regex += !quoted || known ? parts[index][1] : path ? parts[index][1].replace(/[()]/g, "") : escapeRegex(hit[0])
+    last = hit.index + hit[0].length
+  }
+  regex += escapeRegex(line.slice(last))
+  const fill = (value: string) =>
+    names.reduce((result, name, i) => result.replace(uses(name), () => `$${i + 1}`), value)
+  return { regex, command: fix.command && fill(fix.command), description: fill(fix.description) }
 }
 
 function extractFix(aiText: string): { command?: string; description: string } {
   // Try fenced code blocks first — most likely to contain actual commands
-  const fenced = aiText.match(/```(?:\w+)?\n?([\s\S]*?)```/)
+  // A block in another language is code to write, not a command to run.
+  const fenced = aiText.match(/```(?:bash|sh|shell|zsh|console|powershell|ps1|cmd)?[ \t]*\n([\s\S]*?)```/)
   if (fenced) {
-    const cmd = fenced[1].trim().split("\n")[0].trim()
-    if (cmd.length > 3 && cmd.length < 200 && cmd.includes(" ")) {
+    const cmd = fenced[1]
+      .split("\n")
+      .map((line) => line.trim().replace(/^[$>] /, ""))
+      .find((line) => line && !line.startsWith("#"))
+    if (cmd && cmd.length > 3 && cmd.length < 200 && cmd.includes(" ") && /^[\w./]/.test(cmd) && !/\$\d/.test(cmd)) {
       return { command: cmd, description: cmd }
     }
   }
 
   // Try inline backtick commands — must look like a command (contains space = has args)
-  const inlineAll = [...aiText.matchAll(/`([^`]{3,100})`/g)]
+  const inlineAll = [...aiText.replace(/```[\s\S]*?```/g, "").matchAll(/`([^`\n]{3,100})`/g)]
   for (const m of inlineAll) {
     const cmd = m[1].trim()
-    if (cmd.includes(" ") && cmd.split(" ").length <= 8 && /^[a-z]/.test(cmd)) {
+    if (cmd.includes(" ") && cmd.split(" ").length <= 8 && /^[a-z]/.test(cmd) && !/\$\d/.test(cmd)) {
       return { command: cmd, description: cmd }
     }
   }
@@ -343,16 +368,15 @@ export function generatePattern(
   aiFixText: string,
   failedCommand: string,
 ): SerializedPattern | null {
-  const keyLine = findKeyLine(errorOutput)
+  const keyLine = findKeyLine(Diagnosis.clean(errorOutput))
   if (!keyLine) return null
 
-  const escaped = escapeRegex(keyLine)
-  const regex = generalize(escaped)
+  const fix = generalize(keyLine, extractFix(aiFixText))
+  const regex = fix.regex
 
   // Safety: reject overly broad patterns
   if (regex.length < MIN_PATTERN_LENGTH) return null
 
-  const fix = extractFix(aiFixText)
   const id = "learned-" + randomUUID()
 
   return {

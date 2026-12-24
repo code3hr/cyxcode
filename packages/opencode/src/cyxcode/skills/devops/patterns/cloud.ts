@@ -14,7 +14,7 @@ export const cloudPatterns: Pattern[] = [
     fixes: [
       { id: "check-creds", command: "aws sts get-caller-identity", description: "Verify AWS credentials", priority: 1 },
       { id: "configure-aws", command: "aws configure", description: "Configure AWS credentials", priority: 2 },
-      { id: "check-env", command: "env | grep AWS_", description: "Check AWS env vars", priority: 3 },
+      { id: "check-env", command: "env | cut -d= -f1 | grep AWS_", description: "Check AWS env vars", priority: 3 },
     ],
   },
 
@@ -26,7 +26,7 @@ export const cloudPatterns: Pattern[] = [
     description: "AWS access denied",
     fixes: [
       { id: "check-policy", command: "aws iam get-user && aws iam list-attached-user-policies --user-name $USER", description: "Check IAM policies", priority: 1 },
-      { id: "simulate-policy", command: "aws iam simulate-principal-policy --policy-source-arn $ARN --action-names $ACTION", description: "Simulate policy", priority: 2 },
+      { id: "simulate-policy", command: "aws iam simulate-principal-policy --policy-source-arn <arn> --action-names <action>", description: "Simulate policy", priority: 2 },
     ],
   },
 
@@ -49,7 +49,7 @@ export const cloudPatterns: Pattern[] = [
     category: "cloud",
     description: "AWS quota/limit exceeded",
     fixes: [
-      { id: "check-quotas", command: "aws service-quotas list-service-quotas --service-code $SERVICE", description: "Check service quotas", priority: 1 },
+      { id: "check-quotas", command: "aws service-quotas list-service-quotas --service-code <service>", description: "Check service quotas", priority: 1 },
       { id: "request-increase", instructions: "Request quota increase via AWS Service Quotas console", description: "Request increase", priority: 2 },
     ],
   },
@@ -73,8 +73,8 @@ export const cloudPatterns: Pattern[] = [
     category: "cloud",
     description: "GCP permission denied",
     fixes: [
-      { id: "check-iam", command: "gcloud projects get-iam-policy $PROJECT", description: "Check IAM policy", priority: 1 },
-      { id: "grant-role", command: "gcloud projects add-iam-policy-binding $PROJECT --member=$MEMBER --role=$ROLE", description: "Grant IAM role", priority: 2 },
+      { id: "check-iam", command: "gcloud projects get-iam-policy <project>", description: "Check IAM policy", priority: 1 },
+      { id: "grant-role", command: "gcloud projects add-iam-policy-binding <project> --member=<member> --role=<role>", description: "Grant IAM role", priority: 2 },
     ],
   },
 
@@ -86,7 +86,7 @@ export const cloudPatterns: Pattern[] = [
     description: "GCP project error",
     fixes: [
       { id: "list-projects", command: "gcloud projects list", description: "List available projects", priority: 1 },
-      { id: "set-project", command: "gcloud config set project $PROJECT_ID", description: "Set current project", priority: 2 },
+      { id: "set-project", command: "gcloud config set project <project-id>", description: "Set current project", priority: 2 },
     ],
   },
 
@@ -110,7 +110,7 @@ export const cloudPatterns: Pattern[] = [
     description: "Azure subscription error",
     fixes: [
       { id: "list-subs", command: "az account list --output table", description: "List subscriptions", priority: 1 },
-      { id: "set-sub", command: "az account set --subscription $SUBSCRIPTION_ID", description: "Set subscription", priority: 2 },
+      { id: "set-sub", command: "az account set --subscription <subscription-id>", description: "Set subscription", priority: 2 },
     ],
   },
 

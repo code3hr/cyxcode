@@ -112,11 +112,15 @@ CyxCode intercepts errors **before** the AI processes them. 136+ built-in patter
 
 When a command fails:
 1. CyxCode checks all patterns against the error output
-2. **Match found** → Fix displayed, LLM skipped (`[CyxCode]` label visible)
-3. **No match** → AI handles it, CyxCode learns from the interaction
+2. **Specific match with a complete fix** → Fix displayed, LLM skipped (`[CyxCode]` label visible)
+3. **Broad match** → Shown as a `[CyxCode hint]`, and the AI keeps working
+4. **No match** → AI handles it, CyxCode learns from the interaction
+
+Errors quoted in a test report, or printed by commands such as `grep` and `git diff`, are at most a hint. Fixes for another operating system are left out, and parts you have to fill in are shown as `<name>`.
 
 ### How to tell
 - `[CyxCode]` in output = pattern matched, free fix
+- `[CyxCode hint]` in output = possible cause, the AI continues
 - No `[CyxCode]` = AI handled it (costs tokens)
 
 ---
@@ -885,7 +889,7 @@ Originals are kept (copy, not move). A `.cyxcode-migrated` marker prevents re-mi
 
 ### Community patterns
 
-CyxCode ships with bundled community packs for **Bun**, **Rust**, **Go**, and **Ruby**. These are automatically installed to `~/.cyxcode/community/` on first use.
+CyxCode ships with bundled community packs for **Bun**, **Rust**, **Go**, and **Ruby**. These are automatically installed to `~/.cyxcode/community/` on first use. Updates replace a bundled pack only if you never edited it.
 
 **Manage community packs with CLI:**
 

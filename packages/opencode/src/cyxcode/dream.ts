@@ -237,6 +237,19 @@ export namespace Dream {
     return stats
   }
 
+  /** Save the counters of a closing project. Startup consolidation counts the session itself. */
+  export async function flushStats(): Promise<void> {
+    const current = SkillRouter.routerStats()
+    if (current.matches + current.misses === 0 || !existsSync(CyxPaths.projectDir())) return
+    SkillRouter.resetSessionStats()
+    const stats = await readStats()
+    stats.matches += current.matches
+    stats.misses += current.misses
+    stats.tokensSaved += current.tokensSaved
+    stats.hitRate = stats.matches / (stats.matches + stats.misses)
+    await writeStats(stats)
+  }
+
   /**
    * Load persisted stats (for display/reporting)
    */

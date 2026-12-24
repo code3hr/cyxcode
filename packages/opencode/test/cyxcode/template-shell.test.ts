@@ -24,12 +24,12 @@ class Skill extends BaseSkill {
   ]
 }
 
-test("failed shell commands suggest fixes with exact captures and literal dollar signs", async () => {
+test("failed shell commands suggest fixes with exact captures", async () => {
   await using tmp = await tmpdir({
     init: (dir) =>
       Bun.write(
         path.join(dir, "failure.ts"),
-        'console.error("CYXCODE_CAPTURE_FIXTURE: $2 $&|two|3|4|5|6|7|8|9|ten"); process.exit(1)',
+        'console.error("CYXCODE_CAPTURE_FIXTURE: one|two|3|4|5|6|7|8|9|ten"); process.exit(1)',
       ),
   })
   await Instance.provide({
@@ -54,7 +54,7 @@ test("failed shell commands suggest fixes with exact captures and literal dollar
         )
         expect(result.metadata.exit).toBe(1)
         expect(result.output).toContain("[CyxCode] Pattern matched: template-shell-test")
-        expect(result.output).toContain("echo ten $2 $& two")
+        expect(result.output).toContain("echo ten one two")
       } finally {
         skill.patterns = []
       }

@@ -22,6 +22,7 @@ export const cicdPatterns: Pattern[] = [
     id: "gha-secret-not-found",
     regex: /secret.*not found|secrets\..*is empty|Context access.*secrets/i,
     category: "cicd",
+    hint: true,
     description: "GitHub Actions secret not found",
     fixes: [
       { id: "check-secrets", instructions: "Verify secret is configured in repo Settings > Secrets", description: "Check repo secrets", priority: 1 },
@@ -34,6 +35,7 @@ export const cicdPatterns: Pattern[] = [
     id: "gha-runner-error",
     regex: /No runner matching|Waiting for.*runner|All runners.*offline/i,
     category: "cicd",
+    hint: true,
     description: "GitHub Actions runner not available",
     fixes: [
       { id: "check-labels", instructions: "Verify runs-on label matches available runner", description: "Check runner labels", priority: 1 },
@@ -46,10 +48,11 @@ export const cicdPatterns: Pattern[] = [
     id: "gitlab-job-failed",
     regex: /Job failed.*script.*error|ERROR: Job failed|exit code [1-9]/i,
     category: "cicd",
+    hint: true,
     description: "GitLab CI job failed",
     fixes: [
       { id: "check-script", instructions: "Review the failed script command in .gitlab-ci.yml", description: "Check script", priority: 1 },
-      { id: "retry-job", command: "gitlab-runner exec docker $job", description: "Test job locally", priority: 2 },
+      { id: "retry-job", command: "gitlab-runner exec docker <job>", description: "Test job locally", priority: 2 },
     ],
   },
 
@@ -58,6 +61,7 @@ export const cicdPatterns: Pattern[] = [
     id: "gitlab-artifact-error",
     regex: /artifact.*not found|Uploading artifacts.*failed|ERROR:.*artifacts/i,
     category: "cicd",
+    hint: true,
     description: "GitLab CI artifact error",
     fixes: [
       { id: "check-paths", instructions: "Verify artifacts.paths matches actual file locations", description: "Check artifact paths", priority: 1 },
@@ -70,6 +74,7 @@ export const cicdPatterns: Pattern[] = [
     id: "jenkins-build-failed",
     regex: /Build failed|FAILURE.*Build|hudson\.AbortException/i,
     category: "cicd",
+    hint: true,
     description: "Jenkins build failed",
     fixes: [
       { id: "check-console", instructions: "Review full console output in Jenkins UI", description: "Check console log", priority: 1 },
@@ -82,6 +87,7 @@ export const cicdPatterns: Pattern[] = [
     id: "jenkins-agent-offline",
     regex: /Agent.*offline|node.*offline|No valid crumb|slave.*not available/i,
     category: "cicd",
+    hint: true,
     description: "Jenkins agent offline",
     fixes: [
       { id: "check-agents", instructions: "Check Jenkins > Manage Jenkins > Nodes for agent status", description: "Check agent status", priority: 1 },
@@ -94,6 +100,7 @@ export const cicdPatterns: Pattern[] = [
     id: "cicd-timeout",
     regex: /Job.*timed out|execution expired|timeout.*exceeded|canceled.*timeout/i,
     category: "cicd",
+    hint: true,
     description: "CI/CD pipeline timeout",
     fixes: [
       { id: "increase-timeout", instructions: "Increase job timeout in pipeline configuration", description: "Increase timeout", priority: 1 },
@@ -106,6 +113,7 @@ export const cicdPatterns: Pattern[] = [
     id: "cicd-cache-error",
     regex: /cache.*not found|Failed to restore cache|cache.*expired|Cache miss/i,
     category: "cicd",
+    hint: true,
     description: "CI/CD cache error",
     fixes: [
       { id: "clear-cache", instructions: "Clear cache and rebuild - cache key may have changed", description: "Clear cache", priority: 1 },

@@ -10,6 +10,7 @@ export const scanPatterns: Pattern[] = [
     id: "scan-sqli-detected",
     regex: /SQL injection|sqlmap.*vulnerable|injectable parameter|error-based injection/i,
     category: "scan",
+    hint: true,
     description: "SQL injection vulnerability detected",
     fixes: [
       { id: "use-prepared", instructions: "Use prepared statements/parameterized queries", description: "Use prepared statements", priority: 1 },
@@ -23,6 +24,7 @@ export const scanPatterns: Pattern[] = [
     id: "scan-xss-detected",
     regex: /XSS.*vulnerable|Cross-site scripting|reflected.*XSS|stored.*XSS/i,
     category: "scan",
+    hint: true,
     description: "Cross-site scripting vulnerability detected",
     fixes: [
       { id: "encode-output", instructions: "HTML encode all user input before rendering", description: "Encode output", priority: 1 },
@@ -36,6 +38,7 @@ export const scanPatterns: Pattern[] = [
     id: "scan-vuln-dependency",
     regex: /CVE-\d{4}-\d+|vulnerable.*package|security vulnerability.*dependency|npm audit|snyk.*vulnerability/i,
     category: "scan",
+    hint: true,
     description: "Vulnerable dependency detected",
     fixes: [
       { id: "npm-audit-fix", command: "npm audit fix", description: "Auto-fix npm vulnerabilities", priority: 1 },
@@ -49,10 +52,11 @@ export const scanPatterns: Pattern[] = [
     id: "scan-exposed-secrets",
     regex: /secret.*exposed|API key.*committed|credential.*found|password.*in.*code|gitleaks|trufflehog/i,
     category: "scan",
+    hint: true,
     description: "Exposed secrets detected",
     fixes: [
       { id: "rotate-secret", instructions: "Immediately rotate the exposed secret/credential", description: "Rotate secret", priority: 1 },
-      { id: "git-filter", command: "git filter-branch --force --index-filter 'git rm --cached --ignore-unmatch $file' HEAD", description: "Remove from git history", priority: 2 },
+      { id: "git-filter", command: "git filter-branch --force --index-filter 'git rm --cached --ignore-unmatch <file>' HEAD", description: "Remove from git history", priority: 2 },
       { id: "add-gitignore", instructions: "Add sensitive files to .gitignore", description: "Update .gitignore", priority: 3 },
     ],
   },
@@ -62,6 +66,7 @@ export const scanPatterns: Pattern[] = [
     id: "scan-insecure-config",
     regex: /insecure configuration|misconfiguration|debug.*enabled.*production|default.*credentials/i,
     category: "scan",
+    hint: true,
     description: "Insecure configuration detected",
     fixes: [
       { id: "disable-debug", instructions: "Disable debug mode in production", description: "Disable debug", priority: 1 },
@@ -75,6 +80,7 @@ export const scanPatterns: Pattern[] = [
     id: "scan-outdated-software",
     regex: /outdated.*version|end.of.life|EOL.*software|unsupported.*version/i,
     category: "scan",
+    hint: true,
     description: "Outdated/EOL software detected",
     fixes: [
       { id: "upgrade-software", instructions: "Upgrade to a supported version", description: "Upgrade software", priority: 1 },
@@ -87,6 +93,7 @@ export const scanPatterns: Pattern[] = [
     id: "scan-weak-crypto",
     regex: /weak.*cipher|MD5|SHA-?1.*deprecated|DES.*insecure|weak.*encryption/i,
     category: "scan",
+    hint: true,
     description: "Weak cryptography detected",
     fixes: [
       { id: "use-strong-hash", instructions: "Use SHA-256 or better for hashing, bcrypt/argon2 for passwords", description: "Use strong algorithms", priority: 1 },
@@ -99,6 +106,7 @@ export const scanPatterns: Pattern[] = [
     id: "scan-directory-traversal",
     regex: /directory traversal|path traversal|LFI.*vulnerable/i,
     category: "scan",
+    hint: true,
     description: "Directory traversal vulnerability detected",
     fixes: [
       { id: "validate-path", instructions: "Validate and sanitize file paths, use realpath() and check prefix", description: "Validate paths", priority: 1 },
@@ -111,6 +119,7 @@ export const scanPatterns: Pattern[] = [
     id: "scan-ssrf-detected",
     regex: /SSRF.*vulnerable|Server-Side Request Forgery|internal.*endpoint.*accessible/i,
     category: "scan",
+    hint: true,
     description: "SSRF vulnerability detected",
     fixes: [
       { id: "whitelist-urls", instructions: "Implement URL whitelist for external requests", description: "Whitelist URLs", priority: 1 },

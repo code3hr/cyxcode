@@ -14,20 +14,19 @@ export const sshPatterns: Pattern[] = [
     fixes: [
       { id: "ssh-add", command: "ssh-add -l && ssh-add ~/.ssh/id_rsa", description: "Add SSH key to agent", priority: 1 },
       { id: "check-permissions", command: "ls -la ~/.ssh/ && chmod 600 ~/.ssh/id_rsa && chmod 644 ~/.ssh/id_rsa.pub", description: "Fix SSH key permissions", priority: 2 },
-      { id: "ssh-verbose", command: "ssh -vvv user@host", description: "Debug SSH connection", priority: 3 },
+      { id: "ssh-verbose", command: "ssh -vvv <user>@<host>", description: "Debug SSH connection", priority: 3 },
     ],
   },
 
   // HOST KEY VERIFICATION FAILED
   {
     id: "ssh-host-key-failed",
-    regex: /Host key verification failed|REMOTE HOST IDENTIFICATION HAS CHANGED|known_hosts/i,
+    regex: /Host key verification failed|REMOTE HOST IDENTIFICATION HAS CHANGED/i,
     category: "ssh",
     description: "SSH host key verification failed",
     fixes: [
-      { id: "remove-old-key", command: "ssh-keygen -R $host", description: "Remove old host key", priority: 1 },
-      { id: "accept-new-key", command: "ssh-keyscan -H $host >> ~/.ssh/known_hosts", description: "Add new host key", priority: 2 },
-      { id: "verify-fingerprint", instructions: "Verify the new host key fingerprint is legitimate before accepting", description: "Verify fingerprint", priority: 3 },
+      { id: "verify-fingerprint", instructions: "A changed key can mean an attack. Compare the new fingerprint with one from a trusted source first.", description: "Verify the fingerprint", priority: 1 },
+      { id: "remove-old-key", command: "ssh-keygen -R <host>", description: "Then remove the old key and connect again", priority: 2 },
     ],
   },
 
@@ -51,9 +50,9 @@ export const sshPatterns: Pattern[] = [
     category: "ssh",
     description: "SSH connection timeout",
     fixes: [
-      { id: "check-network", command: "ping -c 3 $host", description: "Check network connectivity", priority: 1 },
-      { id: "check-route", command: "traceroute $host", description: "Trace network route", priority: 2 },
-      { id: "ssh-timeout-option", command: "ssh -o ConnectTimeout=30 user@host", description: "Increase connection timeout", priority: 3 },
+      { id: "check-network", command: "ping -c 3 <host>", description: "Check network connectivity", priority: 1 },
+      { id: "check-route", command: "traceroute <host>", description: "Trace network route", priority: 2 },
+      { id: "ssh-timeout-option", command: "ssh -o ConnectTimeout=30 <user>@<host>", description: "Increase connection timeout", priority: 3 },
     ],
   },
 
@@ -64,8 +63,8 @@ export const sshPatterns: Pattern[] = [
     category: "ssh",
     description: "Too many SSH authentication failures",
     fixes: [
-      { id: "specify-key", command: "ssh -i ~/.ssh/specific_key user@host", description: "Specify exact key to use", priority: 1 },
-      { id: "limit-keys", command: "ssh -o IdentitiesOnly=yes -i ~/.ssh/id_rsa user@host", description: "Use only specified identity", priority: 2 },
+      { id: "specify-key", command: "ssh -i ~/.ssh/specific_key <user>@<host>", description: "Specify exact key to use", priority: 1 },
+      { id: "limit-keys", command: "ssh -o IdentitiesOnly=yes -i ~/.ssh/id_rsa <user>@<host>", description: "Use only specified identity", priority: 2 },
       { id: "clear-agent", command: "ssh-add -D", description: "Clear all keys from agent", priority: 3 },
     ],
   },
@@ -77,9 +76,9 @@ export const sshPatterns: Pattern[] = [
     category: "ssh",
     description: "SSH key format error",
     fixes: [
-      { id: "check-key-type", command: "file ~/.ssh/id_rsa && head -1 ~/.ssh/id_rsa", description: "Check key file type", priority: 1 },
+      { id: "check-key-type", command: "file ~/.ssh/id_rsa", description: "Check key file type", priority: 1 },
       { id: "convert-key", command: "ssh-keygen -p -m PEM -f ~/.ssh/id_rsa", description: "Convert to PEM format", priority: 2 },
-      { id: "generate-new", command: "ssh-keygen -t ed25519 -C 'your_email@example.com'", description: "Generate new key", priority: 3 },
+      { id: "generate-new", command: "ssh-keygen -t ed25519 -C '<email>'", description: "Generate new key", priority: 3 },
     ],
   },
 

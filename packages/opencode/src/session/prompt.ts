@@ -38,7 +38,7 @@ import { pathToFileURL, fileURLToPath } from "url"
 import { ConfigMarkdown } from "../config/markdown"
 import { SessionSummary } from "./summary"
 import { NamedError } from "@cyxcode/util/error"
-import { getRouter, initCyxCode } from "../cyxcode"
+import { initCyxCode } from "../cyxcode"
 import { WatchSecret } from "../cyxcode/watch/secret"
 import { Recall } from "../cyxcode/recall"
 import { fn } from "@/util/fn"
@@ -55,7 +55,6 @@ import { decodeDataUrl } from "@/util/data-url"
 import { Process } from "@/util/process"
 import { CyxWatch } from "@/cyxcode/watch"
 import { shouldSkipPatternMatch, shouldSkipPatternMatchFromMessages } from "@/cyxcode/pattern-match"
-import { Template } from "@/cyxcode/template"
 import { Config } from "@/config/config"
 
 // @ts-ignore
@@ -877,7 +876,7 @@ export namespace SessionPrompt {
         )
         if (cyxPart && cyxPart.type === "tool" && cyxPart.state.status === "completed") {
           const output = cyxPart.state.output
-          const idx = output.indexOf("[CyxCode]")
+          const idx = output.lastIndexOf("[CyxCode] Pattern matched:")
           const text = idx >= 0 ? output.slice(idx) : "Error diagnosed by CyxCode."
 
           await Session.updatePart({
@@ -2051,33 +2050,19 @@ NOTE: At any point in time through this workflow you should feel free to ask the
     // CyxCode: Pattern-based error recovery for shell commands (zero AI tokens)
     let cyxMatched = false
     if (!skipPattern && proc.exitCode !== 0 && proc.exitCode !== null && !aborted) {
-      initCyxCode()
-      await getRouter().ready
-      const router = getRouter()
-      const matches = router.findMatching(output, input.command)
-      if (matches.length > 0) {
-        const best = matches[0]
-        const fixes = best.match.pattern.fixes
-        const captures = best.match.captures
-        const fixLines = fixes
-          .map((f, i) => {
-            const cmd = f.command ? "  " + Template.render(f.command, captures) : "  (manual)"
-            return i + 1 + ". " + f.description + "\n" + cmd
-          })
-          .join("\n")
-
-        output += "\n\n[CyxCode] Pattern matched: " + best.match.pattern.id + " (" + best.skill.name + ")\n"
-        output += "[CyxCode] " + best.match.pattern.description + "\n"
-        output += "[CyxCode] Suggested fixes:\n" + fixLines + "\n"
-        output += "[CyxCode] Tokens saved by pattern match (no LLM needed for diagnosis)\n"
-
+      const router = initCyxCode()
+      await router.ready
+      const raw = output
+      const found = router.diagnose(raw, input.command)
+      if (found) output += "\n\n" + found.text
+      if (found?.final) {
         cyxMatched = true
-        router.recordMatch(best.skill.name)
+        router.recordMatch(found.skill, found.id, raw)
       } else if (Recall.isReady()) {
         try {
           // Errors usually sit at the tail of shell output; MiniLM caps at ~512 tokens
           // (~2000 chars) so slice the last window to avoid losing the actual error.
-          const recallQuery = output.length > 2000 ? output.slice(-2000) : output
+          const recallQuery = raw.slice(-2000)
           const hits = await Recall.similar(recallQuery, { limit: 3, minScore: 0.5 })
           if (hits.length > 0) {
             const label = hits.length === 1 ? "error" : "errors"

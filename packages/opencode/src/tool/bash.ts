@@ -17,10 +17,9 @@ import { Shell } from "@/shell/shell"
 import { BashArity } from "@/permission/arity"
 import { Truncate } from "./truncate"
 import { Plugin } from "@/plugin"
-import { getRouter, initCyxCode } from "@/cyxcode"
+import { initCyxCode } from "@/cyxcode"
 import { CyxWatch } from "@/cyxcode/watch"
 import { shouldSkipPatternMatchFromMessages } from "@/cyxcode/pattern-match"
-import { Template } from "@/cyxcode/template"
 
 const MAX_METADATA_LENGTH = 30_000
 const DEFAULT_TIMEOUT = Flag.CYXCODE_EXPERIMENTAL_BASH_DEFAULT_TIMEOUT_MS || 2 * 60 * 1000
@@ -267,41 +266,23 @@ export const BashTool = Tool.define("bash", async () => {
         output += "\n\n<bash_metadata>\n" + resultMetadata.join("\n") + "\n</bash_metadata>"
       }
 
-      // CyxCode: Pattern-based error recovery
+      // CyxCode: Pattern-based error recovery. A stopped command failed because it was stopped.
       let cyxMatched = false
       const skipPatternMatch = shouldSkipPatternMatchFromMessages(ctx.messages)
-      if (!skipPatternMatch && proc.exitCode !== 0 && proc.exitCode !== null) {
-        initCyxCode()
+      if (!skipPatternMatch && !timedOut && !aborted && proc.exitCode !== 0 && proc.exitCode !== null) {
+        const router = initCyxCode()
         // Ensure learned patterns are loaded before matching
-        await getRouter().ready
-        const router = getRouter()
-        if (Flag.CYXCODE_DEBUG) log.info("cyxcode router", { skills: router.all().length })
-        const matches = router.findMatching(output, params.command)
-        if (matches.length > 0) {
-          const best = matches[0]
-          const fixes = best.match.pattern.fixes
-          const captures = best.match.captures
-          const fixLines = fixes.map((f, i) => {
-            const cmd = f.command ? "  " + Template.render(f.command, captures) : "  (manual)"
-            return (i + 1) + ". " + f.description + "\n" + cmd
-          }).join("\n")
-
-          output += "\n\n[CyxCode] Pattern matched: " + best.match.pattern.id + " (" + best.skill.name + ")\n"
-          output += "[CyxCode] " + best.match.pattern.description + "\n"
-          output += "[CyxCode] Suggested fixes:\n" + fixLines + "\n"
-          output += "[CyxCode] Tokens saved by pattern match (no LLM needed for diagnosis)\n"
-
+        await router.ready
+        const raw = output
+        const found = router.diagnose(raw, params.command)
+        if (found) output += "\n\n" + found.text
+        if (found?.final) {
           cyxMatched = true
-          getRouter().recordMatch(best.skill.name)
-          log.info("cyxcode pattern matched", {
-            pattern: best.match.pattern.id,
-            fixes: fixes.length
-          })
-        } else {
-          getRouter().recordMiss(ctx.messageID, output, params.command, proc.exitCode ?? 1)
+          router.recordMatch(found.skill, found.id, raw)
+          log.info("cyxcode pattern matched", { pattern: found.id, fixes: found.fixes.length })
         }
+        if (!found?.final) router.recordMiss(ctx.messageID, raw, params.command, proc.exitCode)
       }
-
 
       return {
         title: params.description,

@@ -18,6 +18,7 @@ Every pattern follows this TypeScript interface:
   regex: /error message regex (.+)/i,   // Regex to match error output
   category: "node",                      // Category grouping
   description: "Human-readable description",
+  hint: true,                            // Optional: broad match, never ends the AI's turn
   extractors: { variable: 0 },          // Optional: name capture groups
   fixes: [
     {
@@ -113,7 +114,7 @@ You should see:
 [CyxCode] Package not found in npm registry
 [CyxCode] Suggested fixes:
 1. Verify package name is correct
-  (manual)
+  Check the package name for typos
 2. Search npm for similar packages
   npm search nonexistent-package-xyz
 ```
@@ -131,9 +132,9 @@ fixes: [
 ]
 ```
 
-Capture substitution is shared by shell suggestions and the skill executor. References are matched by their full number: `$10` means the tenth group. Missing groups keep their placeholder, empty groups become empty text, and dollar signs inside captured text are preserved without a second substitution pass.
+Capture substitution is shared by shell suggestions and the skill executor. References are matched by their full number: `$10` means the tenth group. Groups that did not take part in the match are skipped, so in `a (x)|b (y)` either one is `$1`.
 
-Shell paths display suggested commands. When the skill executor runs a command fix, its approval callback receives the expanded command, and a successful result records that same command. Substitution does not quote or escape shell arguments; patterns must constrain captures and use appropriate quoting for their commands.
+Shell paths display suggested commands. A capture that is missing, or that contains spaces or shell syntax, is shown as `<value>` for the user to fill in. When the skill executor runs a command fix, its approval callback receives the expanded command, and a successful result records that same command. The executor does not quote or escape shell arguments; patterns must constrain captures and use appropriate quoting for their commands.
 
 ## Tips
 
@@ -142,7 +143,10 @@ Shell paths display suggested commands. When the skill executor runs a command f
 - **Keep regexes specific** enough to avoid false positives but general enough to catch variations
 - **Priority matters**: lower numbers are suggested first. Put the most common fix at priority 1
 - **`command` vs `instructions`**: Use `command` when the fix is a single shell command. Use `instructions` for manual steps or multi-step fixes
-- Patterns are matched in order within a skill. **First match wins** across all skills
+- **Set `hint: true`** unless the message has one likely cause and the fix is complete. A match without it stops the AI, so a wrong one costs more than a miss
+- **Write blanks as `<name>`**, for example `ssh-keygen -R <host>`. Such a command is never presented as ready to run
+- **Ranking**: specific matches come before hints, then learned patterns, then patterns for the tool the command used, then definition order
+- **Add your error** to `test/cyxcode/fixture/errors.ts`, together with a similar failure that must not match
 
 ## Submitting Your Pattern
 

@@ -1,6 +1,6 @@
 {
   "name": "rust-errors",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "CyxCode Team",
   "patterns": [
     {
@@ -16,6 +16,7 @@
     {
       "id": "rust-borrow-moved",
       "regex": "error\\[E0382\\]: (?:borrow of|use of) moved value: `([^`]+)`",
+      "hint": true,
       "category": "rust",
       "description": "Value used after move",
       "fixes": [
@@ -26,6 +27,7 @@
     {
       "id": "rust-lifetime-missing",
       "regex": "error\\[E0106\\]: missing lifetime specifier",
+      "hint": true,
       "category": "rust",
       "description": "Missing lifetime annotation",
       "fixes": [
@@ -35,6 +37,7 @@
     {
       "id": "rust-type-mismatch",
       "regex": "error\\[E0308\\]: mismatched types.*expected `([^`]+)`.*found `([^`]+)`",
+      "hint": true,
       "category": "rust",
       "description": "Type mismatch",
       "fixes": [
@@ -44,15 +47,17 @@
     {
       "id": "rust-compile-fail",
       "regex": "error: could not compile `([^`]+)`|error\\[E0463\\]: can't find crate for `([^`]+)`",
+      "hint": true,
       "category": "rust",
       "description": "Cargo compilation failed",
       "fixes": [
-        { "id": "cargo-clean-build", "command": "cargo clean && cargo build", "description": "Clean and rebuild", "priority": 1 }
+        { "id": "cargo-clean-build", "instructions": "Fix the errors reported above; a clean build does not help with compile errors", "description": "Fix the reported errors", "priority": 1 }
       ]
     },
     {
       "id": "rust-macro-error",
       "regex": "error: proc-macro derive.*panicked|error\\[E0599\\].*method not found.*derive",
+      "hint": true,
       "category": "rust",
       "description": "Derive macro error",
       "fixes": [
@@ -62,6 +67,7 @@
     {
       "id": "rust-feature-missing",
       "regex": "error: the crate `([^`]+)` requires the feature `([^`]+)`|error\\[E0635\\]: unknown feature `([^`]+)`",
+      "hint": true,
       "category": "rust",
       "description": "Cargo feature not found or missing",
       "fixes": [
@@ -71,6 +77,7 @@
     {
       "id": "rust-unsafe-call",
       "regex": "error\\[E0133\\]: call to unsafe function.*requires unsafe|error\\[E0133\\]:.*unsafe block",
+      "hint": true,
       "category": "rust",
       "description": "Unsafe function called outside unsafe block",
       "fixes": [

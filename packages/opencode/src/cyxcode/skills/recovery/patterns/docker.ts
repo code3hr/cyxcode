@@ -22,20 +22,20 @@ export const dockerPatterns: Pattern[] = [
   // IMAGE NOT FOUND
   {
     id: "docker-image-not-found",
-    regex: /Unable to find image ['"](.+)['"]|manifest.*not found|pull access denied/i,
+    regex: /pull access denied|manifest (?:for \S+ )?(?:not found|unknown)|manifest.*not found/i,
     category: "docker",
     description: "Docker image not found",
     extractors: { image: 0 },
     fixes: [
-      { id: "docker-pull", command: "docker pull $1", description: "Pull image from registry", priority: 1 },
-      { id: "docker-login", command: "docker login", description: "Login to registry", priority: 2 },
+      { id: "docker-login", command: "docker login", description: "Sign in, if the image is private", priority: 1 },
+      { id: "check-image", instructions: "Check the image name and tag", description: "Check the image name", priority: 2 },
     ],
   },
 
   // PORT ALREADY IN USE
   {
     id: "docker-port-in-use",
-    regex: /port is already allocated|Bind for.*:(\d+) failed|address already in use/i,
+    regex: /Bind for.*?:(\d+) failed|:(\d+): bind: address already in use|port is already allocated/i,
     category: "docker",
     description: "Docker port conflict",
     extractors: { port: 0 },
@@ -48,7 +48,7 @@ export const dockerPatterns: Pattern[] = [
   // CONTAINER ALREADY EXISTS
   {
     id: "docker-container-exists",
-    regex: /container name ['"](\w+)['"] is already in use|Conflict.*container.*already exists/i,
+    regex: /container name ['"]\/?([\w.-]+)['"] is already in use/i,
     category: "docker",
     description: "Container name already in use",
     extractors: { name: 0 },
@@ -65,8 +65,9 @@ export const dockerPatterns: Pattern[] = [
     category: "docker",
     description: "Docker out of disk space",
     fixes: [
-      { id: "docker-prune", command: "docker system prune -af", description: "Remove unused Docker data", priority: 1 },
-      { id: "docker-prune-volumes", command: "docker volume prune -f", description: "Remove unused volumes", priority: 2 },
+      { id: "docker-df", command: "docker system df", description: "See what uses the space", priority: 1 },
+      { id: "docker-prune", command: "docker image prune", description: "Remove dangling images (asks first)", priority: 2 },
+      { id: "docker-prune-all", instructions: "docker system prune -a also removes stopped containers and every unused image", description: "Free more space", priority: 3 },
     ],
   },
 
@@ -75,6 +76,7 @@ export const dockerPatterns: Pattern[] = [
     id: "dockerfile-error",
     regex: /failed to solve.*dockerfile|Error response from daemon.*Dockerfile/i,
     category: "docker",
+    hint: true,
     description: "Dockerfile build error",
     fixes: [
       { id: "docker-build-no-cache", command: "docker build --no-cache .", description: "Build without cache", priority: 1 },
@@ -99,6 +101,7 @@ export const dockerPatterns: Pattern[] = [
     id: "docker-compose-error",
     regex: /docker-compose.*error|docker compose.*failed/i,
     category: "docker",
+    hint: true,
     description: "Docker Compose error",
     fixes: [
       { id: "compose-down-up", command: "docker compose down && docker compose up -d", description: "Restart compose services", priority: 1 },

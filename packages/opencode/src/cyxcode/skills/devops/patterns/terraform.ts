@@ -12,8 +12,8 @@ export const terraformPatterns: Pattern[] = [
     category: "terraform",
     description: "Terraform state is locked",
     fixes: [
-      { id: "check-lock", command: "terraform force-unlock $LOCK_ID", description: "Force unlock state (use with caution)", priority: 1 },
-      { id: "check-processes", instructions: "Check if another terraform process is running", description: "Check running processes", priority: 2 },
+      { id: "check-processes", instructions: "Check whether another terraform process is still running", description: "Check running processes", priority: 1 },
+      { id: "force-unlock", command: "terraform force-unlock <lock-id>", description: "Force unlock, only if nothing else is running", priority: 2 },
     ],
   },
 
@@ -34,9 +34,10 @@ export const terraformPatterns: Pattern[] = [
     id: "tf-resource-exists",
     regex: /already exists|Resource.*already created|EntityAlreadyExists|ConflictException/i,
     category: "terraform",
+    hint: true,
     description: "Resource already exists outside Terraform",
     fixes: [
-      { id: "tf-import", command: "terraform import $resource_type.$name $id", description: "Import existing resource", priority: 1 },
+      { id: "tf-import", command: "terraform import <resource-type>.<name> <id>", description: "Import existing resource", priority: 1 },
       { id: "tf-refresh", command: "terraform refresh", description: "Refresh state from remote", priority: 2 },
     ],
   },
@@ -46,6 +47,7 @@ export const terraformPatterns: Pattern[] = [
     id: "tf-cycle",
     regex: /Cycle.*detected|circular dependency|depends on itself/i,
     category: "terraform",
+    hint: true,
     description: "Terraform dependency cycle detected",
     fixes: [
       { id: "tf-graph", command: "terraform graph | dot -Tpng > graph.png", description: "Generate dependency graph", priority: 1 },
@@ -58,6 +60,7 @@ export const terraformPatterns: Pattern[] = [
     id: "tf-invalid-ref",
     regex: /Reference to undeclared|A managed resource.*has not been declared|Invalid reference/i,
     category: "terraform",
+    hint: true,
     description: "Invalid Terraform reference",
     fixes: [
       { id: "check-resources", command: "terraform state list", description: "List resources in state", priority: 1 },
@@ -85,7 +88,7 @@ export const terraformPatterns: Pattern[] = [
     description: "Terraform provider credentials error",
     fixes: [
       { id: "check-aws-creds", command: "aws sts get-caller-identity", description: "Verify AWS credentials", priority: 1 },
-      { id: "check-env", command: "env | grep -E 'AWS_|GOOGLE_|AZURE_|ARM_'", description: "Check provider env vars", priority: 2 },
+      { id: "check-env", command: "env | cut -d= -f1 | grep -E 'AWS_|GOOGLE_|AZURE_|ARM_'", description: "Check provider env vars", priority: 2 },
     ],
   },
 
@@ -94,6 +97,7 @@ export const terraformPatterns: Pattern[] = [
     id: "tf-unexpected-destroy",
     regex: /will be destroyed|Plan:.*destroy|forces replacement/i,
     category: "terraform",
+    hint: true,
     description: "Terraform plans to destroy resources",
     fixes: [
       { id: "check-drift", command: "terraform plan -detailed-exitcode", description: "Check for drift", priority: 1 },

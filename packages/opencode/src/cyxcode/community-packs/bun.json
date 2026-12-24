@@ -1,6 +1,6 @@
 {
   "name": "bun-errors",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "CyxCode Team",
   "patterns": [
     {
@@ -26,6 +26,7 @@
     {
       "id": "bun-ts-syntax",
       "regex": "error: Expected \"([^\"]+)\" but found \"([^\"]+)\"",
+      "hint": true,
       "category": "bun",
       "description": "TypeScript syntax error",
       "fixes": [
@@ -34,7 +35,7 @@
     },
     {
       "id": "bun-script-not-found",
-      "regex": "error: script \"([^\"]+)\" not found|error: No script named \"([^\"]+)\"",
+      "regex": "error: script (?:not found )?\"([^\"]+)\"(?: not found)?|error: No script named \"([^\"]+)\"",
       "category": "bun",
       "description": "npm script not defined in package.json",
       "fixes": [
@@ -44,6 +45,7 @@
     {
       "id": "bun-build-fail",
       "regex": "Build failed with (\\d+) error",
+      "hint": true,
       "category": "bun",
       "description": "Bun build failure",
       "fixes": [
@@ -71,7 +73,7 @@
     },
     {
       "id": "bun-module-not-found",
-      "regex": "Cannot find module ['\"]([^'\"]+)['\"]|error: Could not resolve ['\"]([^'\"]+)['\"]",
+      "regex": "(?:Cannot find (?:module|package)|error: Could not resolve):? ['\"](@[\\w~][\\w.-]*/[\\w.-]+|(?!src/)[a-z0-9][\\w.-]*)(?:/[^'\"]*)?['\"]",
       "category": "bun",
       "description": "Module resolution failed",
       "fixes": [

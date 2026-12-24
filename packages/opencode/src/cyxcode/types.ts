@@ -55,6 +55,9 @@ export const PatternSchema = z.object({
   
   /** Available fixes, ordered by priority */
   fixes: z.array(FixSchema),
+
+  /** Broad or advisory match: shown to the AI, but never ends its turn */
+  hint: z.boolean().optional(),
   
   /** Extract info from regex captures */
   extractors: z.record(z.string(), z.number()).optional(),
@@ -149,6 +152,9 @@ export interface PatternSkill {
   
   /** Match an error against patterns */
   match(error: string, command?: string): PatternMatch | null
+
+  /** Every pattern that matches, in order. Skills without it offer only their first match. */
+  matches?(error: string, command?: string): PatternMatch[]
   
   /** Execute a fix */
   execute(ctx: SkillContext, match: PatternMatch): Promise<SkillResult>

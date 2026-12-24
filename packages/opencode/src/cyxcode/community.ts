@@ -7,8 +7,10 @@
 
 import fs from "fs/promises"
 import path from "path"
+import { createHash, randomUUID } from "node:crypto"
 import { Log } from "@/util/log"
 import { CyxPaths } from "./paths"
+import { builtinPacks, shipped } from "./community-packs"
 import type { Pattern, Fix } from "./types"
 
 const log = Log.create({ service: "cyxcode-community" })
@@ -25,6 +27,7 @@ type CommunityPack = {
     category: string
     description: string
     fixes: Fix[]
+    hint?: boolean
   }>
 }
 
@@ -63,6 +66,7 @@ export namespace CommunityPatterns {
               category: p.category || "community",
               description: p.description,
               fixes: p.fixes,
+              hint: p.hint === true,
             })
           } catch (regexErr) {
             log.warn("Invalid regex in community pattern, skipping", { pack: pack.name, id: p.id })
@@ -79,35 +83,30 @@ export namespace CommunityPatterns {
   }
 
   /**
-   * Ensure bundled community packs are installed.
-   * Copies built-in packs to ~/.cyxcode/community/ if directory is empty.
+   * Install the bundled packs when the user has none, and update installed copies
+   * that were never edited. Edited and removed packs stay as the user left them.
    */
   export async function ensureBuiltinPacks(): Promise<void> {
     const dir = CyxPaths.globalCommunityDir()
-
-    // Create directory if needed
     await fs.mkdir(dir, { recursive: true })
+    const empty = !(await fs.readdir(dir)).some((file) => file.endsWith(".json"))
 
-    // Check if any packs exist
-    let existing: string[] = []
-    try {
-      existing = await fs.readdir(dir)
-    } catch {}
-
-    const jsonFiles = existing.filter(f => f.endsWith(".json"))
-
-    // If empty, copy builtins
-    if (jsonFiles.length === 0) {
+    for (const [name, pack] of Object.entries(builtinPacks)) {
+      const file = path.join(dir, `${name}.json`)
+      if (!empty) {
+        const old = await fs.readFile(file, "utf-8").then(JSON.parse).catch(() => undefined)
+        if (!old || !shipped.has(createHash("sha256").update(JSON.stringify(old)).digest("hex"))) continue
+      }
+      // Rename so that another CyxCode process never reads half a pack
+      const tmp = `${file}.${randomUUID()}.tmp`
       try {
-        const { allBuiltinPaths } = await import("./community-packs")
-        for (const packPath of allBuiltinPaths()) {
-          const name = path.basename(packPath)
-          const dest = path.join(dir, name)
-          await fs.copyFile(packPath, dest)
-          log.info("Installed builtin community pack", { name })
-        }
+        await fs.writeFile(tmp, JSON.stringify(pack, null, 2) + "\n")
+        await fs.rename(tmp, file)
+        log.info("Installed builtin community pack", { name })
       } catch (e) {
-        log.warn("Failed to install builtin packs", { error: e })
+        log.warn("Failed to install builtin pack", { name, error: e })
+      } finally {
+        await fs.rm(tmp, { force: true })
       }
     }
   }

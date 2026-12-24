@@ -12,11 +12,16 @@ import type { PatternSkill, PatternMatch, SkillContext, SkillResult, SkillRegist
 import { Log } from "../util/log"
 import { CyxAudit } from "./audit"
 import { PendingCapture } from "./learned"
+import { affinity } from "./base-skill"
+import { Diagnosis } from "./diagnose"
 import { State } from "../project/state"
 import { context } from "../project/context"
 import path from "node:path"
 
 const log = Log.create({ service: "cyxcode-router" })
+
+/** What a project learned about itself beats what ships with CyxCode. */
+const tiers: Record<string, number | undefined> = { learned: 2, "global-learned": 1 }
 
 export class SkillRouterImpl implements SkillRegistry {
   ready?: Promise<void>
@@ -56,19 +61,31 @@ export class SkillRouterImpl implements SkillRegistry {
   }
 
   /**
-   * Find all skills that match an error
+   * Find all patterns that match an error, best first: specific before broad,
+   * learned before built-in, then the tool the command used.
    */
   findMatching(error: string, command?: string): Array<{ skill: PatternSkill; match: PatternMatch }> {
-    const matches: Array<{ skill: PatternSkill; match: PatternMatch }> = []
+    const text = Diagnosis.clean(error)
+    const rank = (hit: { skill: PatternSkill; match: PatternMatch }) => [
+      hit.match.pattern.hint ? 0 : 1,
+      tiers[hit.skill.name] ?? 0,
+      affinity(hit.match.pattern.category, command),
+    ]
+    return this.all()
+      .flatMap((skill) => {
+        const found = skill.matches?.(text, command) ?? [skill.match(text, command)]
+        return found.flatMap((match) => (match ? [{ skill, match }] : []))
+      })
+      .map((hit) => ({ hit, rank: rank(hit) }))
+      .toSorted((a, b) => b.rank[0] - a.rank[0] || b.rank[1] - a.rank[1] || b.rank[2] - a.rank[2])
+      .map((item) => item.hit)
+  }
 
-    for (const skill of this.skills.values()) {
-      const match = skill.match(error, command)
-      if (match) {
-        matches.push({ skill, match })
-      }
-    }
-
-    return matches
+  /** Diagnose a failed command. `final` tells whether the AI can be skipped. */
+  diagnose(output: string, command?: string, platform?: NodeJS.Platform): Diagnosis.Info | undefined {
+    const best = this.findMatching(output, command)[0]
+    if (!best) return
+    return Diagnosis.create(best, output, command, platform)
   }
 
   /**
@@ -124,8 +141,14 @@ export class SkillRouterImpl implements SkillRegistry {
   /**
    * Record a pattern match (for stats tracking from bash tool)
    */
-  recordMatch(skillName: string): void {
+  recordMatch(skillName: string, patternId?: string, output = ""): void {
     this.matchCount++
+    if (patternId) {
+      // Rough: the error, plus the context and reply an AI diagnosis would have used
+      const saved = Math.ceil(Math.min(output.length, 30_000) / 4) + 700
+      this.tokensSaved += saved
+      CyxAudit.record("cyxcode.pattern.match", { patternId, skill: skillName, tokensSaved: saved }).catch(() => {})
+    }
     log.debug("Recorded match", { skill: skillName, total: this.matchCount })
   }
 
@@ -209,7 +232,8 @@ export const SkillRouter = {
   get: (name: string) => getRouter().get(name),
   findMatching: (error: string, command?: string) => getRouter().findMatching(error, command),
   route: (ctx: SkillContext) => getRouter().route(ctx),
-  recordMatch: (name: string) => getRouter().recordMatch(name),
+  diagnose: (error: string, command?: string) => getRouter().diagnose(error, command),
+  recordMatch: (name: string, id?: string, output?: string) => getRouter().recordMatch(name, id, output),
   recordMiss: (id?: string, output?: string, command?: string, code?: number) =>
     getRouter().recordMiss(id, output, command, code),
   stats: () => getRouter().stats(),

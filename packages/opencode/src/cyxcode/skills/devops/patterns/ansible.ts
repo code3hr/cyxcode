@@ -12,8 +12,8 @@ export const ansiblePatterns: Pattern[] = [
     category: "ansible",
     description: "Ansible host unreachable",
     fixes: [
-      { id: "ping-host", command: "ansible $host -m ping", description: "Test host connectivity", priority: 1 },
-      { id: "check-ssh", command: "ssh -v $host exit", description: "Test SSH connection", priority: 2 },
+      { id: "ping-host", command: "ansible <host> -m ping", description: "Test host connectivity", priority: 1 },
+      { id: "check-ssh", command: "ssh -v <host> exit", description: "Test SSH connection", priority: 2 },
       { id: "check-inventory", command: "ansible-inventory --list | jq .", description: "Verify inventory", priority: 3 },
     ],
   },
@@ -25,8 +25,8 @@ export const ansiblePatterns: Pattern[] = [
     category: "ansible",
     description: "Ansible module not found",
     fixes: [
-      { id: "install-collection", command: "ansible-galaxy collection install $collection", description: "Install collection", priority: 1 },
-      { id: "list-modules", command: "ansible-doc -l | grep $module", description: "Search for module", priority: 2 },
+      { id: "install-collection", command: "ansible-galaxy collection install <collection>", description: "Install collection", priority: 1 },
+      { id: "list-modules", command: "ansible-doc -l | grep <module>", description: "Search for module", priority: 2 },
     ],
   },
 
@@ -37,8 +37,8 @@ export const ansiblePatterns: Pattern[] = [
     category: "ansible",
     description: "Ansible playbook syntax error",
     fixes: [
-      { id: "syntax-check", command: "ansible-playbook --syntax-check $playbook", description: "Syntax check playbook", priority: 1 },
-      { id: "lint-playbook", command: "ansible-lint $playbook", description: "Lint playbook", priority: 2 },
+      { id: "syntax-check", command: "ansible-playbook --syntax-check <playbook>", description: "Syntax check playbook", priority: 1 },
+      { id: "lint-playbook", command: "ansible-lint <playbook>", description: "Lint playbook", priority: 2 },
     ],
   },
 
@@ -49,7 +49,7 @@ export const ansiblePatterns: Pattern[] = [
     category: "ansible",
     description: "Ansible permission denied",
     fixes: [
-      { id: "ask-become-pass", command: "ansible-playbook $playbook --ask-become-pass", description: "Prompt for sudo password", priority: 1 },
+      { id: "ask-become-pass", command: "ansible-playbook <playbook> --ask-become-pass", description: "Prompt for sudo password", priority: 1 },
       { id: "check-sudoers", instructions: "Add NOPASSWD to sudoers for ansible user", description: "Configure sudoers", priority: 2 },
     ],
   },
@@ -59,10 +59,11 @@ export const ansiblePatterns: Pattern[] = [
     id: "ansible-undefined-var",
     regex: /is undefined|AnsibleUndefinedVariable|'.*' is not defined/i,
     category: "ansible",
+    hint: true,
     description: "Ansible undefined variable",
     fixes: [
-      { id: "debug-vars", command: "ansible-playbook $playbook -e 'debug=true' --check", description: "Debug mode check", priority: 1 },
-      { id: "list-vars", command: "ansible $host -m debug -a 'var=hostvars[inventory_hostname]'", description: "List host vars", priority: 2 },
+      { id: "debug-vars", command: "ansible-playbook <playbook> -e 'debug=true' --check", description: "Debug mode check", priority: 1 },
+      { id: "list-vars", command: "ansible <host> -m debug -a 'var=hostvars[inventory_hostname]'", description: "List host vars", priority: 2 },
     ],
   },
 
@@ -71,9 +72,10 @@ export const ansiblePatterns: Pattern[] = [
     id: "ansible-task-failed",
     regex: /fatal:.*FAILED!|failed=1|"failed": true|non-zero return code/i,
     category: "ansible",
+    hint: true,
     description: "Ansible task failed",
     fixes: [
-      { id: "verbose-run", command: "ansible-playbook $playbook -vvv", description: "Run with verbose output", priority: 1 },
+      { id: "verbose-run", command: "ansible-playbook <playbook> -vvv", description: "Run with verbose output", priority: 1 },
       { id: "ignore-errors", instructions: "Add 'ignore_errors: yes' to task if failure is acceptable", description: "Ignore errors", priority: 2 },
     ],
   },
@@ -85,8 +87,8 @@ export const ansiblePatterns: Pattern[] = [
     category: "ansible",
     description: "Ansible vault decryption error",
     fixes: [
-      { id: "ask-vault-pass", command: "ansible-playbook $playbook --ask-vault-pass", description: "Prompt for vault password", priority: 1 },
-      { id: "vault-password-file", command: "ansible-playbook $playbook --vault-password-file=.vault_pass", description: "Use password file", priority: 2 },
+      { id: "ask-vault-pass", command: "ansible-playbook <playbook> --ask-vault-pass", description: "Prompt for vault password", priority: 1 },
+      { id: "vault-password-file", command: "ansible-playbook <playbook> --vault-password-file=.vault_pass", description: "Use password file", priority: 2 },
     ],
   },
 

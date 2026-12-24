@@ -12,10 +12,11 @@ export const systemPatterns: Pattern[] = [
     id: "system-permission-denied",
     regex: /Permission denied|EACCES|Operation not permitted/i,
     category: "system",
+    hint: true,
     description: "Permission denied",
     fixes: [
       { id: "sudo", instructions: "Run with sudo if appropriate", description: "Use elevated privileges", priority: 1 },
-      { id: "chown", command: "sudo chown -R $(whoami) .", description: "Change ownership to current user", priority: 2 },
+      { id: "check-owner", instructions: "Check who owns the file before changing owner or mode", description: "Check ownership", priority: 2 },
       { id: "chmod", command: "chmod +x <file>", description: "Make file executable", priority: 3 },
     ],
   },
@@ -38,6 +39,7 @@ export const systemPatterns: Pattern[] = [
     id: "system-oom",
     regex: /Cannot allocate memory|ENOMEM|Out of memory|Killed.*memory/i,
     category: "system",
+    hint: true,
     description: "Out of memory",
     fixes: [
       { id: "check-memory", command: "free -h", description: "Check memory usage", priority: 1 },
@@ -48,14 +50,15 @@ export const systemPatterns: Pattern[] = [
   // COMMAND NOT FOUND
   {
     id: "system-command-not-found",
-    regex: /command not found: (\w+)|(\w+): not found/i,
+    regex: /command not found: ([\w.+-]+)|([\w.+-]+): command not found|sh: (?:line )?\d+: ([\w.+-]+): not found|'([\w.+-]+)' is not recognized as an internal|The term '([\w.+-]+)' is not recognized/i,
     category: "system",
     description: "Command not found",
     extractors: { command: 0 },
     fixes: [
-      { id: "apt-install", command: "sudo apt install $1", description: "Install with apt (Debian/Ubuntu)", priority: 1 },
-      { id: "brew-install", command: "brew install $1", description: "Install with Homebrew (macOS)", priority: 2 },
-      { id: "check-path", command: "echo $PATH", description: "Check PATH variable", priority: 3 },
+      { id: "check-name", instructions: "Check the spelling of $1, then install it or add its folder to PATH", description: "Check that $1 is installed", priority: 1 },
+      { id: "apt-install", command: "sudo apt install $1", description: "Install with apt (Debian/Ubuntu)", priority: 2 },
+      { id: "brew-install", command: "brew install $1", description: "Install with Homebrew (macOS)", priority: 3 },
+      { id: "check-path", command: "echo $PATH", description: "Check PATH variable", priority: 4 },
     ],
   },
 
@@ -64,6 +67,7 @@ export const systemPatterns: Pattern[] = [
     id: "system-network-unreachable",
     regex: /Network is unreachable|Could not resolve host|ENETUNREACH|Connection refused/i,
     category: "system",
+    hint: true,
     description: "Network connectivity issue",
     fixes: [
       { id: "ping-test", command: "ping -c 4 8.8.8.8", description: "Test internet connectivity", priority: 1 },
@@ -77,6 +81,7 @@ export const systemPatterns: Pattern[] = [
     id: "system-file-not-found",
     regex: /No such file or directory|ENOENT/i,
     category: "system",
+    hint: true,
     description: "File or directory not found",
     fixes: [
       { id: "check-path", instructions: "Verify the file path is correct", description: "Check file path", priority: 1 },
@@ -87,8 +92,9 @@ export const systemPatterns: Pattern[] = [
   // TOO MANY OPEN FILES
   {
     id: "system-too-many-files",
-    regex: /Too many open files|EMFILE|ulimit/i,
+    regex: /Too many open files|EMFILE/i,
     category: "system",
+    hint: true,
     description: "Too many open files",
     fixes: [
       { id: "check-ulimit", command: "ulimit -n", description: "Check file descriptor limit", priority: 1 },
@@ -101,6 +107,7 @@ export const systemPatterns: Pattern[] = [
     id: "system-timeout",
     regex: /Connection timed out|ETIMEDOUT|Operation timed out/i,
     category: "system",
+    hint: true,
     description: "Connection timeout",
     fixes: [
       { id: "retry", instructions: "Retry the operation - may be temporary network issue", description: "Retry operation", priority: 1 },
@@ -113,6 +120,7 @@ export const systemPatterns: Pattern[] = [
     id: "system-process-running",
     regex: /Address already in use|Another instance is running|lock file exists/i,
     category: "system",
+    hint: true,
     description: "Process already running",
     fixes: [
       { id: "find-process", command: "ps aux | grep <process>", description: "Find running process", priority: 1 },

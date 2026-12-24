@@ -18,6 +18,26 @@ const tools: Record<string, RegExp | undefined> = {
   ssl: /\b(openssl|curl|wget|https?|git|npm|pnpm|yarn|bun|pip3?|docker|certbot|ssl|tls)\b/i,
 }
 
+const programs: Record<string, RegExp | undefined> = {
+  ...tools,
+  bun: /\bbunx?\b/i,
+  node: /\b(node|npm|npx|pnpm|yarn|tsc|tsx|vite|next|jest|vitest|eslint)\b/i,
+  python: /\b(python[\d.]*|pip[\d.]*|pytest|uv|poetry|pipenv|conda)\b/i,
+  git: /\bgit\b/i,
+  docker: /\b(docker\S*|podman)\b/i,
+  build: /\b(cmake|make|ninja|gcc|g\+\+|clang\S*|cl|msbuild)\b/i,
+  go: /\bgo\b/i,
+  rust: /\b(cargo|rustc)\b/i,
+  ruby: /\b(ruby|bundle|gem|rails|rake|rspec)\b/i,
+}
+
+/** 1 when the command uses the category's tool, -1 when it uses something else, 0 when that says nothing. */
+export function affinity(category: string, command?: string) {
+  const program = programs[category.toLowerCase()]
+  if (!program || command === undefined) return 0
+  return program.test(command) ? 1 : -1
+}
+
 export abstract class BaseSkill implements PatternSkill {
   /** Built-in tool patterns apply only to commands that use the tool; learned ones match on their own. */
   protected contextual = true
@@ -31,32 +51,26 @@ export abstract class BaseSkill implements PatternSkill {
    * Match an error against all patterns in this skill
    */
   match(error: string, command?: string): PatternMatch | null {
-    for (const pattern of this.patterns) {
+    return this.matches(error, command)[0] ?? null
+  }
+
+  /** Every matching pattern, in definition order. */
+  matches(error: string, command?: string): PatternMatch[] {
+    return this.patterns.flatMap((pattern) => {
       // "Pending" in a test report is not a Kubernetes problem: the command has to involve the tool.
       const tool = tools[pattern.category]
-      if (this.contextual && command !== undefined && tool && !tool.test(command)) continue
-      const regexMatch = pattern.regex.exec(error)
-      if (regexMatch) {
-        const captures = regexMatch.slice(1)
-        const extracted: Record<string, string> = {}
-        
-        // Extract named captures if extractors defined
-        if (pattern.extractors) {
-          for (const [name, index] of Object.entries(pattern.extractors)) {
-            if (captures[index]) {
-              extracted[name] = captures[index]
-            }
-          }
-        }
-        
-        return {
-          pattern,
-          captures,
-          extracted,
-        }
-      }
-    }
-    return null
+      if (this.contextual && command !== undefined && tool && !tool.test(command)) return []
+      const hit = pattern.regex.exec(error)
+      if (!hit) return []
+      // Only one side of `a (x)|b (y)` captures, and the fix calls either of them $1.
+      const captures = hit.slice(1).filter((value) => value !== undefined)
+      const extracted = Object.fromEntries(
+        Object.entries(pattern.extractors ?? {})
+          .filter(([, index]) => captures[index])
+          .map(([name, index]) => [name, captures[index]]),
+      )
+      return [{ pattern, captures, extracted }]
+    })
   }
 
   /**
@@ -88,6 +102,9 @@ export abstract class BaseSkill implements PatternSkill {
           shouldRetry: false,
         }
       }
+
+      // A template with parts left to fill in is advice, not something to run
+      if (!Template.command(fix.command!, captures.map(() => "x")).complete) continue
 
       // Ask for approval
       const resolved = { ...fix, command }

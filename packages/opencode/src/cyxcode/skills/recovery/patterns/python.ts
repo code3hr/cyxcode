@@ -6,11 +6,35 @@
 
 import type { Pattern } from "../../../types"
 
+/** Import names that differ from the package. Installing the import name fails, or gets a stranger's package. */
+const packages = {
+  yaml: "PyYAML",
+  cv2: "opencv-python",
+  PIL: "Pillow",
+  sklearn: "scikit-learn",
+  skimage: "scikit-image",
+  bs4: "beautifulsoup4",
+  dotenv: "python-dotenv",
+  dateutil: "python-dateutil",
+  jwt: "PyJWT",
+  serial: "pyserial",
+  git: "GitPython",
+  docx: "python-docx",
+  MySQLdb: "mysqlclient",
+}
+
 export const pythonPatterns: Pattern[] = [
+  ...Object.entries(packages).map(([name, pkg]) => ({
+    id: `python-package-${name}`,
+    regex: new RegExp(`ModuleNotFoundError: No module named ['"]${name}['".]`),
+    category: "python",
+    description: `Python package ${pkg} not installed`,
+    fixes: [{ id: "pip-install", command: `pip install ${pkg}`, description: `Install ${pkg}, which provides ${name}`, priority: 1 }],
+  })),
   // MODULE NOT FOUND
   {
     id: "python-module-not-found",
-    regex: /ModuleNotFoundError: No module named ['"]([\w\.]+)['"]/,
+    regex: /ModuleNotFoundError: No module named ['"](?!(?:src|app|lib|main|utils|config|tests?)['"])(\w+)['"]/,
     category: "python",
     description: "Python module not found",
     extractors: { module: 0 },
@@ -24,12 +48,12 @@ export const pythonPatterns: Pattern[] = [
   // IMPORT ERROR
   {
     id: "python-import-error",
-    regex: /ImportError: cannot import name ['"]([\w]+)['"] from ['"]([\w\.]+)['"]/,
+    regex: /ImportError: cannot import name ['"]\w+['"] from ['"](\w+)[\w.]*['"] \([^)]*(?:site|dist)-packages/,
     category: "python",
     description: "Python import error",
     fixes: [
-      { id: "pip-upgrade", command: "pip install --upgrade $2", description: "Upgrade the package", priority: 1 },
-      { id: "pip-reinstall", command: "pip uninstall $2 -y && pip install $2", description: "Reinstall package", priority: 2 },
+      { id: "pip-upgrade", command: "pip install --upgrade $1", description: "Upgrade the package", priority: 1 },
+      { id: "pip-reinstall", command: "pip uninstall $1 -y && pip install $1", description: "Reinstall package", priority: 2 },
     ],
   },
 
@@ -40,8 +64,8 @@ export const pythonPatterns: Pattern[] = [
     category: "python",
     description: "pip permission denied",
     fixes: [
-      { id: "pip-user", command: "pip install --user $1", description: "Install for user only", priority: 1 },
-      { id: "use-venv", command: "python -m venv venv && source venv/bin/activate", description: "Use virtual environment", priority: 2 },
+      { id: "pip-user", instructions: "Add --user to the pip command", description: "Install for your user only", priority: 1 },
+      { id: "use-venv", command: "python -m venv venv && source venv/bin/activate", description: "Use a virtual environment", priority: 2 },
     ],
   },
 
@@ -73,6 +97,7 @@ export const pythonPatterns: Pattern[] = [
     id: "python-encoding-error",
     regex: /UnicodeDecodeError|'charmap' codec can't decode/i,
     category: "python",
+    hint: true,
     description: "Python encoding error",
     fixes: [
       { id: "set-utf8", instructions: "Add encoding='utf-8' to open() calls", description: "Specify UTF-8 encoding", priority: 1 },
@@ -87,19 +112,19 @@ export const pythonPatterns: Pattern[] = [
     category: "python",
     description: "requirements.txt not found",
     fixes: [
-      { id: "pip-freeze", command: "pip freeze > requirements.txt", description: "Generate requirements.txt", priority: 1 },
+      { id: "find-requirements", instructions: "Run pip from the folder that contains requirements.txt, or pass its path", description: "Use the right folder", priority: 1 },
     ],
   },
 
   // DEPENDENCY CONFLICT
   {
     id: "pip-dependency-conflict",
-    regex: /pip.*ResolutionImpossible|package versions have conflicting dependencies/i,
+    regex: /ResolutionImpossible|package versions have conflicting dependencies/i,
     category: "python",
     description: "pip dependency conflict",
     fixes: [
-      { id: "pip-upgrade-all", command: "pip install --upgrade -r requirements.txt", description: "Upgrade all dependencies", priority: 1 },
-      { id: "fresh-venv", command: "rm -rf venv && python -m venv venv && source venv/bin/activate && pip install -r requirements.txt", description: "Fresh virtual environment", priority: 2 },
+      { id: "relax-pins", instructions: "Relax the version pins named in the message so that one set satisfies them all", description: "Relax version pins", priority: 1 },
+      { id: "fresh-venv", instructions: "Install into a new virtual environment to rule out leftovers", description: "Use a fresh environment", priority: 2 },
     ],
   },
 ]

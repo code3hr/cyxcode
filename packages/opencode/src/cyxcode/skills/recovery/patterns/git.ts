@@ -23,7 +23,7 @@ export const gitPatterns: Pattern[] = [
   // PUSH REJECTED - NON-FAST-FORWARD
   {
     id: "git-push-rejected",
-    regex: /rejected.*non-fast-forward|Updates were rejected|failed to push some refs/i,
+    regex: /! \[rejected\]|Updates were rejected/i,
     category: "git",
     description: "Git push rejected - need to pull first",
     fixes: [
@@ -58,12 +58,12 @@ export const gitPatterns: Pattern[] = [
   // AUTHENTICATION FAILED
   {
     id: "git-auth-failed",
-    regex: /fatal: Authentication failed|Permission denied \(publickey\)/i,
+    regex: /fatal: Authentication failed/i,
     category: "git",
     description: "Git authentication failed",
     fixes: [
-      { id: "ssh-add", command: "ssh-add ~/.ssh/id_rsa", description: "Add SSH key to agent", priority: 1 },
-      { id: "git-credential", command: "git config --global credential.helper store", description: "Enable credential storage", priority: 2 },
+      { id: "gh-login", command: "gh auth login", description: "Sign in to GitHub", priority: 1 },
+      { id: "git-credential", instructions: "Use a personal access token as the password, or set up a credential manager", description: "Use a token", priority: 2 },
     ],
   },
 
@@ -84,6 +84,7 @@ export const gitPatterns: Pattern[] = [
     id: "git-detached-head",
     regex: /HEAD detached at|You are in 'detached HEAD'/i,
     category: "git",
+    hint: true,
     description: "Git detached HEAD state",
     fixes: [
       { id: "git-checkout-branch", command: "git checkout -b temp-branch", description: "Create branch from current state", priority: 1 },
@@ -96,10 +97,11 @@ export const gitPatterns: Pattern[] = [
     id: "git-diverged",
     regex: /have diverged|Your branch and .* have diverged/i,
     category: "git",
+    hint: true,
     description: "Local and remote branches have diverged",
     fixes: [
       { id: "git-pull-rebase", command: "git pull --rebase", description: "Rebase local changes onto remote", priority: 1 },
-      { id: "git-reset-hard", command: "git fetch origin && git reset --hard origin/$(git branch --show-current)", description: "Reset to remote (loses local changes)", priority: 2 },
+      { id: "git-log", command: "git log --oneline --left-right HEAD...@{upstream}", description: "Compare both sides before choosing", priority: 2 },
     ],
   },
 
@@ -110,8 +112,8 @@ export const gitPatterns: Pattern[] = [
     category: "git",
     description: "Untracked files would be overwritten",
     fixes: [
-      { id: "git-clean", command: "git clean -fd", description: "Remove untracked files (careful!)", priority: 1 },
-      { id: "git-stash-untracked", command: "git stash -u", description: "Stash including untracked files", priority: 2 },
+      { id: "git-stash-untracked", command: "git stash -u", description: "Stash, including untracked files", priority: 1 },
+      { id: "git-clean-preview", command: "git clean -nd", description: "List the files that would be in the way", priority: 2 },
     ],
   },
 ]
