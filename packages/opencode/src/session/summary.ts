@@ -117,6 +117,8 @@ export namespace SessionSummary {
       ...userMsg.summary,
       diffs,
     }
+    // This runs in the background, so the session can be deleted meanwhile; `get` then throws NotFoundError.
+    await Session.get(userMsg.sessionID)
     await Session.updateMessage(userMsg)
   }
 
