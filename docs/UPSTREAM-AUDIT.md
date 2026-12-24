@@ -2,7 +2,32 @@
 
 This file tracks selective upstream opencode updates for CyxCode. Use it to avoid broad merges that overwrite CyxCode-specific branding, commands, update flow, TUI behavior, skills, or security tooling.
 
-## Paused for CyxCode Core Stabilization (2026-09-30)
+## Sync 2026-12-24: v1.19.6
+
+The user resumed upstream work. Reviewed `v1.18.32` (`545f51d26c`) to `v1.19.6` (`f4e363c829`, 2026-11-17), the newest 1.x release: 145 commits, 44 of them in `packages/opencode`, `packages/core`, or `packages/llm`. No merge was made; each fix was adapted by hand. The upstream tags are stored locally under `refs/upstream/`, so they cannot collide with CyxCode tags or start a release.
+
+Upstream `dev` (`1df3dca34c`) is now the OpenCode 2 rewrite: `packages/opencode` no longer exists there and its 16,513 commits since the last snapshot do not map onto this code. Follow the `v1.*` tags, not `upstream/dev`.
+
+| Commit | Decision | Notes |
+| --- | --- | --- |
+| `ec80b0cc0e` | taken, adapted | Caps images re-sent from history (25 MiB trigger, 15 MiB target) and recognizes two more request-too-large messages. |
+| `b2a3926e87` | taken, adapted | Accepts several Copilot `reasoning_opaque` values in one response instead of failing the turn. |
+| `bbad8f350f` | taken, adapted | A TUI worker request that fails is answered with its error instead of hanging. |
+| `9b4882db54` | taken, adapted | Re-signs macOS binaries after compiling; macOS 27 kills binaries with an invalid signature. |
+| Path containment in `fs-util.ts` | taken, adapted | On Windows, paths on another drive counted as inside the project, which skipped the outside-the-project approval and let the file API read them. |
+| Project disposal in `Worktree.remove` | taken, adapted | An open worktree could not be removed on Windows. Also stops setup that is still running, and closes the CyxWatch log. |
+| `b471c2b449`, `82d4c89031` | already present | MCP browser failures; redacted `debug config`. |
+| `610df0b566`, `3a35b45db8` | present in part | The Gemini 3+ defaults and GPT-6 Sol/Luna entries exist. The Gemma effort mapping needs `@ai-sdk/google` support, so it stays with the reasoning adapters below. |
+| `b782d9d7f6`, `7b39a338a0` | not applicable | CyxCode has no terminal connect tickets. |
+| `35fc7a776c` | deferred | Gateway timeouts need a newer `ai-gateway-provider`; do this with the Cloudflare row below. |
+| `83802d800e`, `45719acebb` | deferred | SDK upgrades; no failure reproduced here. |
+| `d320177aa4` | needs a decision | Upstream discontinued session sharing. CyxCode's `/share` still targets `https://opncd.ai` unless `enterprise.url` is set, so it may stop working. Either host a CyxCode service or remove the command. |
+| `d12161eecd`, `5e2df97a89`, `e9f8a210b9` | skipped | New variant options, a new service tier, and Zen identity headers; no CyxCode need. |
+| `3be039593a`, `9c97b807d0`, `c28b6a0a3b`, release and stats commits | excluded | Upstream's own updater, versions, and release process. |
+
+The pending table below is still the backlog for the reasoning, Cloudflare, Codex, and prompt-caching work. It needs SDK upgrades and live provider accounts to verify.
+
+## Earlier: paused for CyxCode Core Stabilization (2026-09-30)
 
 **User decision:** pause further upstream backports and return to them after fixing and stabilizing CyxCode's core ideas and behavior. This section is the current handoff; historical "take next" and review notes below are backlog, not instructions to continue syncing now.
 
@@ -264,7 +289,7 @@ Prefer the smallest backport that preserves CyxCode behavior. Do not wholesale m
 
 ## Take Next
 
-- Paused at the user's request. Follow the stabilization priority and resume checkpoint at the top of this document before taking another upstream batch.
+- See the 2026-12-24 sync at the top of this document, then the pending table.
 
 ## Manual Adaptation Candidates
 

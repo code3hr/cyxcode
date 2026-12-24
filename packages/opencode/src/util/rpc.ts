@@ -1,3 +1,5 @@
+import { NamedError } from "@cyxcode/util/error"
+
 export namespace Rpc {
   type Definition = {
     [method: string]: (input: any) => any
@@ -6,11 +8,23 @@ export namespace Rpc {
   export function listen(rpc: Definition) {
     onmessage = async (evt) => {
       const parsed = JSON.parse(evt.data)
-      if (parsed.type === "rpc.request") {
-        const result = await rpc[parsed.method](parsed.input)
-        postMessage(JSON.stringify({ type: "rpc.result", result, id: parsed.id }))
-      }
+      if (parsed.type !== "rpc.request") return
+      // A request that throws must still be answered, or its caller waits forever.
+      postMessage(
+        await Promise.resolve()
+          .then(() => rpc[parsed.method](parsed.input))
+          .then((result) => JSON.stringify({ type: "rpc.result", result, id: parsed.id }))
+          .catch((err) => JSON.stringify({ type: "rpc.result", error: reason(err), id: parsed.id })),
+      )
     }
+  }
+
+  // Some failures keep their text on the cause.
+  function reason(err: unknown): string {
+    if (!(err instanceof Error)) return String(err)
+    if (err instanceof NamedError) return JSON.stringify(err.toObject())
+    if (!err.message && err.cause) return reason(err.cause)
+    return err.message || err.name
   }
 
   export function emit(event: string, data: unknown) {
@@ -21,17 +35,17 @@ export namespace Rpc {
     postMessage: (data: string) => void | null
     onmessage: ((this: Worker, ev: MessageEvent<any>) => any) | null
   }) {
-    const pending = new Map<number, (result: any) => void>()
+    const pending = new Map<number, { resolve: (result: any) => void; reject: (err: Error) => void }>()
     const listeners = new Map<string, Set<(data: any) => void>>()
     let id = 0
     target.onmessage = async (evt) => {
       const parsed = JSON.parse(evt.data)
       if (parsed.type === "rpc.result") {
-        const resolve = pending.get(parsed.id)
-        if (resolve) {
-          resolve(parsed.result)
-          pending.delete(parsed.id)
-        }
+        const request = pending.get(parsed.id)
+        if (!request) return
+        pending.delete(parsed.id)
+        if (typeof parsed.error === "string") return request.reject(new Error(parsed.error))
+        return request.resolve(parsed.result)
       }
       if (parsed.type === "rpc.event") {
         const handlers = listeners.get(parsed.event)
@@ -45,8 +59,8 @@ export namespace Rpc {
     return {
       call<Method extends keyof T>(method: Method, input: Parameters<T[Method]>[0]): Promise<ReturnType<T[Method]>> {
         const requestId = id++
-        return new Promise((resolve) => {
-          pending.set(requestId, resolve)
+        return new Promise((resolve, reject) => {
+          pending.set(requestId, { resolve, reject })
           target.postMessage(JSON.stringify({ type: "rpc.request", method, input, id: requestId }))
         })
       },

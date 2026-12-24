@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { APICallError } from "ai"
+import { APICallError, type ModelMessage } from "ai"
 import { MessageV2 } from "../../src/session/message-v2"
 import type { Provider } from "../../src/provider/provider"
 import { ModelID, ProviderID } from "../../src/provider/schema"
@@ -996,5 +996,72 @@ describe("session.message-v2.fromError", () => {
         message: "The user dismissed this question",
       },
     })
+  })
+})
+
+describe("session.message-v2.boundImages", () => {
+  const image = (mib: number, filename: string): ModelMessage => ({
+    role: "user",
+    content: [{ type: "file", mediaType: "image/png", filename, data: "a".repeat(mib * 1024 * 1024) }],
+  })
+  const removed = (messages: ModelMessage[]) =>
+    messages.filter((message) => (message.content as Array<{ type: string }>)[0]?.type === "text").length
+
+  test("preserves images below the trigger", () => {
+    const messages = [image(1, "small.png")]
+    expect(MessageV2.boundImages(messages)).toBe(messages)
+  })
+
+  test("replaces oldest images until the retained payload reaches the target", () => {
+    const text: ModelMessage = { role: "user", content: [{ type: "text", text: "plain" }] }
+    const third = image(9, "third.png")
+    const messages = [image(9, "first.png"), text, image(9, "second.png"), third]
+    const result = MessageV2.boundImages(messages)
+
+    expect(result[0]?.content).toEqual([{ type: "text", text: expect.stringContaining("image was removed") }])
+    expect(result[1]).toBe(text)
+    expect(result[2]?.content).toEqual([{ type: "text", text: expect.stringContaining("image was removed") }])
+    expect(result[3]).toBe(third)
+  })
+
+  test("keeps the replaced prefix stable as new images arrive, so the prompt cache survives", () => {
+    const history = Array.from({ length: 9 }, (_, i) => image(3, `${i}.png`))
+
+    // 27 MiB passes the 25 MiB trigger: the oldest four go, leaving 15 MiB.
+    expect(removed(MessageV2.boundImages(history))).toBe(4)
+    // The cut holds until the kept payload passes the trigger again.
+    expect(removed(MessageV2.boundImages([...history, image(3, "9.png")]))).toBe(4)
+    expect(removed(MessageV2.boundImages([...history, ...[9, 10, 11].map((i) => image(3, `${i}.png`))]))).toBe(4)
+    expect(removed(MessageV2.boundImages([...history, ...[9, 10, 11, 12].map((i) => image(3, `${i}.png`))]))).toBe(8)
+  })
+
+  test("replaces images nested in tool results", () => {
+    const data = "a".repeat(13 * 1024 * 1024)
+    const result = MessageV2.boundImages([
+      {
+        role: "tool",
+        content: [
+          {
+            type: "tool-result",
+            toolCallId: "call-1",
+            toolName: "read",
+            output: {
+              type: "content",
+              value: [
+                { type: "media", mediaType: "image/png", data },
+                { type: "media", mediaType: "image/png", data },
+              ],
+            },
+          },
+        ],
+      },
+    ])
+
+    expect(result[0]?.content).toMatchObject([
+      {
+        type: "tool-result",
+        output: { type: "content", value: [{ type: "text" }, { type: "media", mediaType: "image/png" }] },
+      },
+    ])
   })
 })

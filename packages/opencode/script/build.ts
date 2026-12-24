@@ -255,6 +255,11 @@ for (const item of targets) {
     },
   })
 
+  // Embedding the bundle invalidates the linker's ad-hoc signature, and macOS 27+ kills such binaries.
+  if (item.os === "darwin" && process.platform === "darwin") {
+    await $`codesign --force --sign - dist/${name}/bin/cyxcode`
+  }
+
   await fs.promises.rm(path.join(dir, "dist", name, "bin", "dashboard"), { recursive: true, force: true })
   await fs.promises.rm(path.join(dir, "dist", name, "bin", "app"), { recursive: true, force: true })
   await fs.promises.rm(path.join(dir, "dist", name, "bin", "default-skills"), { recursive: true, force: true })
