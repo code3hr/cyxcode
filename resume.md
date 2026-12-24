@@ -22,6 +22,9 @@ Updated: 2026-12-24 (Asia/Dubai).
 - Startup no longer uses top-level `await` in `src/global/index.ts`; on a new machine it could run modules before their dependencies. Keep it synchronous.
 - An agent or command file with invalid YAML kept its settings only on the first read (`gray-matter` cache). Always pass options to `matter()`.
 - Bun ignores `maxRetries` and `retryDelay` of `fs.rm`; retry in code.
+- Resetting a workspace keeps `cyxwatch/` and empties `recall.db` in place, because an open page holds both. Files that an open project writes again must be listed in `made` in `src/worktree/index.ts`.
+- `src/cyxcode/ignore.ts` is the one place that lists generated files git should ignore.
+- In browser tests, close a project on the server before deleting its folder, and do not use `maxRetries` with Node's `fs.rm`: it retries at every folder level.
 - Browser tests that need a live model are skipped unless `CYXCODE_E2E_LIVE_MODEL` is set.
 - CI: `test`, `typecheck`, `vulnscan`, and `nix-eval` asked for runners that belong to upstream, so they never ran. They now use GitHub's runners. Workflows such as `generate`, `publish`, and the scheduled jobs still ask for the old runners and are cancelled after a day; delete them or move them.
 
