@@ -81,6 +81,13 @@ jobs:
       - name: Setup Bun
         uses: ./.github/actions/setup-bun
 
+      # The default temp folder on Windows runners is a short path (RUNNER~1), which differs from what git reports.
+      - name: Use a long temp path
+        if: runner.os == 'Windows'
+        run: |
+          echo "TEMP=$RUNNER_TEMP" >> "$GITHUB_ENV"
+          echo "TMP=$RUNNER_TEMP" >> "$GITHUB_ENV"
+
       - name: Read Playwright version
         id: playwright-version
         run: |
