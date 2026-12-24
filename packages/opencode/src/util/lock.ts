@@ -137,7 +137,14 @@ export namespace Lock {
     return {
       [Symbol.asyncDispose]: async () => {
         const owner = await fs.readFile(lock, "utf-8").catch(() => undefined)
-        if (owner === token) await fs.rm(lock, { force: true, maxRetries: 5, retryDelay: 20 }).catch(() => {})
+        // Windows refuses while another process looks at the lock, and Bun ignores the retry options of `rm`.
+        const drop = (left: number): Promise<void> =>
+          fs.rm(lock, { force: true }).catch(async () => {
+            if (left === 0) return
+            await new Promise((resolve) => setTimeout(resolve, 20))
+            return drop(left - 1)
+          })
+        if (owner === token) await drop(25)
         local[Symbol.dispose]()
       },
     }

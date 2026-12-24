@@ -362,12 +362,14 @@ export namespace Worktree {
         const clean = async (left: number): Promise<void> => {
           WatchStore.close(root)
           const fsp = await import("fs/promises")
-          return fsp.rm(target, { recursive: true, force: true, maxRetries: 2, retryDelay: 100 }).catch((err) => {
+          // Bun ignores the retry options of `rm`.
+          return fsp.rm(target, { recursive: true, force: true }).catch(async (err) => {
             if (left === 0) throw err
+            await Bun.sleep(200)
             return clean(left - 1)
           })
         }
-        return Effect.promise(() => clean(25))
+        return Effect.promise(() => clean(40))
       }
 
       const remove = Effect.fn("Worktree.remove")(function* (input: RemoveInput) {
