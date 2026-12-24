@@ -388,7 +388,19 @@ export async function cleanupTestProject(directory: string) {
   try {
     execSync("git fsmonitor--daemon stop", { cwd: directory, stdio: "ignore" })
   } catch {}
-  await fs.rm(directory, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }).catch(() => undefined)
+  // An open project keeps files locked on Windows. Do not use maxRetries here: Node retries at every
+  // folder level, which takes minutes on a locked file.
+  await createSdk(directory)
+    .instance.dispose()
+    .catch(() => undefined)
+  for (const wait of [0, 100, 300]) {
+    await new Promise((resolve) => setTimeout(resolve, wait))
+    const done = await fs.rm(directory, { recursive: true, force: true }).then(
+      () => true,
+      () => false,
+    )
+    if (done) return
+  }
 }
 
 export function slugFromUrl(url: string) {
