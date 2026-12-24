@@ -112,8 +112,15 @@ function createGlobalSync() {
   }) as typeof setGlobalStore
 
   const set = ((...input: unknown[]) => {
-    if (input[0] === "project" && (Array.isArray(input[1]) || typeof input[1] === "function")) {
-      setProjects(input[1] as Project[] | ((draft: Project[]) => void))
+    if (input[0] === "project" && Array.isArray(input[1])) {
+      setProjects(input[1] as Project[])
+      return input[1]
+    }
+    // Callers wrap their own update in `produce`; `setProjects` would wrap it again, which throws.
+    if (input[0] === "project" && typeof input[1] === "function") {
+      projectWritten = true
+      setGlobalStore("project", input[1] as (prev: Project[]) => Project[])
+      cacheProjects()
       return input[1]
     }
     return (setGlobalStore as (...args: unknown[]) => unknown)(...input)
