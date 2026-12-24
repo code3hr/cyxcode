@@ -74,6 +74,8 @@ const serverEnv = {
   CYXCODE_E2E_SESSION_TITLE: "E2E Session",
   CYXCODE_E2E_MESSAGE: "Seeded for UI e2e",
   CYXCODE_E2E_MODEL: "openai/gpt-3.5-turbo",
+  // Connects the provider. Replies are canned (see CYXCODE_E2E_FAST_REPLY), so the key is never used.
+  OPENAI_API_KEY: "e2e-placeholder",
   CYXCODE_E2E_FAST_REPLY: "true",
   PLAYWRIGHT_TRACE: "off",
   PLAYWRIGHT_SCREENSHOT: "off",
