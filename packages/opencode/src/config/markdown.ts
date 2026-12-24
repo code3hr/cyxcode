@@ -69,12 +69,13 @@ export namespace ConfigMarkdown {
   }
 
   export function parseText(template: string, source: string) {
+    // Without options gray-matter caches a file before parsing it, so invalid YAML would throw the first
+    // time and return no settings at all the second time.
     try {
-      const md = matter(template)
-      return md
+      return matter(template, {})
     } catch {
       try {
-        return matter(fallbackSanitization(template))
+        return matter(fallbackSanitization(template), {})
       } catch (err) {
         throw new FrontmatterError(
           {

@@ -45,6 +45,8 @@ async function loadPipeline(): Promise<EmbedFn> {
       if (typeof Bun !== "undefined" && process.release.name !== rel) process.release.name = rel
       mod.env.cacheDir = dir
       mod.env.allowLocalModels = true
+      // Bun cannot start the runtime's worker threads, and their failure is an uncaught exception.
+      mod.env.backends.onnx.wasm.numThreads = 1
       const pipe = await mod.pipeline("feature-extraction", RECALL_MODEL, { quantized: true })
 
       const fn: EmbedFn = async (texts) => {

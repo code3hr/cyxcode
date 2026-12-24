@@ -90,6 +90,15 @@ describe("ConfigMarkdown: normal template", () => {
   })
 })
 
+test("ConfigMarkdown: reading invalid frontmatter again keeps its settings", () => {
+  const text = "---\nname: once: twice\nmode: primary\n---\nbody"
+  const first = ConfigMarkdown.parseText(text, "agent.md")
+  const second = ConfigMarkdown.parseText(text, "agent.md")
+  expect(first.data).toEqual({ name: "once: twice", mode: "primary" })
+  expect(second.data).toEqual(first.data)
+  expect(second.content.trim()).toBe("body")
+})
+
 describe("ConfigMarkdown: frontmatter parsing", async () => {
   const parsed = await ConfigMarkdown.parse(import.meta.dir + "/fixtures/frontmatter.md")
 

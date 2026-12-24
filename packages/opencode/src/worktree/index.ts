@@ -349,24 +349,25 @@ export namespace Worktree {
 
       // Windows cannot delete files that an open project, or a setup still running in it, holds.
       const release = Effect.fnUntraced(function* (target: string) {
-        if (Filesystem.contains(target, Instance.directory)) return
+        if (Filesystem.contains(Filesystem.resolve(target), Instance.directory)) return
         const fiber = booting.get(yield* canonical(target))
         if (fiber) yield* Fiber.interrupt(fiber)
         yield* Effect.promise(() => Instance.release(target))
-        WatchStore.close(target)
       })
 
       function cleanDirectory(target: string) {
-        // Work that outlived the project, such as a download, may log an event and reopen the log.
+        // Work that outlived the project may log an event and reopen the log, and commands it started, such
+        // as a dependency install, hold the folder until they end. Wait for them for some seconds.
+        const root = Filesystem.resolve(target)
         const clean = async (left: number): Promise<void> => {
-          WatchStore.close(target)
+          WatchStore.close(root)
           const fsp = await import("fs/promises")
           return fsp.rm(target, { recursive: true, force: true, maxRetries: 2, retryDelay: 100 }).catch((err) => {
             if (left === 0) throw err
             return clean(left - 1)
           })
         }
-        return Effect.promise(() => clean(5))
+        return Effect.promise(() => clean(25))
       }
 
       const remove = Effect.fn("Worktree.remove")(function* (input: RemoveInput) {

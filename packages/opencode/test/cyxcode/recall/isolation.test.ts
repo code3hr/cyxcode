@@ -12,11 +12,14 @@ import { tmpdir } from "../../fixture/fixture"
 
 const g = globalThis as typeof globalThis & {
   __cyxcode_recall_embedder_stub?: (texts: string[]) => Float32Array[] | Promise<Float32Array[]>
+  __cyxcode_recall_embedder: { disabled: boolean }
 }
 const unit = () => Float32Array.from({ length: 384 }, (_, index) => (index === 0 ? 1 : 0))
 const prior = g.__cyxcode_recall_embedder_stub
 
 beforeEach(() => {
+  // An earlier test file may have failed to load the real model, which turns recall off.
+  g.__cyxcode_recall_embedder.disabled = false
   g.__cyxcode_recall_embedder_stub = (texts) => texts.map(unit)
 })
 

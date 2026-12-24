@@ -573,7 +573,7 @@ export namespace Wiki {
 
     for (const page of allowed.slice(0, MAX_CTX)) {
       const text = await fs.readFile(full(page), "utf-8").then(async (raw) => {
-        const md = matter(raw)
+        const md = matter(raw, {})
         return matter.stringify(await plain(md.content), md.data)
       }).catch(() => "")
       const body = text.trim().slice(0, MAX_TEXT)

@@ -1,6 +1,11 @@
-import { describe, expect, mock, test } from "bun:test"
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test"
 import fs from "fs/promises"
 import path from "path"
+import { UI } from "@/cli/ui"
+import { TuiConfig } from "@/config/tui"
+import { Instance } from "@/project/instance"
+import { Log } from "@/util/log"
+import { Rpc } from "@/util/rpc"
 import { tmpdir } from "../../fixture/fixture"
 
 const stop = new Error("stop")
@@ -16,72 +21,29 @@ mock.module("../../../src/cli/cmd/tui/app", () => ({
   },
 }))
 
-mock.module("@/util/rpc", () => ({
-  Rpc: {
-    client: () => ({
-      call: async () => ({ url: "http://127.0.0.1" }),
-      on: () => {},
-    }),
-  },
-}))
-
-mock.module("@/cli/ui", () => ({
-  UI: {
-    error: () => {},
-  },
-}))
-
-mock.module("@/util/log", () => ({
-  Log: {
-    init: async () => {},
-    create: () => ({
-      error: () => {},
-      info: () => {},
-      warn: () => {},
-      debug: () => {},
-      time: () => ({ stop: () => {} }),
-    }),
-    Default: {
-      error: () => {},
-      info: () => {},
-      warn: () => {},
-      debug: () => {},
-    },
-  },
-}))
-
-mock.module("@/util/timeout", () => ({
-  withTimeout: <T>(input: Promise<T>) => input,
-}))
-
-mock.module("@/cli/network", () => ({
-  withNetworkOptions: <T>(input: T) => input,
-  resolveNetworkOptions: async () => ({
-    mdns: false,
-    port: 0,
-    hostname: "127.0.0.1",
-  }),
-}))
-
 mock.module("../../../src/cli/cmd/tui/win32", () => ({
   win32DisableProcessedInput: () => {},
   win32InstallCtrlCGuard: () => undefined,
 }))
 
-mock.module("@/config/tui", () => ({
-  TuiConfig: {
-    get: () => ({}),
-  },
-}))
+// A module mock lasts for the whole test process, so shared modules are spied on and restored instead.
+beforeEach(() => {
+  spyOn(Rpc, "client").mockReturnValue({
+    call: async () => ({ url: "http://127.0.0.1" }),
+    on: () => () => {},
+  } as unknown as ReturnType<typeof Rpc.client>)
+  spyOn(UI, "error").mockImplementation(() => {})
+  spyOn(Log, "init").mockImplementation(async () => {})
+  spyOn(TuiConfig, "get").mockImplementation(async () => ({}))
+  spyOn(Instance, "provide").mockImplementation(async (input) => {
+    seen.inst.push(input.directory)
+    return input.fn()
+  })
+})
 
-mock.module("@/project/instance", () => ({
-  Instance: {
-    provide: async (input: { directory: string; fn: () => Promise<unknown> | unknown }) => {
-      seen.inst.push(input.directory)
-      return input.fn()
-    },
-  },
-}))
+afterEach(() => {
+  mock.restore()
+})
 
 describe("tui thread", () => {
   async function call(project?: string) {
