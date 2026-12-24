@@ -95,7 +95,7 @@ const runnerEnv = {
 
 let seed: ReturnType<typeof Bun.spawn> | undefined
 let runner: ReturnType<typeof Bun.spawn> | undefined
-let server: { stop: () => Promise<void> | void } | undefined
+let server: { stop: (force?: boolean) => Promise<void> | void } | undefined
 let inst: { Instance: { disposeAll: () => Promise<void> | void } } | undefined
 let cleaned = false
 
@@ -106,12 +106,16 @@ const cleanup = async () => {
   if (seed && seed.exitCode === null) seed.kill("SIGTERM")
   if (runner && runner.exitCode === null) runner.kill("SIGTERM")
 
-  const jobs = [
-    inst?.Instance.disposeAll(),
-    server?.stop(),
-    keepSandbox ? undefined : fs.rm(sandbox, { recursive: true, force: true }),
-  ].filter(Boolean)
-  await Promise.allSettled(jobs)
+  // Close open connections too: a leftover event stream would otherwise keep the server alive forever.
+  const jobs = {
+    projects: inst?.Instance.disposeAll(),
+    server: server?.stop(true),
+    sandbox: keepSandbox ? undefined : fs.rm(sandbox, { recursive: true, force: true }),
+  }
+  const open = new Set(Object.keys(jobs))
+  const done = Promise.allSettled(Object.entries(jobs).map(([name, job]) => Promise.resolve(job).finally(() => open.delete(name))))
+  await Promise.race([done, new Promise((resolve) => setTimeout(resolve, 30_000))])
+  if (open.size) console.error(`e2e-local cleanup did not finish: ${[...open].join(", ")}`)
 }
 
 const shutdown = (code: number, reason: string) => {
