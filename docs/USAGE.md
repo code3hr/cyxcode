@@ -132,7 +132,7 @@ When CyxCode misses a pattern, the AI handles it. But CyxCode **captures the int
 1. Error output + AI's fix are saved (`.cyxcode/patterns/learned.json` or `.opencode/cyxcode-learned.json`)
 2. A regex pattern is auto-generated
 3. Run `/learn-patterns` to review and approve
-4. Approved patterns are active on next restart
+4. Approved patterns are active from the next failed command
 5. **Same error = zero tokens forever**
 
 ---

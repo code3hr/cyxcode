@@ -143,14 +143,14 @@ export namespace LearnedPatterns {
 
   export async function write(data: LearnedFile): Promise<void> {
     const file = filePath()
-    using lock = await Lock.write(file)
+    await using lock = await Lock.file(file)
     await save(file, data)
   }
 
-  /** Serialize the complete read/modify/write operation within this process. */
+  /** Serialize the complete read/modify/write operation, also with other CyxCode processes. */
   export async function update<T>(fn: (data: LearnedFile) => T | Promise<T>): Promise<T> {
     const file = filePath()
-    using lock = await Lock.write(file)
+    await using lock = await Lock.file(file)
     const data = await load(file)
     const before = JSON.stringify(data)
     const result = await fn(data)

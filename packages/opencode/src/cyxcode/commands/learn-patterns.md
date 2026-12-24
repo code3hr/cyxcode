@@ -18,7 +18,7 @@ Otherwise, show the user all **pending** patterns as a numbered list. For each:
 Point out any pattern whose regex looks broad enough to match unrelated errors, or whose fix deletes data.
 
 Then ask the user which patterns to:
-- **Approve** (move from pending to approved — will be active on next restart)
+- **Approve** (move from pending to approved — active from the next failed command)
 - **Reject** (remove from pending)
 - **Skip** (leave as pending for later)
 

@@ -1,4 +1,10 @@
+import fs from "fs/promises"
+import path from "path"
+import { randomUUID } from "node:crypto"
+
 export namespace Lock {
+  const STALE = 30_000
+
   const locks = new Map<
     string,
     {
@@ -94,5 +100,46 @@ export namespace Lock {
         })
       }
     })
+  }
+
+  /**
+   * Write lock for a file that other CyxCode processes change too. Hold it only for one
+   * read, change, and write: a lock older than 30 seconds counts as left behind by a crash.
+   */
+  export async function file(target: string): Promise<AsyncDisposable> {
+    const local = await write(target)
+    const lock = `${target}.lock`
+    const token = randomUUID()
+    try {
+      await fs.mkdir(path.dirname(target), { recursive: true })
+      while (true) {
+        const code = await fs.writeFile(lock, token, { flag: "wx" }).then(
+          () => undefined,
+          (err: NodeJS.ErrnoException) => err.code,
+        )
+        if (!code) break
+        // Windows reports EPERM or EBUSY while another process is deleting the lock
+        if (code !== "EEXIST" && code !== "EPERM" && code !== "EBUSY") throw new Error(`Cannot lock ${target}: ${code}`)
+        const stat = await fs.stat(lock).catch(() => undefined)
+        if (!stat && code !== "EEXIST") await fs.access(path.dirname(target), fs.constants.W_OK)
+        if (stat && Date.now() - stat.mtimeMs > STALE) {
+          // Move it away first: only one waiting process can succeed
+          const old = `${lock}.${token}`
+          await fs.rename(lock, old).then(() => fs.rm(old, { force: true })).catch(() => {})
+          continue
+        }
+        await new Promise((resolve) => setTimeout(resolve, 10 + Math.random() * 20))
+      }
+    } catch (err) {
+      local[Symbol.dispose]()
+      throw err
+    }
+    return {
+      [Symbol.asyncDispose]: async () => {
+        const owner = await fs.readFile(lock, "utf-8").catch(() => undefined)
+        if (owner === token) await fs.rm(lock, { force: true, maxRetries: 5, retryDelay: 20 }).catch(() => {})
+        local[Symbol.dispose]()
+      },
+    }
   }
 }

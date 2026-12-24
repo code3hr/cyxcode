@@ -25,6 +25,8 @@ const tiers: Record<string, number | undefined> = { learned: 2, "global-learned"
 
 export class SkillRouterImpl implements SkillRegistry {
   ready?: Promise<void>
+  /** Which versions of the learned pattern files are loaded */
+  stamp?: string
   private skills: Map<string, PatternSkill> = new Map()
 
   // Stats tracking
@@ -44,6 +46,11 @@ export class SkillRouterImpl implements SkillRegistry {
       name: skill.name,
       patterns: skill.patterns.length,
     })
+  }
+
+  /** Remove a skill, for example when its last pattern was removed */
+  unregister(name: string): void {
+    this.skills.delete(name)
   }
 
   /**

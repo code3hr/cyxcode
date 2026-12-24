@@ -171,7 +171,7 @@ async function open(dir: string): Promise<MemoryIndex> {
 /** Serialize the complete read/modify/write operation so concurrent saves keep every entry. */
 async function change<T>(dir: string, fn: (data: MemoryIndex) => T | Promise<T>): Promise<T> {
   const file = path.join(dir, "index.json")
-  using _ = await Lock.write(file)
+  await using _ = await Lock.file(file)
   const raw = await fs.readFile(file, "utf-8").catch((err: NodeJS.ErrnoException) => {
     if (err.code === "ENOENT") return undefined
     throw err
@@ -257,7 +257,7 @@ export namespace Memory {
   }
 
   export async function writeIndex(data: MemoryIndex): Promise<void> {
-    using _ = await Lock.write(path.join(basePath(), "index.json"))
+    await using _ = await Lock.file(path.join(basePath(), "index.json"))
     await put(basePath(), data)
   }
 

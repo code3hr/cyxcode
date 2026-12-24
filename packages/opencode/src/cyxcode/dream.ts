@@ -17,6 +17,7 @@ import { Memory } from "./memory"
 import type { MemoryIndex } from "./memory"
 import { LearnedPatterns } from "./learned"
 import { SkillRouter, getRouter } from "./router"
+import { Lock } from "../util/lock"
 import { CyxAudit } from "./audit"
 
 const log = Log.create({ service: "cyxcode-dream" })
@@ -210,6 +211,7 @@ export namespace Dream {
    */
   export async function persistStats(): Promise<StatsFile> {
     const current = SkillRouter.routerStats()
+    await using lock = await Lock.file(statsPath())
     const stats = await readStats()
 
     stats.matches += current.matches
@@ -242,6 +244,7 @@ export namespace Dream {
     const current = SkillRouter.routerStats()
     if (current.matches + current.misses === 0 || !existsSync(CyxPaths.projectDir())) return
     SkillRouter.resetSessionStats()
+    await using lock = await Lock.file(statsPath())
     const stats = await readStats()
     stats.matches += current.matches
     stats.misses += current.misses
