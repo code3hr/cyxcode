@@ -45,6 +45,13 @@ jobs:
           git config --global user.email "bot@cyxcode.ai"
           git config --global user.name "cyxcode"
 
+      # The default temp folder on Windows runners is a short path (RUNNER~1), which differs from what git reports.
+      - name: Use a long temp path
+        if: runner.os == 'Windows'
+        run: |
+          echo "TEMP=$RUNNER_TEMP" >> "$GITHUB_ENV"
+          echo "TMP=$RUNNER_TEMP" >> "$GITHUB_ENV"
+
       - name: Run unit tests
         run: bun turbo test
 
@@ -55,7 +62,8 @@ jobs:
       matrix:
         settings:
           - name: linux
-            host: ubuntu-latest
+            # The pinned Playwright version has no browsers for newer Ubuntu releases.
+            host: ubuntu-24.04
           - name: windows
             host: windows-latest
     runs-on: ${{ matrix.settings.host }}
