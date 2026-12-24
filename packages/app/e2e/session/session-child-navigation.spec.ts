@@ -1,7 +1,8 @@
 import { seedSessionTask, withSession } from "../actions"
-import { test, expect } from "../fixtures"
+import { test, expect, needsLiveModel } from "../fixtures"
 
 test("task tool child-session link does not trigger stale show errors", async ({ page, sdk, gotoSession }) => {
+  needsLiveModel()
   test.setTimeout(120_000)
 
   const errs: string[] = []

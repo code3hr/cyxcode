@@ -152,3 +152,8 @@ async function seedStorage(page: Page, input: { directory: string; extra?: strin
 }
 
 export { expect }
+
+/** These tests ask a real model to call a tool, which the canned replies cannot do. */
+export function needsLiveModel() {
+  test.skip(!process.env.CYXCODE_E2E_LIVE_MODEL, "set CYXCODE_E2E_LIVE_MODEL and provider credentials to run")
+}
