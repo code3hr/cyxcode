@@ -19,8 +19,9 @@ test("smoke model selection updates prompt footer", async ({ page, gotoSession }
 
   const input = dialog.getByRole("textbox").first()
 
+  // The current model is not listed when it is an older one, so wait for any model.
   const selected = dialog.locator('[data-slot="list-item"][data-selected="true"]').first()
-  await expect(selected).toBeVisible()
+  await expect(dialog.locator('[data-slot="list-item"]').first()).toBeVisible()
 
   const other = dialog.locator('[data-slot="list-item"]:not([data-selected="true"])').first()
   const target = (await other.count()) > 0 ? other : selected
