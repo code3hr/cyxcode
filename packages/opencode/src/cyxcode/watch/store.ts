@@ -3,6 +3,8 @@ import fs from "fs"
 import path from "path"
 import { CyxPaths } from "../paths"
 import { prepare } from "./dir"
+import { registerDisposer } from "@/effect/instance-registry"
+import { Filesystem } from "@/util/filesystem"
 import type { WatchAlert, WatchEntry } from "../watch"
 
 const dbs = new Map<string, Database>()
@@ -263,10 +265,15 @@ export namespace WatchStore {
     db().run("DELETE FROM watch_event")
   }
 
-  export function close() {
-    for (const item of dbs.values()) {
+  /** Close the open logs, or only those inside a directory. A closed log reopens on its next use. */
+  export function close(root?: string) {
+    dbs.forEach((item, key) => {
+      if (root !== undefined && !Filesystem.contains(root, key)) return
       item.close()
-    }
-    dbs.clear()
+      dbs.delete(key)
+    })
   }
 }
+
+// Windows cannot delete a project folder while its log is open.
+registerDisposer(async (dir) => WatchStore.close(dir))

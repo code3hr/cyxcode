@@ -82,18 +82,12 @@ export namespace ShareNext {
           data: evt.properties.info,
         },
       ])
-      if (evt.properties.info.role === "user") {
-        await sync(evt.properties.info.sessionID, [
-          {
-            type: "model",
-            data: [
-              await Provider.getModel(evt.properties.info.model.providerID, evt.properties.info.model.modelID).then(
-                (m) => m,
-              ),
-            ],
-          },
-        ])
-      }
+      const info = evt.properties.info
+      if (info.role !== "user" || !get(info.sessionID)) return
+      const model = await Provider.getModel(info.model.providerID, info.model.modelID).catch((err) => {
+        log.warn("shared session uses an unknown model", { model: info.model, err })
+      })
+      if (model) await sync(info.sessionID, [{ type: "model", data: [model] }])
     })
     Bus.subscribe(MessageV2.Event.PartUpdated, async (evt) => {
       await sync(evt.properties.part.sessionID, [

@@ -2,16 +2,18 @@ import z from "zod"
 import { NamedError } from "@cyxcode/util/error"
 import { Global } from "../global"
 import { Instance } from "../project/instance"
+import { WatchStore } from "../cyxcode/watch/store"
 import { InstanceBootstrap } from "../project/bootstrap"
 import { Project } from "../project/project"
 import { Database, eq } from "../storage/db"
 import { ProjectTable } from "../project/project.sql"
 import type { ProjectID } from "../project/schema"
+import { Filesystem } from "../util/filesystem"
 import { Log } from "../util/log"
 import { Slug } from "@cyxcode/util/slug"
 import { BusEvent } from "@/bus/bus-event"
 import { GlobalBus } from "@/bus/global"
-import { Effect, FileSystem, Layer, Path, Scope, ServiceMap, Stream } from "effect"
+import { Effect, Fiber, FileSystem, Layer, Path, Scope, ServiceMap, Stream } from "effect"
 import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process"
 import { NodeFileSystem, NodePath } from "@effect/platform-node"
 import { makeRunPromise } from "@/effect/run-service"
@@ -212,6 +214,8 @@ export namespace Worktree {
         throw new NameGenerationFailedError({ message: "Failed to generate a unique worktree name" })
       })
 
+      const booting = new Map<string, Fiber.Fiber<void>>()
+
       const makeWorktreeInfo = Effect.fn("Worktree.makeWorktreeInfo")(function* (name?: string) {
         if (Instance.project.vcs !== "git") {
           throw new NotGitError({ message: "Worktrees are only supported for git projects" })
@@ -288,10 +292,13 @@ export namespace Worktree {
       const create = Effect.fn("Worktree.create")(function* (input?: CreateInput) {
         const info = yield* makeWorktreeInfo(input?.name)
         yield* setup(info)
-        yield* boot(info, input?.startCommand).pipe(
+        const key = yield* canonical(info.directory)
+        const fiber = yield* boot(info, input?.startCommand).pipe(
           Effect.catchCause((cause) => Effect.sync(() => log.error("worktree bootstrap failed", { cause }))),
+          Effect.ensuring(Effect.sync(() => booting.delete(key))),
           Effect.forkIn(scope),
         )
+        if (!fiber.pollUnsafe()) booting.set(key, fiber)
         return info
       })
 
@@ -340,12 +347,26 @@ export namespace Worktree {
         )
       }
 
+      // Windows cannot delete files that an open project, or a setup still running in it, holds.
+      const release = Effect.fnUntraced(function* (target: string) {
+        if (Filesystem.contains(target, Instance.directory)) return
+        const fiber = booting.get(yield* canonical(target))
+        if (fiber) yield* Fiber.interrupt(fiber)
+        yield* Effect.promise(() => Instance.release(target))
+        WatchStore.close(target)
+      })
+
       function cleanDirectory(target: string) {
-        return Effect.promise(() =>
-          import("fs/promises").then((fsp) =>
-            fsp.rm(target, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }),
-          ),
-        )
+        // Work that outlived the project, such as a download, may log an event and reopen the log.
+        const clean = async (left: number): Promise<void> => {
+          WatchStore.close(target)
+          const fsp = await import("fs/promises")
+          return fsp.rm(target, { recursive: true, force: true, maxRetries: 2, retryDelay: 100 }).catch((err) => {
+            if (left === 0) throw err
+            return clean(left - 1)
+          })
+        }
+        return Effect.promise(() => clean(5))
       }
 
       const remove = Effect.fn("Worktree.remove")(function* (input: RemoveInput) {
@@ -366,12 +387,14 @@ export namespace Worktree {
         if (!entry?.path) {
           const directoryExists = yield* fsys.exists(directory).pipe(Effect.orDie)
           if (directoryExists) {
+            yield* release(directory)
             yield* stopFsmonitor(directory)
             yield* cleanDirectory(directory)
           }
           return true
         }
 
+        yield* release(entry.path)
         yield* stopFsmonitor(entry.path)
         const removed = yield* git(["worktree", "remove", "--force", entry.path], { cwd: Instance.worktree })
         if (removed.code !== 0) {
@@ -503,6 +526,7 @@ export namespace Worktree {
         }
 
         const worktreePath = entry.path
+        yield* release(worktreePath)
 
         const remoteList = yield* git(["remote"], { cwd: Instance.worktree })
         if (remoteList.code !== 0) {

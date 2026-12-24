@@ -4,6 +4,7 @@ import * as fs from "fs/promises"
 import { ApplyPatchTool } from "../../src/tool/apply_patch"
 import { Instance } from "../../src/project/instance"
 import { tmpdir } from "../fixture/fixture"
+import { CyxWatch } from "../../src/cyxcode/watch"
 import { SessionID, MessageID } from "../../src/session/schema"
 
 const baseCtx = {
@@ -59,6 +60,26 @@ const makeCtx = () => {
 }
 
 describe("tool.apply_patch freeform", () => {
+  test("a rule against one file stops the whole patch before anything is written", async () => {
+    await using fixture = await tmpdir({ git: true })
+    const { ctx } = makeCtx()
+    await Instance.provide({
+      directory: fixture.path,
+      fn: async () => {
+        await CyxWatch.savePolicy({
+          version: 2,
+          rules: [{ permission: ["write"], path: ["**/locked.txt"], decision: "block" }],
+        })
+        const patchText =
+          "*** Begin Patch\n*** Add File: free.txt\n+one\n*** Add File: locked.txt\n+two\n*** End Patch"
+        await expect(execute({ patchText }, ctx)).rejects.toThrow()
+        expect(await Bun.file(path.join(fixture.path, "free.txt")).exists()).toBe(false)
+        expect(await Bun.file(path.join(fixture.path, "locked.txt")).exists()).toBe(false)
+      },
+    })
+    CyxWatch.close()
+  })
+
   test("requires patchText", async () => {
     const { ctx } = makeCtx()
     await expect(execute({ patchText: "" }, ctx)).rejects.toThrow("patchText is required")

@@ -368,8 +368,8 @@ describe("tool.bash truncation", () => {
           ctx,
         )
         expect((result.metadata as any).truncated).toBe(false)
-        const eol = process.platform === "win32" ? "\r\n" : "\n"
-        expect(result.output).toBe(`hello${eol}`)
+        // Git Bash ends the line with \n on Windows, cmd.exe with \r\n
+        expect(result.output.replace("\r\n", "\n")).toBe("hello\n")
       },
     })
   })

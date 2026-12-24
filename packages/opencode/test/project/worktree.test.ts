@@ -90,6 +90,17 @@ describe("Worktree", () => {
 
       const ok = await withInstance(tmp.path, () => Worktree.remove({ directory: info.directory }))
       expect(ok).toBe(true)
+      expect(await Bun.file(path.join(info.directory, ".git")).exists()).toBe(false)
+    })
+
+    test("remove works while the worktree is still being set up", async () => {
+      await using tmp = await tmpdir({ git: true })
+
+      const info = await withInstance(tmp.path, () => Worktree.create())
+      const ok = await withInstance(tmp.path, () => Worktree.remove({ directory: info.directory }))
+
+      expect(ok).toBe(true)
+      expect(await fs.readdir(info.directory).catch(() => undefined)).toBeUndefined()
     })
 
     test("create returns after setup and fires Event.Ready after bootstrap", async () => {

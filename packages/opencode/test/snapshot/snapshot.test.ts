@@ -682,6 +682,7 @@ test("patch detects changes in secondary worktree", async () => {
       },
     })
   } finally {
+    await Instance.disposeAll()
     await $`git worktree remove --force ${worktreePath}`.cwd(tmp.path).quiet().nothrow()
     await $`rm -rf ${worktreePath}`.quiet()
   }
@@ -725,6 +726,7 @@ test("revert only removes files in invoking worktree", async () => {
 
     expect(await fs.readFile(primaryFile, "utf-8")).toBe("primary content")
   } finally {
+    await Instance.disposeAll()
     await $`git worktree remove --force ${worktreePath}`.cwd(tmp.path).quiet().nothrow()
     await $`rm -rf ${worktreePath}`.quiet()
     await $`rm -f ${tmp.path}/worktree.txt`.quiet()
@@ -762,6 +764,7 @@ test("diff reports worktree-only/shared edits and ignores primary-only", async (
       },
     })
   } finally {
+    await Instance.disposeAll()
     await $`git worktree remove --force ${worktreePath}`.cwd(tmp.path).quiet().nothrow()
     await $`rm -rf ${worktreePath}`.quiet()
     await $`rm -f ${tmp.path}/shared.txt`.quiet()

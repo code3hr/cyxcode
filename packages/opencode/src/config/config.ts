@@ -31,7 +31,6 @@ import { Bus } from "@/bus"
 import { GlobalBus } from "@/bus/global"
 import { Event } from "../server/event"
 import { Glob } from "../util/glob"
-import { PackageRegistry } from "@/bun/registry"
 import { proxied } from "@/util/proxied"
 import { iife } from "@/util/iife"
 import { Account } from "@/account"
@@ -274,16 +273,18 @@ export namespace Config {
     await Promise.all(deps)
   }
 
+  /** The plugin API for custom tools and plugins, pinned to the version this build was tested with. */
+  const PLUGIN = "npm:@opencode-ai/plugin@1.3.2"
+
   export async function installDependencies(dir: string) {
     const pkg = path.join(dir, "package.json")
-    const targetVersion = Installation.isLocal() ? "*" : Installation.VERSION
 
     const json = await Filesystem.readJson<{ dependencies?: Record<string, string> }>(pkg).catch(() => ({
       dependencies: {},
     }))
     json.dependencies = {
       ...json.dependencies,
-      "@cyxcode/plugin": targetVersion,
+      "@cyxcode/plugin": PLUGIN,
     }
     await Filesystem.writeJson(pkg, json)
 
@@ -364,18 +365,7 @@ export namespace Config {
     const depVersion = dependencies["@cyxcode/plugin"]
     if (!depVersion) return true
 
-    const targetVersion = Installation.isLocal() ? "latest" : Installation.VERSION
-    if (targetVersion === "latest") {
-      const isOutdated = await PackageRegistry.isOutdated("@cyxcode/plugin", depVersion, dir)
-      if (!isOutdated) return false
-      log.info("Cached version is outdated, proceeding with install", {
-        pkg: "@cyxcode/plugin",
-        cachedVersion: depVersion,
-      })
-      return true
-    }
-    if (depVersion === targetVersion) return false
-    return true
+    return depVersion !== PLUGIN
   }
 
   async function hasExt(dir: string) {

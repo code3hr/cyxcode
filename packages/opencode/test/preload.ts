@@ -19,7 +19,9 @@ afterAll(async () => {
     await sleep(100)
     return fs.rm(dir, { recursive: true, force: true }).catch((error) => {
       if (!busy(error)) throw error
-      if (left <= 1) throw error
+      // Work still running in the background may have opened the database again.
+      // A leftover temporary folder says nothing about the tests, so do not fail them.
+      if (left <= 1) return console.warn(`Could not remove ${dir}: it is still in use`)
       return rm(left - 1)
     })
   }

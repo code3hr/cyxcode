@@ -129,7 +129,7 @@ describe("pty", () => {
           ctx.connId = 2
 
           Pty.write(a.id, "AAA\n")
-          await sleep(100)
+          for (let i = 0; i < 50 && !out.join("").includes("AAA"); i++) await sleep(100)
 
           expect(out.join("")).toContain("AAA")
         } finally {

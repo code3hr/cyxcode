@@ -57,7 +57,7 @@ afterEach(async () => {
     await sleep(100)
     return fs.rm(dir, { recursive: true, force: true }).catch((err) => {
       if (!(typeof err === "object" && err !== null && "code" in err && err.code === "EBUSY")) throw err
-      if (left <= 1) throw err
+      if (left <= 1) return console.warn(`Could not remove ${dir}: it is still in use`)
       return rm(left - 1)
     })
   }

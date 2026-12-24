@@ -837,6 +837,8 @@ test("serializes concurrent config dependency installs", async () => {
   expect(seen.toSorted()).toEqual(dirs.toSorted())
   expect(await Filesystem.exists(path.join(dirs[0], "package.json"))).toBe(true)
   expect(await Filesystem.exists(path.join(dirs[1], "package.json"))).toBe(true)
+  const pkg = await Filesystem.readJson<{ dependencies: Record<string, string> }>(path.join(dirs[0], "package.json"))
+  expect(pkg.dependencies["@cyxcode/plugin"]).toMatch(/^npm:@opencode-ai\/plugin@\d+\.\d+\.\d+$/)
 })
 
 test("resolves scoped npm plugins in config", async () => {

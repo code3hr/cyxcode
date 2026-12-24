@@ -195,4 +195,17 @@ describe("Instance.containsPath", () => {
       },
     })
   })
+
+  test.skipIf(process.platform !== "win32")("treats another drive as outside the project", async () => {
+    await using tmp = await tmpdir({ git: true })
+    const drive = tmp.path[0].toUpperCase() === "Z" ? "Y" : "Z"
+
+    await Instance.provide({
+      directory: tmp.path,
+      fn: async () => {
+        expect(Instance.containsPath(`${drive}:\\secret\\key.pem`)).toBe(false)
+        await expect(File.read(`../../../../../../../../${drive}:/secret/key.pem`)).rejects.toThrow()
+      },
+    })
+  })
 })

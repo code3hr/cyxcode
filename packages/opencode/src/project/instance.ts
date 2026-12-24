@@ -131,6 +131,18 @@ export const Instance = {
     cache.delete(directory)
     emit(directory)
   },
+  /** Close every open project inside a directory, so its files can be deleted. */
+  async release(directory: string) {
+    const root = Filesystem.resolve(directory)
+    await Promise.all(
+      [...cache.entries()]
+        .filter(([key]) => Filesystem.contains(root, key))
+        .map(async ([, value]) => {
+          const ctx = await value.catch(() => undefined)
+          if (ctx) await context.provide(ctx, () => Instance.dispose())
+        }),
+    )
+  },
   async disposeAll() {
     if (disposal.all) return disposal.all
 

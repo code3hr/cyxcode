@@ -92,7 +92,6 @@ describe("tool.registry", () => {
           JSON.stringify({
             name: "custom-tools",
             dependencies: {
-              "@cyxcode/plugin": "^0.0.0",
               cowsay: "^1.6.0",
             },
           }),
@@ -102,13 +101,14 @@ describe("tool.registry", () => {
           path.join(toolsDir, "cowsay.ts"),
           [
             "import { say } from 'cowsay'",
-            "export default {",
+            "import { tool } from '@cyxcode/plugin'",
+            "export default tool({",
             "  description: 'tool that imports cowsay at top level',",
-            "  args: { text: { type: 'string' } },",
-            "  execute: async ({ text }: { text: string }) => {",
+            "  args: { text: tool.schema.string() },",
+            "  execute: async ({ text }) => {",
             "    return say({ text })",
             "  },",
-            "}",
+            "})",
             "",
           ].join("\n"),
         )

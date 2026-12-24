@@ -13,6 +13,7 @@ import { LSP } from "../lsp"
 import { Filesystem } from "../util/filesystem"
 import DESCRIPTION from "./apply_patch.txt"
 import { File } from "../file"
+import { CyxWatch } from "../cyxcode/watch"
 
 const PatchParams = z.object({
   patchText: z.string().describe("The full patch text that describes all changes to be made"),
@@ -96,7 +97,7 @@ export const ApplyPatchTool = Tool.define("apply_patch", {
             throw new Error(`apply_patch verification failed: Failed to read file to update: ${filePath}`)
           }
 
-          const oldContent = await fs.readFile(filePath, "utf-8")
+          const oldContent = await Filesystem.readText(filePath)
           let newContent = oldContent
 
           // Apply the update chunks to get new content
@@ -135,7 +136,7 @@ export const ApplyPatchTool = Tool.define("apply_patch", {
         }
 
         case "delete": {
-          const contentToDelete = await fs.readFile(filePath, "utf-8").catch((error) => {
+          const contentToDelete = await Filesystem.readText(filePath).catch((error) => {
             throw new Error(`apply_patch verification failed: ${error}`)
           })
           const deleteDiff = trimDiff(createTwoFilesPatch(filePath, filePath, contentToDelete, ""))
@@ -184,6 +185,11 @@ export const ApplyPatchTool = Tool.define("apply_patch", {
       },
     })
 
+    // Check every write first, so that a rule cannot stop the patch halfway
+    for (const change of fileChanges)
+      for (const target of [change.filePath, change.movePath])
+        if (target) CyxWatch.enforce({ permission: "write", patterns: [target], metadata: { filepath: target } })
+
     // Apply the changes
     const updates: Array<{ file: string; event: "add" | "change" | "unlink" }> = []
 
@@ -191,22 +197,18 @@ export const ApplyPatchTool = Tool.define("apply_patch", {
       const edited = change.type === "delete" ? undefined : (change.movePath ?? change.filePath)
       switch (change.type) {
         case "add":
-          // Create parent directories (recursive: true is safe on existing/root dirs)
-          await fs.mkdir(path.dirname(change.filePath), { recursive: true })
-          await fs.writeFile(change.filePath, change.newContent, "utf-8")
+          await Filesystem.write(change.filePath, change.newContent)
           updates.push({ file: change.filePath, event: "add" })
           break
 
         case "update":
-          await fs.writeFile(change.filePath, change.newContent, "utf-8")
+          await Filesystem.write(change.filePath, change.newContent)
           updates.push({ file: change.filePath, event: "change" })
           break
 
         case "move":
           if (change.movePath) {
-            // Create parent directories (recursive: true is safe on existing/root dirs)
-            await fs.mkdir(path.dirname(change.movePath), { recursive: true })
-            await fs.writeFile(change.movePath, change.newContent, "utf-8")
+            await Filesystem.write(change.movePath, change.newContent)
             await fs.unlink(change.filePath)
             updates.push({ file: change.filePath, event: "unlink" })
             updates.push({ file: change.movePath, event: "add" })
