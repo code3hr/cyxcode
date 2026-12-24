@@ -2,6 +2,7 @@ import z from "zod"
 import { NamedError } from "@cyxcode/util/error"
 import { Global } from "../global"
 import { Instance } from "../project/instance"
+import { wipeFile } from "../cyxcode/recall/db"
 import { WatchStore } from "../cyxcode/watch/store"
 import { InstanceBootstrap } from "../project/bootstrap"
 import { Project } from "../project/project"
@@ -439,6 +440,16 @@ export namespace Worktree {
         return result
       })
 
+      // An open page asks git for its status, which locks the index for a moment.
+      const hard = Effect.fnUntraced(function* (cwd: string, target: string, left: number) {
+        for (const _ of Array.from({ length: left })) {
+          const result = yield* git(["reset", "--hard", target], { cwd })
+          if (result.code === 0 || !result.stderr.includes("index.lock")) return result
+          yield* Effect.sleep("200 millis")
+        }
+        return yield* git(["reset", "--hard", target], { cwd })
+      })
+
       const runStartCommand = Effect.fnUntraced(
         function* (directory: string, cmd: string) {
           const [shell, args] = process.platform === "win32" ? ["cmd", ["/c", cmd]] : ["bash", ["-lc", cmd]]
@@ -496,15 +507,29 @@ export namespace Worktree {
         )
       })
 
+      // Keep CyxWatch's log, policy, and list of confidential sessions. An open page reopens the log and the
+      // search index during a reset, and Windows cannot delete open files; the index is emptied instead.
+      const keep = [".cyxcode", ".opencode"].flatMap((dir) => [
+        `${dir}/.gitignore`,
+        `${dir}/cyxwatch`,
+        `${dir}/recall.db*`,
+      ])
+      // An open project writes these again right after the clean.
+      const made = [".cyxcode", ".opencode"].flatMap((dir) => [
+        `${dir}/cyxcode-stats.json`,
+        `${dir}/*.json.lock`,
+        `${dir}/wiki/index.json`,
+      ])
       const sweep = Effect.fnUntraced(function* (root: string) {
-        const first = yield* git(["clean", "-ffdx"], { cwd: root })
+        const args = ["clean", "-ffdx", ...keep.flatMap((item) => ["-e", `/${item}`])]
+        const first = yield* git(args, { cwd: root })
         if (first.code === 0) return first
 
         const entries = failedRemoves(first.stderr, first.text)
         if (!entries.length) return first
 
         yield* prune(root, entries)
-        return yield* git(["clean", "-ffdx"], { cwd: root })
+        return yield* git(args, { cwd: root })
       })
 
       const reset = Effect.fn("Worktree.reset")(function* (input: ResetInput) {
@@ -579,36 +604,46 @@ export namespace Worktree {
           )
         }
 
-        yield* gitExpect(
-          ["reset", "--hard", target],
-          { cwd: worktreePath },
-          (r) => new ResetFailedError({ message: r.stderr || r.text || "Failed to reset worktree to target" }),
-        )
+        const back = yield* hard(worktreePath, target, 20)
+        if (back.code !== 0) {
+          throw new ResetFailedError({ message: back.stderr || back.text || "Failed to reset worktree to target" })
+        }
 
         const cleanResult = yield* sweep(worktreePath)
         if (cleanResult.code !== 0) {
           throw new ResetFailedError({ message: cleanResult.stderr || cleanResult.text || "Failed to clean worktree" })
         }
 
-        yield* gitExpect(
-          ["submodule", "update", "--init", "--recursive", "--force"],
-          { cwd: worktreePath },
-          (r) => new ResetFailedError({ message: r.stderr || r.text || "Failed to update submodules" }),
-        )
+        for (const dir of [".cyxcode", ".opencode"]) wipeFile(pathSvc.join(worktreePath, dir, "recall.db"))
 
-        yield* gitExpect(
-          ["submodule", "foreach", "--recursive", "git", "reset", "--hard"],
-          { cwd: worktreePath },
-          (r) => new ResetFailedError({ message: r.stderr || r.text || "Failed to reset submodules" }),
-        )
+        // Each submodule command takes seconds on Windows, also when there are no submodules.
+        if (yield* fsys.exists(pathSvc.join(worktreePath, ".gitmodules")).pipe(Effect.orDie)) {
+          yield* gitExpect(
+            ["submodule", "update", "--init", "--recursive", "--force"],
+            { cwd: worktreePath },
+            (r) => new ResetFailedError({ message: r.stderr || r.text || "Failed to update submodules" }),
+          )
 
-        yield* gitExpect(
-          ["submodule", "foreach", "--recursive", "git", "clean", "-fdx"],
-          { cwd: worktreePath },
-          (r) => new ResetFailedError({ message: r.stderr || r.text || "Failed to clean submodules" }),
-        )
+          yield* gitExpect(
+            ["submodule", "foreach", "--recursive", "git", "reset", "--hard"],
+            { cwd: worktreePath },
+            (r) => new ResetFailedError({ message: r.stderr || r.text || "Failed to reset submodules" }),
+          )
 
-        const status = yield* git(["-c", "core.fsmonitor=false", "status", "--porcelain=v1"], { cwd: worktreePath })
+          yield* gitExpect(
+            ["submodule", "foreach", "--recursive", "git", "clean", "-fdx"],
+            { cwd: worktreePath },
+            (r) => new ResetFailedError({ message: r.stderr || r.text || "Failed to clean submodules" }),
+          )
+        }
+
+        const status = yield* git(
+          [
+            ...["-c", "core.fsmonitor=false", "status", "--porcelain=v1", "--untracked-files=all", "--", "."],
+            ...[...keep, ...made].map((item) => `:(exclude)${item}`),
+          ],
+          { cwd: worktreePath },
+        )
         if (status.code !== 0) {
           throw new ResetFailedError({ message: status.stderr || status.text || "Failed to read git status" })
         }

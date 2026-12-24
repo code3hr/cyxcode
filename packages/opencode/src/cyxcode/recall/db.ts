@@ -7,6 +7,7 @@ import { RecallState } from "./state"
 import { PRAGMAS, SCHEMA_SQL } from "./schema.sql"
 import { RecallError } from "./errors"
 import { RECALL_DIM, RECALL_MODEL, type VectorRow, type VectorSource } from "./types"
+import { ignore } from "../ignore"
 import { MemoryPrivacy } from "../memory/privacy"
 
 const log = Log.create({ service: "cyxcode-recall-db" })
@@ -44,6 +45,7 @@ export function db(): Database {
   if (state.ref && state.file === p) return state.ref
   RecallState.release(state)
   fs.mkdirSync(path.dirname(p), { recursive: true })
+  if (!g.__cyxcode_recall_override) ignore(path.dirname(p))
   let d: Database
   try {
     d = new Database(p, { create: true })
@@ -242,6 +244,14 @@ export function selectVectors(sources?: string[]): VectorRow[] {
 export function vectorCount(): number {
   const row = db().prepare("SELECT count(*) as c FROM vectors").get() as { c: number } | undefined
   return row?.c ?? 0
+}
+
+/** Empty the index at `file`. Unlike deleting it, this also works on Windows while a project has it open. */
+export function wipeFile(file: string): void {
+  if (!fs.existsSync(file)) return
+  using d = new Database(file)
+  applyPragmasAndSchema(d)
+  d.exec("DELETE FROM vectors; DELETE FROM source_watermarks;")
 }
 
 export function wipeVectors(): void {

@@ -1,10 +1,12 @@
 import { $ } from "bun"
+import { Database } from "bun:sqlite"
 import { afterEach, describe, expect, test } from "bun:test"
 
 const wintest = process.platform !== "win32" ? test : test.skip
 import fs from "fs/promises"
 import path from "path"
 import { Instance } from "../../src/project/instance"
+import { SCHEMA_SQL } from "../../src/cyxcode/recall/schema.sql"
 import { Worktree } from "../../src/worktree"
 import { tmpdir } from "../fixture/fixture"
 
@@ -37,7 +39,38 @@ async function waitReady() {
 }
 
 describe("Worktree", () => {
-  afterEach(() => Instance.disposeAll())
+  afterEach(() => Instance.disposeAll(), 30_000)
+
+  describe("reset", () => {
+    test("drops changes and keeps CyxWatch records while the log is open", async () => {
+      await using tmp = await tmpdir({ git: true })
+      const dir = path.join(tmp.path, "..", path.basename(tmp.path) + "-reset")
+      await $`git branch -M main`.cwd(tmp.path).quiet()
+      await $`git worktree add -b reset-test ${dir}`.cwd(tmp.path).quiet()
+      const watch = path.join(dir, ".opencode", "cyxwatch")
+      await fs.mkdir(watch, { recursive: true })
+      await Bun.write(path.join(dir, ".opencode", ".gitignore"), "*")
+      await Bun.write(path.join(dir, ".opencode", "other.txt"), "x")
+      await Bun.write(path.join(dir, "extra.txt"), "x")
+      await Bun.write(path.join(watch, "confidential-sessions.txt"), "ses_1")
+      const db = new Database(path.join(watch, "events.db"), { create: true })
+      db.run("create table event (id text)")
+      const index = new Database(path.join(dir, ".opencode", "recall.db"), { create: true })
+      index.exec(SCHEMA_SQL)
+      index.run("insert into source_watermarks (source, last_indexed_at) values ('memory', 1)")
+
+      const done = await withInstance(tmp.path, () => Worktree.reset({ directory: dir })).finally(() => db.close())
+      const left = index.query("select * from source_watermarks").all()
+      index.close()
+
+      expect(done).toBe(true)
+      expect(left).toEqual([])
+      expect(await Bun.file(path.join(dir, "extra.txt")).exists()).toBe(false)
+      expect(await Bun.file(path.join(dir, ".opencode", "other.txt")).exists()).toBe(false)
+      expect(await Bun.file(path.join(watch, "confidential-sessions.txt")).text()).toBe("ses_1")
+      await withInstance(tmp.path, () => Worktree.remove({ directory: dir }))
+    }, 30_000)
+  })
 
   describe("makeWorktreeInfo", () => {
     test("returns info with name, branch, and directory", async () => {

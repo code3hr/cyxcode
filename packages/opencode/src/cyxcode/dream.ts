@@ -12,6 +12,7 @@ import path from "path"
 import { existsSync } from "fs"
 import { Log } from "@/util/log"
 import { context } from "../project/context"
+import { ignore } from "./ignore"
 import { CyxPaths } from "./paths"
 import { Memory } from "./memory"
 import type { MemoryIndex } from "./memory"
@@ -58,7 +59,7 @@ let writeLock: Promise<void> = Promise.resolve()
 
 async function writeStats(data: StatsFile): Promise<void> {
   writeLock = writeLock.then(async () => {
-    await fs.mkdir(path.dirname(statsPath()), { recursive: true })
+    ignore(path.dirname(statsPath()))
     await fs.writeFile(statsPath(), JSON.stringify(data, null, 2))
   }).catch(e => log.warn("Failed to write stats", { error: e }))
   await writeLock

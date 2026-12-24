@@ -37,6 +37,7 @@ import { Account } from "@/account"
 import { ConfigPaths } from "./paths"
 import { Filesystem } from "@/util/filesystem"
 import { Process } from "@/util/process"
+import { ignore } from "../cyxcode/ignore"
 import { Lock } from "@/util/lock"
 
 export namespace Config {
@@ -288,10 +289,7 @@ export namespace Config {
     }
     await Filesystem.writeJson(pkg, json)
 
-    const gitignore = path.join(dir, ".gitignore")
-    const hasGitIgnore = await Filesystem.exists(gitignore)
-    if (!hasGitIgnore)
-      await Filesystem.write(gitignore, ["node_modules", "package.json", "bun.lock", ".gitignore"].join("\n"))
+    ignore(dir)
 
     // Install any additional dependencies defined in the package.json
     // This allows local plugins and custom tools to use external packages
