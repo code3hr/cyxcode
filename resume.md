@@ -12,18 +12,22 @@ Updated: 2026-12-24 (Asia/Dubai).
 
 - Learned patterns reload when their file changes, so an approved pattern works at once. Learned, memory, and dream files are locked between CyxCode processes.
 
-## Checkpoint 2026-12-24: fixes, upstream, and CI
+## Checkpoint 2026-12-24: fixes, upstream, and CI (release v3.1.0)
 
 - **Security, Windows:** a path on another drive counted as inside the project, so tools skipped the outside-the-project approval. Fixed in `Filesystem.contains`.
 - Config folders install the plugin package from a pinned, published version, so custom tools with dependencies work again.
 - `apply_patch` checks every write before writing anything and uses the `Filesystem` wrapper.
 - An open worktree can be removed on Windows, also while it is being set up.
 - Upstream `v1.19.6` fixes are ported; see the top of `docs/UPSTREAM-AUDIT.md`.
+- Startup no longer uses top-level `await` in `src/global/index.ts`; on a new machine it could run modules before their dependencies. Keep it synchronous.
+- An agent or command file with invalid YAML kept its settings only on the first read (`gray-matter` cache). Always pass options to `matter()`.
+- Bun ignores `maxRetries` and `retryDelay` of `fs.rm`; retry in code.
+- Browser tests that need a live model are skipped unless `CYXCODE_E2E_LIVE_MODEL` is set.
 - CI: `test`, `typecheck`, `vulnscan`, and `nix-eval` asked for runners that belong to upstream, so they never ran. They now use GitHub's runners. Workflows such as `generate`, `publish`, and the scheduled jobs still ask for the old runners and are cancelled after a day; delete them or move them.
 
 ## Checkpoint 2026-12-15
 
-Work since v3.0.5 is on `sync/mcp-oauth-upstream-2026-06-28`. It is **not on `dev` and not released**. Where it conflicts with the older notes below, this section is right.
+This work was released in v3.1.0. Where it conflicts with the older notes below, this section is right.
 
 - `0ea5c4c933`: recall, memory capture, dream, and versioning belong to each open project. Before this, one project's search could return another project's notes.
 - `056e7671bf`: CyxWatch honors approvals and no longer blocks local model servers. In v3.0.5 every localhost model request failed with `CyxWatchBlockedError`.
@@ -36,7 +40,7 @@ Not verified: authenticated Zen access, and tool use with a local model beyond a
 
 Open items:
 
-1. Move the branch to `dev` and release, when the owner decides. Pushing `dev` also starts the website and deploy workflows.
+1. Done 2026-12-24: merged to `dev` and released as v3.1.0.
 2. Done 2026-12-24: `apply_patch` uses the `Filesystem` wrapper.
 3. Secrets a user types in a message are sent as typed.
 4. The dashboard can edit the `confidential` section only as JSON.
