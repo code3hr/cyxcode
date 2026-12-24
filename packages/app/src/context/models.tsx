@@ -1,7 +1,7 @@
 import { createMemo } from "solid-js"
 import { createStore } from "solid-js/store"
 import { DateTime } from "luxon"
-import { filter, firstBy, flat, groupBy, mapValues, pipe, uniqueBy, values } from "remeda"
+import { firstBy, flat, groupBy, mapValues, pipe, uniqueBy, values } from "remeda"
 import { createSimpleContext } from "@cyxcode/ui/context"
 import { useProviders } from "@/hooks/use-providers"
 import { Persist, persisted } from "@/utils/persist"
@@ -55,21 +55,21 @@ export const { use: useModels, provider: ModelsProvider } = createSimpleContext(
         ),
     )
 
+    const recent = (model: { id: string; provider: { id: string } }) =>
+      Math.abs(
+        (release().get(modelKey({ providerID: model.provider.id, modelID: model.id })) ?? DateTime.invalid("invalid"))
+          .diffNow()
+          .as("months"),
+      ) < 6
+
     const latest = createMemo(() =>
       pipe(
         available(),
-        filter(
-          (x) =>
-            Math.abs(
-              (release().get(modelKey({ providerID: x.provider.id, modelID: x.id })) ?? DateTime.invalid("invalid"))
-                .diffNow()
-                .as("months"),
-            ) < 6,
-        ),
         groupBy((x) => x.provider.id),
         mapValues((models) =>
           pipe(
-            models,
+            // A provider with only older models would otherwise have nothing to choose from.
+            models.some(recent) ? models.filter(recent) : models,
             groupBy((x) => x.family),
             values(),
             (groups) =>
