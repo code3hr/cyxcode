@@ -10,7 +10,16 @@ Updated: 2026-12-24 (Asia/Dubai).
 - Bundled Bun, Go, Rust, and Ruby packs are now compiled into releases. Before, a compiled binary could not find them.
 - Learned fixes follow the name in the new error, `/learn-patterns` looks in the right file, and match counters are saved when a project closes.
 
-Open: a pattern approved during a session is active only after a restart, and learned files are not locked between CyxCode processes.
+- Learned patterns reload when their file changes, so an approved pattern works at once. Learned, memory, and dream files are locked between CyxCode processes.
+
+## Checkpoint 2026-12-24: fixes, upstream, and CI
+
+- **Security, Windows:** a path on another drive counted as inside the project, so tools skipped the outside-the-project approval. Fixed in `Filesystem.contains`.
+- Config folders install the plugin package from a pinned, published version, so custom tools with dependencies work again.
+- `apply_patch` checks every write before writing anything and uses the `Filesystem` wrapper.
+- An open worktree can be removed on Windows, also while it is being set up.
+- Upstream `v1.19.6` fixes are ported; see the top of `docs/UPSTREAM-AUDIT.md`.
+- CI: `test`, `typecheck`, `vulnscan`, and `nix-eval` asked for runners that belong to upstream, so they never ran. They now use GitHub's runners. Workflows such as `generate`, `publish`, and the scheduled jobs still ask for the old runners and are cancelled after a day; delete them or move them.
 
 ## Checkpoint 2026-12-15
 
@@ -28,7 +37,7 @@ Not verified: authenticated Zen access, and tool use with a local model beyond a
 Open items:
 
 1. Move the branch to `dev` and release, when the owner decides. Pushing `dev` also starts the website and deploy workflows.
-2. `apply_patch` still writes with raw `fs` instead of the `Filesystem` wrapper; its approval check does cover every file.
+2. Done 2026-12-24: `apply_patch` uses the `Filesystem` wrapper.
 3. Secrets a user types in a message are sent as typed.
 4. The dashboard can edit the `confidential` section only as JSON.
 
