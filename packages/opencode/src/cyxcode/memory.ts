@@ -9,6 +9,7 @@
 
 import fs from "fs/promises"
 import path from "path"
+import { Flag } from "@/flag/flag"
 import { Log } from "@/util/log"
 import { CyxPaths } from "./paths"
 import type { MessageV2 } from "@/session/message-v2"
@@ -475,10 +476,11 @@ export namespace Memory {
               count: matches.length,
             }).catch(() => {})
 
-            // Update accessed timestamps for project memories
+            // Update accessed timestamps for project memories. The index is part of the repository,
+            // so on GitHub a mere question would end in a commit.
             const now = new Date().toISOString().slice(0, 10)
             const used = new Set(matches.map((match) => match.id))
-            await edit((idx) => {
+            if (Flag.CYXCODE_CLIENT !== "github") await edit((idx) => {
               for (const entry of idx.entries.filter((item) => used.has(item.id))) {
                 entry.accessed = now
                 entry.accessCount++

@@ -382,6 +382,8 @@ export const GithubRunCommand = cmd({
         describe: "GitHub personal access token (github_pat_********)",
       }),
   async handler(args) {
+    // Nobody is there to answer a question, and use counts must not end up in a commit.
+    process.env.CYXCODE_CLIENT = "github"
     await bootstrap(process.cwd(), async () => {
       const isMock = args.token || args.event
 

@@ -5,6 +5,7 @@ import path from "path"
 import { Graph } from "../../src/cyxcode/graph"
 import { Wiki } from "../../src/cyxcode/wiki"
 import { Codegraph } from "../../src/cyxcode/codegraph"
+import { Memory } from "../../src/cyxcode/memory"
 import { CyxPaths } from "../../src/cyxcode/paths"
 import { CyxWatch } from "../../src/cyxcode/watch"
 import { recordFact } from "../../src/cyxcode/recall/facts"
@@ -290,5 +291,21 @@ describe("Graph", () => {
     expect(await says("when is the falcon launch")).toBe("")
     // Only an explicit choice encrypts a note, so the files stay as written.
     expect(await Promise.all(notes.map((_, i) => fs.readFile(path.join(wiki, `n${i}.md`), "utf-8")))).toEqual(notes)
+  })
+
+  test("a run on GitHub leaves the memory index as it is", async () => {
+    await remember("Pilot customers are ACME", "public")
+    await fs.writeFile(path.join(CyxPaths.memoryDir(), "m1.md"), "Pilot customers are ACME\n")
+    const file = path.join(CyxPaths.memoryDir(), "index.json")
+    const before = await fs.readFile(file, "utf-8")
+    const ask = () => Memory.relevant([{ info: { role: "user" }, parts: [{ type: "text", text: "who are the pilot customers" }] }] as any)
+    const old = process.env.CYXCODE_CLIENT
+    process.env.CYXCODE_CLIENT = "github"
+    expect((await ask()).join()).toContain("ACME")
+    expect(await fs.readFile(file, "utf-8")).toBe(before)
+    if (old === undefined) delete process.env.CYXCODE_CLIENT
+    else process.env.CYXCODE_CLIENT = old
+    expect((await ask()).join()).toContain("ACME")
+    expect(JSON.parse(await fs.readFile(file, "utf-8")).entries[0].accessCount).toBe(1)
   })
 })
