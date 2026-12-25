@@ -52,7 +52,8 @@ function Shell(props: ParentProps) {
       <aside>
         <A class="brand" href="/">
           <svg viewBox="0 0 32 32" aria-hidden="true">
-            <path d="M22.5 10.2a8.8 8.8 0 1 0 0 11.6" />
+            <path d="m7 8 8 8-8 8" />
+            <path d="M17 25h10" />
           </svg>
           <span>CyxCode</span>
         </A>

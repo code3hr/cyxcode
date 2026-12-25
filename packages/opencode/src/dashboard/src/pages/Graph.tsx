@@ -10,13 +10,13 @@ const max = 180
 
 /** Three hues that stay apart for colour-blind readers, and a shape for each kind. */
 const looks: Record<Kind, { label: string; color: string; shape: string; mark: string }> = {
-  wiki: { label: "Notes and docs", color: "#3fae74", shape: "ellipse", mark: "M7 1a6 6 0 1 0 0 12A6 6 0 0 0 7 1Z" },
-  code: { label: "Code files", color: "#3987e5", shape: "round-rectangle", mark: "M2 2h10v10H2z" },
-  symbol: { label: "Functions and classes", color: "#3987e5", shape: "diamond", mark: "m7 0 7 7-7 7-7-7z" },
-  memory: { label: "Memories", color: "#d08a1c", shape: "hexagon", mark: "M3.5 1h7L14 7l-3.5 6h-7L0 7z" },
-  learned: { label: "Learned patterns", color: "#d08a1c", shape: "triangle", mark: "m7 1 7 12H0z" },
-  concept: { label: "Topics", color: "#8d9c90", shape: "ellipse", mark: "M7 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z" },
-  cyxwatch: { label: "Watch events", color: "#d5ddd5", shape: "octagon", mark: "M4 0h6l4 4v6l-4 4H4l-4-4V4z" },
+  wiki: { label: "Notes and docs", color: "--kind-note", shape: "ellipse", mark: "M7 1a6 6 0 1 0 0 12A6 6 0 0 0 7 1Z" },
+  code: { label: "Code files", color: "--kind-code", shape: "round-rectangle", mark: "M2 2h10v10H2z" },
+  symbol: { label: "Functions and classes", color: "--kind-code", shape: "diamond", mark: "m7 0 7 7-7 7-7-7z" },
+  memory: { label: "Memories", color: "--kind-memory", shape: "hexagon", mark: "M3.5 1h7L14 7l-3.5 6h-7L0 7z" },
+  learned: { label: "Learned patterns", color: "--kind-memory", shape: "triangle", mark: "m7 1 7 12H0z" },
+  concept: { label: "Topics", color: "--kind-topic", shape: "ellipse", mark: "M7 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z" },
+  cyxwatch: { label: "Watch events", color: "--kind-event", shape: "octagon", mark: "M4 0h6l4 4v6l-4 4H4l-4-4V4z" },
 }
 const kinds = Object.keys(looks) as Kind[]
 
@@ -147,41 +147,51 @@ function Canvas(props: { view: ReturnType<typeof pickNodes>; data: GraphData; go
           : undefined
 
   onMount(() => {
-    const css = [
+    // The drawing cannot read CSS variables, so it asks for their present value.
+    // The box itself is not on the page yet, hence the short-lived element.
+    const tone = (name: string) => {
+      const probe = document.body.appendChild(document.createElement("i"))
+      probe.style.color = `var(${name})`
+      const value = getComputedStyle(probe).color
+      probe.remove()
+      return value
+    }
+    const css = () => [
       {
         selector: "node",
         style: {
-          "background-color": "data(color)",
+          "background-color": tone("--kind-topic"),
           shape: "data(shape)",
           width: "data(size)",
           height: "data(size)",
           "border-width": 2,
-          "border-color": "#0c110f",
+          "border-color": tone("--bg-1"),
           label: "",
-          color: "#a7b3aa",
+          color: tone("--muted"),
           "font-family": "Inter, sans-serif",
           "font-size": 13,
           "min-zoomed-font-size": 8,
           "text-valign": "bottom",
           "text-margin-y": 5,
-          "text-outline-color": "#0c110f",
+          "text-outline-color": tone("--bg-1"),
           "text-outline-width": 2.5,
           "transition-property": "opacity, border-color",
           "transition-duration": 180,
         },
       },
-      { selector: "node.named", style: { label: "data(label)", "z-index": 5, "text-background-color": "#0c110f", "text-background-opacity": 0.75, "text-background-padding": "3px", "text-background-shape": "roundrectangle" } },
-      { selector: "node.act", style: { "border-color": "#b8f3bd", "border-width": 3, color: "#eef3ed", "font-size": 16, "min-zoomed-font-size": 0, "z-index": 9 } },
-      { selector: "node.hit", style: { "border-color": "#eef3ed", color: "#eef3ed" } },
+      ...kinds.map((kind) => ({ selector: `node[kind = "${kind}"]`, style: { "background-color": tone(looks[kind].color) } })),
+      { selector: "node.named", style: { label: "data(label)", "z-index": 5, "text-background-color": tone("--bg-1"), "text-background-opacity": 0.75, "text-background-padding": "3px", "text-background-shape": "roundrectangle" } },
+      { selector: "node.act", style: { "border-color": tone("--accent"), "border-width": 4, color: tone("--text"), "font-size": 16, "min-zoomed-font-size": 0, "z-index": 9 } },
+      { selector: "node.hit", style: { "border-color": tone("--text"), color: tone("--text") } },
       {
         selector: "edge",
-        style: { width: 1, "line-color": "#3a483e", "curve-style": "straight", opacity: 0.65, "transition-property": "opacity, line-color", "transition-duration": 180 },
+        style: { width: 1, "line-color": tone("--quiet"), "curve-style": "straight", opacity: 0.65, "transition-property": "opacity, line-color", "transition-duration": 180 },
       },
-      { selector: "edge.act", style: { "line-color": "#7fa889", width: 1.6, opacity: 1 } },
+      { selector: "edge.act", style: { "line-color": tone("--accent"), width: 1.6, opacity: 1 } },
       { selector: ".dim", style: { opacity: 0.14 } },
     ] as unknown as cytoscape.StylesheetJson
 
-    cy = cytoscape({ container: box!, style: css, minZoom: 0.15, maxZoom: 3, boxSelectionEnabled: false })
+    cy = cytoscape({ container: box!, style: css(), minZoom: 0.15, maxZoom: 3, boxSelectionEnabled: false })
     cy.on("tap", "node", (event) => props.go(event.target.id()))
     cy.on("mouseover", "node", (event) => {
       box!.style.cursor = "pointer"
@@ -199,7 +209,11 @@ function Canvas(props: { view: ReturnType<typeof pickNodes>; data: GraphData; go
       cy?.fit(undefined, 50)
     })
     seen.observe(box!)
+    const dark = window.matchMedia("(prefers-color-scheme: dark)")
+    const paint = () => void cy?.style(css())
+    dark.addEventListener("change", paint)
     onCleanup(() => {
+      dark.removeEventListener("change", paint)
       seen.disconnect()
       cy?.destroy()
       cy = undefined
@@ -222,7 +236,7 @@ function Canvas(props: { view: ReturnType<typeof pickNodes>; data: GraphData; go
               data: {
                 id: node.id,
                 label: node.title.length > 26 ? `${node.title.slice(0, 25)}...` : node.title,
-                color: looks[node.kind].color,
+                kind: node.kind,
                 shape: looks[node.kind].shape,
                 size: node.id === view.root ? 38 : Math.min(30, 13 + Math.sqrt(view.degree(node.id)) * 3),
               },
@@ -301,7 +315,7 @@ function Canvas(props: { view: ReturnType<typeof pickNodes>; data: GraphData; go
           {(kind) => (
             <span>
               <svg viewBox="0 0 14 14" aria-hidden="true">
-                <path d={looks[kind].mark} fill={looks[kind].color} />
+                <path d={looks[kind].mark} fill={`var(${looks[kind].color})`} />
               </svg>
               {looks[kind].label}
             </span>

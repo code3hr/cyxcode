@@ -5,26 +5,41 @@
   font-display: swap;
 }
 
+/* Every colour has a light and a dark value. The page follows the computer's setting, the menu is always dark. */
 :root {
-  color-scheme: dark;
-  --bg-0: #0c110f;
-  --bg-1: #121915;
-  --bg-2: #19221c;
-  --bg-3: #222d25;
-  --line: #2b362e;
-  --line-soft: #202a24;
-  --text: #eef3ed;
-  --muted: #a7b3aa;
-  --faint: #8d9c90;
-  --mint: #b8f3bd;
-  --bar: #3fae74;
-  --amber: #e8c383;
-  --flag: #d08a1c;
-  --red: #f39a92;
-  --violet: #c3b5e5;
+  color-scheme: light dark;
+  --bg-0: light-dark(#ebebe9, #0a0a0b);
+  --bg-1: light-dark(#fafaf9, #161618);
+  --bg-2: light-dark(#f0f0ee, #1f1f22);
+  --bg-3: light-dark(#e3e3e0, #2b2b2f);
+  --line: light-dark(#0b0b0c2b, #ffffff29);
+  --line-soft: light-dark(#0b0b0c14, #ffffff14);
+  --text: light-dark(#0b0b0c, #f5f5f3);
+  --muted: light-dark(#4e4f53, #b4b5b8);
+  --faint: light-dark(#5f6065, #94959a);
+  --accent: #ff5a26;
+  --button: light-dark(#0b0b0c, #ff5a26);
+  --button-text: light-dark(#ffffff, #0b0b0c);
+  --button-hover: light-dark(#2f2f33, #ff7a4d);
+  --bar: light-dark(#2f2f33, #d9d9d6);
+  --quiet: light-dark(#8f8f8c, #6d6d73);
+  --good: light-dark(#17653a, #8fdcae);
+  --good-soft: light-dark(#d9eee0, #17301f);
+  --warn: light-dark(#774700, #f0c27c);
+  --warn-soft: light-dark(#f8e7c8, #35280f);
+  --bad: light-dark(#a3241b, #f79c93);
+  --bad-soft: light-dark(#f9dcd8, #3c1c19);
+  --info: light-dark(#4a3b8c, #c5b8ee);
+  --info-soft: light-dark(#e5e0f5, #2a2440);
+  /* Kinds in the graph: three hues that stay apart for colour-blind readers. */
+  --kind-note: light-dark(#1f8a55, #3fae74);
+  --kind-code: light-dark(#2a6fcb, #4b93ea);
+  --kind-memory: light-dark(#b26f08, #c78420);
+  --kind-topic: light-dark(#77787d, #94959a);
+  --kind-event: light-dark(#0b0b0c, #f5f5f3);
   --mono: "JetBrains Mono", "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --radius: 12px;
+  --radius: 18px;
 }
 
 *,
@@ -60,9 +75,9 @@ dd {
 h1,
 h2,
 h3 {
-  font-weight: 550;
-  letter-spacing: -0.015em;
-  line-height: 1.2;
+  font-weight: 620;
+  letter-spacing: -0.022em;
+  line-height: 1.15;
   text-wrap: balance;
 }
 
@@ -71,8 +86,19 @@ ul {
 }
 
 a {
-  color: var(--mint);
-  text-underline-offset: 3px;
+  color: var(--text);
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+a:hover {
+  text-decoration-color: currentColor;
+}
+
+::selection {
+  background: var(--accent);
+  color: #0b0b0c;
 }
 
 button,
@@ -84,7 +110,7 @@ textarea {
 }
 
 :focus-visible {
-  outline: 2px solid var(--mint);
+  outline: 2px solid var(--text);
   outline-offset: 2px;
 }
 
@@ -122,8 +148,8 @@ textarea {
   z-index: 50;
   padding: 10px 16px;
   border-radius: 8px;
-  background: var(--mint);
-  color: var(--bg-0);
+  background: var(--accent);
+  color: #0b0b0c;
 }
 
 .skip:focus {
@@ -137,8 +163,10 @@ aside {
   display: flex;
   flex-direction: column;
   gap: 28px;
-  padding: 24px 14px 20px;
-  border-right: 1px solid var(--line-soft);
+  padding: 26px 14px 22px;
+  color-scheme: dark;
+  background: var(--bg-0);
+  color: var(--text);
 }
 
 .brand {
@@ -154,15 +182,16 @@ aside {
 }
 
 .brand svg {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
 }
 
-.brand path {
-  fill: none;
-  stroke: var(--mint);
-  stroke-width: 4;
-  stroke-linecap: round;
+.brand path:first-child {
+  stroke: var(--accent);
+  stroke-linecap: square;
 }
 
 aside nav {
@@ -200,7 +229,7 @@ aside nav a[aria-current] {
 }
 
 aside nav a[aria-current] .ico {
-  color: var(--mint);
+  color: var(--accent);
 }
 
 .where {
@@ -230,11 +259,11 @@ aside nav a[aria-current] .ico {
   height: 7px;
   margin-right: 8px;
   border-radius: 50%;
-  background: var(--red);
+  background: var(--bad);
 }
 
 .where small.live::before {
-  background: var(--mint);
+  background: var(--good);
 }
 
 .where a {
@@ -278,13 +307,16 @@ main > * {
 }
 
 h1 {
-  font-size: 30px;
+  font-size: clamp(32px, 3.2vw, 42px);
+  letter-spacing: -0.038em;
+  line-height: 1.02;
 }
 
 .lead {
-  max-width: 84ch;
-  margin-top: 6px;
+  max-width: 68ch;
+  margin-top: 10px;
   color: var(--muted);
+  font-size: 16px;
   text-wrap: pretty;
 }
 
@@ -335,8 +367,8 @@ h1 {
   bottom: 0;
   left: 0;
   width: 1px;
-  height: 2px;
-  background: var(--mint);
+  height: 3px;
+  background: var(--accent);
   transform-origin: left;
   transition: transform 0.42s var(--ease);
 }
@@ -348,13 +380,12 @@ h1 {
 }
 
 h2 {
-  font-size: 17px;
+  font-size: 19px;
 }
 
 .panel {
   min-width: 0;
-  padding: 20px 22px;
-  border: 1px solid var(--line-soft);
+  padding: 24px 26px;
   border-radius: var(--radius);
   background: var(--bg-1);
 }
@@ -374,7 +405,7 @@ h2 {
 
 .flush > .cap {
   margin: 0;
-  padding: 20px 22px 14px;
+  padding: 24px 26px 14px;
 }
 
 .cap p {
@@ -409,10 +440,10 @@ h2 {
 }
 
 .stat b {
-  font-size: 28px;
-  font-weight: 550;
-  letter-spacing: -0.02em;
-  line-height: 1.25;
+  font-size: 36px;
+  font-weight: 620;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
 }
 
 .stat small {
@@ -433,7 +464,7 @@ h2 {
   gap: 4px 16px;
   width: 100%;
   min-height: 60px;
-  padding: 10px 22px;
+  padding: 10px 26px;
   border: 0;
   background: none;
   color: inherit;
@@ -527,7 +558,7 @@ h2 {
 
 @keyframes fresh {
   from {
-    background: color-mix(in srgb, var(--mint) 16%, transparent);
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
     opacity: 0;
     transform: translateY(-10px);
   }
@@ -568,23 +599,23 @@ h2 {
 }
 
 .badge.good {
-  background: #1b3323;
-  color: var(--mint);
+  background: var(--good-soft);
+  color: var(--good);
 }
 
 .badge.warn {
-  background: #352b18;
-  color: var(--amber);
+  background: var(--warn-soft);
+  color: var(--warn);
 }
 
 .badge.bad {
-  background: #3b201e;
-  color: var(--red);
+  background: var(--bad-soft);
+  color: var(--bad);
 }
 
 .badge.info {
-  background: #29243a;
-  color: var(--violet);
+  background: var(--info-soft);
+  color: var(--info);
 }
 
 .level {
@@ -610,19 +641,19 @@ h2 {
 }
 
 .level.critical svg {
-  color: #ec6a62;
+  color: light-dark(#c5281c, #f0736a);
 }
 
 .level.high svg {
-  color: #e2933f;
+  color: light-dark(#bd5500, #ff8a4a);
 }
 
 .level.medium svg {
-  color: #d8c16a;
+  color: light-dark(#8a7000, #dcc56c);
 }
 
 .level.low svg {
-  color: #86aede;
+  color: light-dark(#33639f, #8bb3e3);
 }
 
 .bars {
@@ -668,7 +699,7 @@ h2 {
 }
 
 .track i.flag {
-  background: var(--flag);
+  background: var(--accent);
 }
 
 @keyframes grow {
@@ -732,7 +763,7 @@ h2 {
 .chart .slot i {
   width: 100%;
   max-width: 24px;
-  background: #56675c;
+  background: var(--quiet);
   transform-origin: bottom;
   animation: climb 0.6s var(--ease) both;
   animation-delay: calc(var(--i) * 12ms);
@@ -744,7 +775,7 @@ h2 {
 }
 
 .chart .slot i.flag {
-  background: var(--flag);
+  background: var(--accent);
 }
 
 @keyframes climb {
@@ -770,7 +801,7 @@ h2 {
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--bg-2);
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.4);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.22);
   font-size: 13.5px;
   pointer-events: none;
   transform: translateX(-50%);
@@ -805,11 +836,11 @@ h2 {
   height: 10px;
   margin-right: 8px;
   border-radius: 3px;
-  background: #56675c;
+  background: var(--quiet);
 }
 
 .legend .flag::before {
-  background: var(--flag);
+  background: var(--accent);
 }
 
 /* Controls --------------------------------------------------------------- */
@@ -822,9 +853,10 @@ h2 {
   min-height: 40px;
   padding: 0 16px;
   border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--bg-2);
+  border-radius: 999px;
+  background: transparent;
   color: var(--text);
+  font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -844,17 +876,16 @@ h2 {
 
 .btn.main {
   border-color: transparent;
-  background: var(--mint);
-  color: #10180f;
-  font-weight: 550;
+  background: var(--button);
+  color: var(--button-text);
 }
 
 .btn.main:hover {
-  background: #cdf8d0;
+  background: var(--button-hover);
 }
 
 .btn.danger {
-  color: var(--red);
+  color: var(--bad);
 }
 
 .btn.small {
@@ -880,19 +911,19 @@ textarea {
   min-height: 40px;
   padding: 8px 12px;
   border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--bg-0);
+  border-radius: 12px;
+  background: var(--bg-1);
   transition: border-color 0.15s;
 }
 
 select {
-  background: var(--bg-2);
+  background: var(--bg-1);
 }
 
 input:hover,
 select:hover,
 textarea:hover {
-  border-color: #415146;
+  border-color: var(--faint);
 }
 
 ::placeholder {
@@ -910,7 +941,7 @@ input[type="checkbox"] {
   width: 18px;
   height: 18px;
   margin: 0;
-  accent-color: var(--mint);
+  accent-color: var(--accent);
 }
 
 .tick {
@@ -942,9 +973,8 @@ input[type="checkbox"] {
 
 .segment {
   display: inline-flex;
-  padding: 3px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  padding: 4px;
+  border-radius: 22px;
   background: var(--bg-1);
 }
 
@@ -952,7 +982,7 @@ input[type="checkbox"] {
   min-height: 34px;
   padding: 0 14px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 999px;
   background: none;
   color: var(--muted);
   cursor: pointer;
@@ -965,9 +995,13 @@ input[type="checkbox"] {
   color: var(--text);
 }
 
+.segment .count {
+  color: inherit;
+}
+
 .segment button[aria-pressed="true"] {
-  background: var(--bg-3);
-  color: var(--text);
+  background: var(--text);
+  color: var(--bg-1);
 }
 
 .field {
@@ -1015,17 +1049,17 @@ input[type="checkbox"] {
 }
 
 .note.warn {
-  background: #2b2416;
-  color: var(--amber);
+  background: var(--warn-soft);
+  color: var(--warn);
 }
 
 .note.bad {
-  background: #321c1a;
-  color: var(--red);
+  background: var(--bad-soft);
+  color: var(--bad);
 }
 
 .flush > .note {
-  margin: 0 22px 18px;
+  margin: 0 26px 20px;
 }
 
 .empty {
@@ -1097,13 +1131,13 @@ input[type="checkbox"] {
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--bg-3);
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.4);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.22);
   animation: rise 0.32s var(--ease);
 }
 
 .toast.bad {
-  background: #3b201e;
-  color: var(--red);
+  background: var(--bad-soft);
+  color: var(--bad);
 }
 
 /* Details ---------------------------------------------------------------- */
@@ -1124,7 +1158,7 @@ input[type="checkbox"] {
 }
 
 .drawer::backdrop {
-  background: rgb(5 8 6 / 0.62);
+  background: rgb(10 10 11 / 0.55);
   animation: fade 0.24s both;
 }
 
@@ -1288,7 +1322,7 @@ details[open] > summary {
 
 .md {
   max-width: 72ch;
-  color: #d5ddd5;
+  color: var(--text);
   line-height: 1.7;
   overflow-wrap: anywhere;
 }
@@ -1388,9 +1422,8 @@ details[open] > summary {
 .graph {
   position: relative;
   height: clamp(420px, calc(100dvh - 330px), 900px);
-  border: 1px solid var(--line-soft);
   border-radius: var(--radius);
-  background: var(--bg-0);
+  background: var(--bg-1);
   overflow: hidden;
 }
 
@@ -1441,7 +1474,7 @@ details[open] > summary {
   padding: 16px 18px;
   border: 1px solid var(--line);
   border-radius: 11px;
-  background: color-mix(in srgb, var(--bg-1) 94%, transparent);
+  background: var(--bg-1);
   overflow-y: auto;
 }
 
@@ -1476,7 +1509,7 @@ details[open] > summary {
 }
 
 .chips button:hover {
-  background: #2f3d33;
+  background: var(--line);
 }
 
 /* Phone ------------------------------------------------------------------ */
@@ -1494,8 +1527,6 @@ details[open] > summary {
     height: auto;
     padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
     border: 0;
-    border-top: 1px solid var(--line);
-    background: var(--bg-1);
   }
 
   .brand,
@@ -1526,10 +1557,6 @@ details[open] > summary {
 
   main {
     padding: 24px 16px 104px;
-  }
-
-  h1 {
-    font-size: 26px;
   }
 
   .row {
