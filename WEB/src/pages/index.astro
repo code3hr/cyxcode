@@ -1,7 +1,7 @@
 ---
 import BaseLayout from "../components/BaseLayout.astro"
 import Film from "../components/Film.astro"
-import Terminal from "../components/Terminal.astro"
+import Session from "../components/Session.astro"
 import InstallCommand from "../components/InstallCommand.astro"
 import { docs, install, opencode, route } from "../data/site"
 import demo from "../../Cyxcode.mp4"
@@ -9,7 +9,7 @@ import demo from "../../Cyxcode.mp4"
 const views = [
   { id: "watch", label: "Watch", image: "/gallery/dashboard-security.png", text: "What the agent touched, and what a rule stopped." },
   { id: "knowledge", label: "Knowledge", image: "/gallery/dashboard-graph.png", text: "How your notes, docs, code and memories connect." },
-  { id: "usage", label: "Usage", image: "/gallery/dashboard-tokens.png", text: "Tokens and cost per model, and errors solved without one." },
+  { id: "usage", label: "Usage", image: "/gallery/dashboard-tokens.png", text: "Tokens and cost per model, and the errors CyxCode already knew." },
 ]
 const vow = "You choose the model. Your rules decide what the agent may do. Your project keeps its own memory. And what you solve once, you keep."
 ---
@@ -22,10 +22,10 @@ const vow = "You choose the model. Your rules decide what the agent may do. Your
 
   <section class="block" aria-labelledby="try-title">
     <div class="intro" data-rise>
-      <h2 id="try-title">Recover. Remember. Review.</h2>
-      <p>Three small moments from a CyxCode session. Pick one and look around.</p>
+      <h2 id="try-title">Just say what you need.</h2>
+      <p>There are no commands to learn. You chat, CyxCode does the work, and it keeps what the work taught it.</p>
     </div>
-    <div class="desk" data-rise><Terminal /></div>
+    <Session />
   </section>
 
   <section class="block" aria-labelledby="see-title">
@@ -182,10 +182,6 @@ const vow = "You choose the model. Your rules decide what the agent may do. Your
   .intro code {
     color: var(--mint);
     font-size: 0.92em;
-  }
-  .desk {
-    max-width: 960px;
-    margin-inline: auto;
   }
   .switch {
     display: flex;

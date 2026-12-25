@@ -17,7 +17,7 @@ const {
 } = Astro.props
 const heading = title === "CyxCode" ? "CyxCode — Your code. Your context. Your agent." : `${title} — CyxCode`
 const canonical = new URL(route(path), Astro.site)
-const image = new URL(route("/gallery/screenshot-cyxcode.png"), Astro.site)
+const image = new URL(route("/gallery/social.png"), Astro.site)
 ---
 
 <html lang="en">
@@ -41,7 +41,7 @@ const image = new URL(route("/gallery/screenshot-cyxcode.png"), Astro.site)
     <meta property="og:site_name" content="CyxCode" />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={image} />
-    <meta property="og:image:alt" content="A CyxCode terminal session" />
+    <meta property="og:image:alt" content="A new CyxCode session answering from what it remembers" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={ogTitle ?? heading} />
     <meta name="twitter:description" content={description} />

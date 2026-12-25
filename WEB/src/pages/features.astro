@@ -109,31 +109,31 @@ const groups = [
 
 const shots = [
   {
-    title: "Shell mode",
-    text: "Run directly, then match known failures locally.",
-    src: "/gallery/screenshot-cyxcode-shell.png",
-    alt: "CyxCode shell mode catching a command failure",
+    title: "Finding the cause",
+    text: "It reads the notes, the code and the history before it changes anything.",
+    src: "/gallery/session-ask.webp",
+    alt: "CyxCode tracing failures to a release and planning tests",
     kind: "terminal",
   },
   {
-    title: "Pattern review",
-    text: "Approve captured fixes before they become reusable guardrails.",
-    src: "/gallery/screenshot-cyxcode-learn-review.png",
-    alt: "CyxCode learned pattern review",
+    title: "Learning by itself",
+    text: "What the next session needs to know is saved without a command.",
+    src: "/gallery/session-learn.webp",
+    alt: "CyxCode saving what it learned about refunds",
     kind: "terminal",
   },
   {
-    title: "Project memory",
-    text: "Keep compact, indexed context with the project.",
-    src: "/gallery/screenshot-cyxcode-memory.png",
-    alt: "CyxCode project memory",
+    title: "A plain account of the work",
+    text: "Each cause, each fix, and what to check before you deploy.",
+    src: "/gallery/session-result.webp",
+    alt: "CyxCode summing up four fixes and the checks that passed",
     kind: "terminal",
   },
   {
-    title: "Agent session",
-    text: "Inspect, edit, run, and recover in one workflow.",
-    src: "/gallery/screenshot-cyxcode.png",
-    alt: "CyxCode agent session",
+    title: "Remembering next time",
+    text: "A new session starts with what the last one learned.",
+    src: "/gallery/session-next.webp",
+    alt: "A new CyxCode session answering from memory",
     kind: "terminal",
   },
   {
@@ -152,7 +152,7 @@ const shots = [
   },
   {
     title: "Usage",
-    text: "Track tokens and cost per model, and the errors solved without one.",
+    text: "Track tokens and cost per model, and the errors CyxCode already knew.",
     src: "/gallery/dashboard-tokens.png",
     alt: "The Usage page of the CyxCode dashboard, with sample data",
     kind: "dashboard",
@@ -161,7 +161,7 @@ const shots = [
 
 const cmds = [
   ["cyxcode init", "Initialize the project knowledge and state directories"],
-  ["/remember <info>", "Save compact project or global memory"],
+  ["/remember <info>", "Save something yourself. CyxCode also saves what matters as you chat"],
   ["/learn-patterns", "Review and approve learned recovery patterns"],
   ["/correct <rule>", "Persist a behavioral correction"],
   ["/dream", "Consolidate memories, patterns, corrections, and stats"],
@@ -219,7 +219,7 @@ const cmds = [
     <SectionHeading
       kicker="Product views"
       title="The workflow, shown for real"
-      subtitle="Real CyxCode screens. The dashboard pictures use sample data."
+      subtitle="Real CyxCode screens, from a sample project and sample data."
     />
     <div class="gallery">
       {
@@ -243,8 +243,8 @@ const cmds = [
   <section class="content-band">
     <SectionHeading
       kicker="Commands"
-      title="Common entry points"
-      subtitle="A focused list of shipped workflows, not every internal command."
+      title="Commands, if you want them"
+      subtitle="You never need these to chat. They are here for when you want to do something by hand."
       align="center"
     />
     <div class="table-wrap reveal commands" role="region" aria-label="Commands" tabindex="0">
@@ -272,7 +272,7 @@ const cmds = [
     <div class="panel panel--accent closing-cta reveal">
       <div>
         <h2>Put solved work back into the project.</h2><p>
-          Install CyxCode, initialize the repo, and let useful context compound.
+          Install CyxCode, open your project and start talking.
         </p>
       </div>
       <a class="btn cta" href={route("/install")}>Install CyxCode →</a>
@@ -354,7 +354,7 @@ const cmds = [
     background: var(--bg-1);
   }
   .shot-terminal .shot-link {
-    aspect-ratio: 4 / 5;
+    aspect-ratio: 4 / 3;
   }
   .shot-dashboard .shot-link,
   .shot-wide .shot-link {

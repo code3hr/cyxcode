@@ -1,0 +1,112 @@
+---
+import { route } from "../data/site"
+
+const steps = [
+  {
+    id: "ask",
+    label: "You ask",
+    said: "Our shop had a bad weekend. The notes are in docs/incident-2026-12-21.md. Please find what really caused each problem, fix it, and make sure it cannot come back.",
+    text: "All seven tests passed, yet the shop had oversold a lamp and refunded customers twice. CyxCode read the incident notes and traced four causes through the code and its history.",
+    alt: "CyxCode tracing three failures to Friday's release and planning tests that reproduce each one",
+  },
+  {
+    id: "learn",
+    label: "It learns",
+    text: "It fixed all four and added tests that catch them. Then it saved the one thing the next person would need to know. Nobody typed a command.",
+    alt: "CyxCode saving what it learned about refunds, then listing the four problems it fixed",
+  },
+  {
+    id: "next",
+    label: "Next time, it knows",
+    said: "We go live with the real card provider for refunds on Monday. What should I check first? Keep it short.",
+    text: "A new session, with none of the old chat. It remembers the weekend and answers in five seconds, without opening a single file.",
+    alt: "A new CyxCode session that starts its answer with what it remembers from the earlier work",
+  },
+]
+---
+
+<ol class="story">
+  {
+    steps.map((step) => (
+      <li data-rise>
+        <div class="words">
+          <h3>{step.label}</h3>
+          {step.said && <blockquote>{step.said}</blockquote>}
+          <p>{step.text}</p>
+        </div>
+        <a href={route(`/gallery/session-${step.id}.webp`)} target="_blank" rel="noreferrer noopener" aria-label={`${step.label}: open the picture at full size`}>
+          <img src={route(`/gallery/session-${step.id}.webp`)} width="1920" height="1440" alt={step.alt} loading="lazy" decoding="async" />
+        </a>
+      </li>
+    ))
+  }
+</ol>
+<p class="fine">A real session with a sample shop we built for this page, using GPT-6.2 Sol. Answers differ from run to run.</p>
+
+<style>
+  .story {
+    display: grid;
+    gap: clamp(56px, 8vw, 120px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .story li {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+    align-items: center;
+    gap: 32px clamp(32px, 5vw, 80px);
+  }
+  h3 {
+    font-size: clamp(1.7rem, 2.8vw, 2.5rem);
+    font-weight: 500;
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+  }
+  blockquote {
+    margin: 24px 0 0;
+    padding: 18px 20px;
+    border-radius: 14px;
+    background: #18221c;
+    color: var(--text);
+    font-size: 16px;
+    line-height: 1.55;
+    text-wrap: pretty;
+  }
+  .words p {
+    margin-top: 20px;
+    color: var(--muted);
+    font-size: 16px;
+    line-height: 1.65;
+    text-wrap: pretty;
+  }
+  a {
+    display: block;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    transition: border-color 250ms;
+  }
+  a:hover {
+    border-color: #4d6656;
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .fine {
+    margin-top: 32px;
+    color: var(--faint);
+    font-size: 13px;
+    text-align: center;
+  }
+  @media (max-width: 800px) {
+    .story li {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    a {
+      border-radius: 10px;
+    }
+  }
+</style>

@@ -5,7 +5,10 @@
 **Website:** [cyxcode.cyxwiz.ai](https://cyxcode.cyxwiz.ai)
 
 **Sponsor:** [github.com/sponsors/CYXWIZ-Lab](https://github.com/sponsors/CYXWIZ-Lab)
-[![CyxCode Terminal UI](packages/web/src/assets/lander/screenshot-cyxcode.png)](https://github.com/code3hr/cyxcode)
+
+What you solve once, you keep. Chat with CyxCode as you would with any coding agent: it does the work, saves what the work taught it, and knows it the next time.
+
+[![A new CyxCode session answering from what an earlier session learned](WEB/public/gallery/session-next.webp)](https://cyxcode.cyxwiz.ai)
 
 136 built-in error patterns. Community packs and learned patterns extend coverage.
 
@@ -38,15 +41,17 @@
 
 ## What is CyxCode?
 
-CyxCode is a fork of [OpenCode](https://opencode.ai) that intercepts known errors **before** the LLM sees them. 136 built-in regex patterns match common errors instantly, and community packs plus learned patterns extend coverage.
+CyxCode is a fork of [OpenCode](https://opencode.ai) with a memory of its own. It remembers your project between sessions, recognises errors that were already solved, and keeps a record of what the agent did. You only have to chat; the commands in this document are there for when you want to do something by hand.
+
+Known errors are matched on your computer. 136 built-in regex patterns cover common ones, and community packs plus learned patterns extend coverage.
 
 ```
 Traditional AI:  Every error -> LLM -> tokens burned -> response
-CyxCode:         Every error -> Pattern check -> match? -> FREE fix
-                                               -> no match? -> AI learns it
+CyxCode:         Every error -> Pattern check -> match? -> the fix is known, the AI applies it
+                                               -> no match? -> the AI solves it, CyxCode learns it
 ```
 
-When no pattern matches, the AI handles it normally — but CyxCode **captures the error + fix** and generates a new pattern. Next time, that error is free. The pattern library grows automatically.
+When no pattern matches, the AI handles it normally — but CyxCode **captures the error + fix** and generates a new pattern for you to approve. Next time, nobody has to work it out again.
 
 ---
 
@@ -58,12 +63,12 @@ Grab a prebuilt binary — Linux, macOS, or Windows (via WSL/Git Bash):
 curl -fsSL https://raw.githubusercontent.com/code3hr/cyxcode/HEAD/install | bash
 ```
 
-Latest release: [v3.2.0](https://github.com/code3hr/cyxcode/releases/tag/v3.2.0)
+Latest release: [v3.2.1](https://github.com/code3hr/cyxcode/releases/tag/v3.2.1)
 
 Pin a specific version:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/code3hr/cyxcode/HEAD/install | bash -s -- --version 3.2.0
+curl -fsSL https://raw.githubusercontent.com/code3hr/cyxcode/HEAD/install | bash -s -- --version 3.2.1
 ```
 
 The installer drops the `cyxcode` binary into `~/.opencode/bin` and adds it to `PATH`. Releases live at [github.com/code3hr/cyxcode/releases](https://github.com/code3hr/cyxcode/releases). Sponsor the project at [github.com/sponsors/CYXWIZ-Lab](https://github.com/sponsors/CYXWIZ-Lab).
@@ -349,6 +354,8 @@ The AI forgets everything between sessions. CyxCode fixes that with **indexed pr
 ### Learning While You Chat
 
 You do not need the commands in this section. When a task teaches CyxCode a cause, a decision, a rule or a fix that can be reused, it saves that itself. It asks you before it saves a rule or a fix. The commands are there for when you want to do it by hand.
+
+![CyxCode saving what it learned at the end of a task](WEB/public/gallery/session-learn.webp)
 
 ### Saving Memories (`/remember`)
 

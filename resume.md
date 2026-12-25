@@ -2,6 +2,16 @@
 
 Updated: 2026-12-25 (Asia/Dubai).
 
+## Checkpoint 2026-12-25: chat first (release v3.2.1)
+
+- The `remember` tool lets the AI save memories by itself; rules and fixes ask first. When a memory shapes an answer, the answer says so.
+- A recognised error no longer ends the AI's turn: it applies the known fix and finishes the request. `CYXCODE_SHORT_CIRCUIT=1` brings the old stop back.
+- Models: `src/plugin/entitled.ts` asks the signed-in ChatGPT or Copilot account which models it may use. The catalog refreshes hourly, on servers too.
+- `Filesystem.internal` is for CyxCode's own files. CyxWatch does not record those, but still records the agent opening the same file.
+- What CyxCode learns stays out of the change list and survives undo (`src/snapshot/index.ts`).
+- The website lives at https://cyxcode.cyxwiz.ai. Its session pictures are real recordings of a sample shop, its dashboard pictures use sample data.
+- The `/cyxcode` GitHub comment feature stays off until the owner adds a key as a repository secret and sets `CYXCODE_MODEL`.
+
 ## Checkpoint 2026-12-25: dashboard (release v3.2.0)
 
 - The dashboard has five areas (Overview, Watch, Knowledge, Security, Usage) instead of eleven tabs. Old addresses redirect in `src/dashboard/src/App.tsx`. The pages share `ui.tsx` and one stylesheet; there is no Tailwind.
