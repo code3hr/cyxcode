@@ -1,5 +1,5 @@
-// Single source of truth for external links.
-// Deep-dive docs always point to the remote repo docs location.
+// Single source of truth for links. The documentation lives on this site (src/content/docs);
+// `docs` and `doc` are the deeper pages in the repository, for "More on GitHub".
 const base = import.meta.env.BASE_URL.replace(/\/$/, "")
 
 export const docs = "https://github.com/code3hr/cyxcode/tree/dev/docs"

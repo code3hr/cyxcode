@@ -1,10 +1,9 @@
 ---
 import BaseLayout from "../components/BaseLayout.astro"
 import Hero from "../components/Hero.astro"
-import { doc } from "../data/site"
+import { doc, route } from "../data/site"
 
 const faqDoc = doc("FAQ.md")
-const usageDoc = doc("USAGE.md")
 
 const groups = [
   {
@@ -105,7 +104,7 @@ const groups = [
           </a>
         ))
       }
-      <a href={faqDoc} target="_blank" rel="noreferrer noopener" class="toc-external">Full FAQ on GitHub ↗</a>
+      <a href={faqDoc} target="_blank" rel="noreferrer noopener" class="toc-external">More on GitHub ↗</a>
     </aside>
 
     <!-- Answers -->
@@ -136,11 +135,11 @@ const groups = [
     <div class="panel loud closing-cta reveal">
       <div>
         <h2>Still have questions?</h2>
-        <p>The full FAQ lives in the repo, and the usage guide covers every command.</p>
+        <p>The documentation covers every part in short pages, and GitHub has the longer answers.</p>
       </div>
       <div class="closing-actions">
-        <a class="btn cta" href={faqDoc} target="_blank" rel="noreferrer noopener">Full FAQ ↗</a>
-        <a class="btn ghost" href={usageDoc} target="_blank" rel="noreferrer noopener">Usage guide ↗</a>
+        <a class="btn cta" href={route("/docs")}>Read the docs</a>
+        <a class="btn ghost" href={faqDoc} target="_blank" rel="noreferrer noopener">More on GitHub ↗</a>
       </div>
     </div>
   </section>
@@ -242,8 +241,8 @@ const groups = [
   }
   .closing-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.75rem;
-    flex-shrink: 0;
   }
 
   @media (max-width: 900px) {

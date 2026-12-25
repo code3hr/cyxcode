@@ -3,7 +3,7 @@ import BaseLayout from "../components/BaseLayout.astro"
 import Hero from "../components/Hero.astro"
 import InstallCommand from "../components/InstallCommand.astro"
 import SectionHeading from "../components/SectionHeading.astro"
-import { install, releases, repo, docs } from "../data/site"
+import { install, releases, repo, route } from "../data/site"
 ---
 
 <BaseLayout
@@ -59,9 +59,7 @@ import { install, releases, repo, docs } from "../data/site"
             use your own hardware.
           </p><a
             class="text-link"
-            href={`${repo}/blob/dev/README.md#providers-and-free-models`}
-            target="_blank"
-            rel="noreferrer noopener">Provider setup and model testing ↗</a>
+            href={route("/docs/models")}>How to set up a model</a>
         </details>
       </div>
     </article>
@@ -96,7 +94,7 @@ import { install, releases, repo, docs } from "../data/site"
           command={"git clone https://github.com/code3hr/cyxcode.git\ncd cyxcode\nbun install\nbun run dev"}
         />
       </article>
-    </div><a class="text-link" href={docs} target="_blank" rel="noreferrer noopener">Read the full documentation ↗</a>
+    </div><a class="text-link" href={route("/docs/start")}>Read the documentation</a>
   </section>
 </BaseLayout>
 <style>

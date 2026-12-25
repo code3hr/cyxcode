@@ -693,12 +693,13 @@ usually:
 Project settings live in:
 
 ```text
-<project>\.cyxcode\config.json
+<project>\opencode.json
 ```
 
-CyxCode discovers project config by walking up from the current directory. It
-prefers `.cyxcode` first, then `.opencode` for legacy compatibility. Global
-config is loaded first, then project config overrides it. Environment variables
+`opencode.jsonc` and `.opencode\opencode.json` work too. CyxCode looks for them
+from the current directory up to the project root. (`.cyxcode\config.json` is
+written by `cyxcode init` and holds no settings.) Global config is loaded first,
+then project config overrides it. Environment variables
 override matching runtime values when supported.
 
 Example:

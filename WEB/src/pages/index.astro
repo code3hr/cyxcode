@@ -3,7 +3,7 @@ import BaseLayout from "../components/BaseLayout.astro"
 import Film from "../components/Film.astro"
 import Zigzag from "../components/Zigzag.astro"
 import InstallCommand from "../components/InstallCommand.astro"
-import { docs, install, opencode, route } from "../data/site"
+import { install, opencode, route } from "../data/site"
 import demo from "../../Cyxcode.mp4"
 
 const views = [
@@ -114,7 +114,7 @@ const steps = [
       <InstallCommand command={install} />
       <div class="links">
         <a href={route("/install")}>All ways to install <span aria-hidden="true">→</span></a>
-        <a href={docs} target="_blank" rel="noreferrer noopener">Read the docs <span aria-hidden="true">↗</span></a>
+        <a href={route("/docs")}>Read the docs</a>
       </div>
     </div>
   </section>

@@ -1,6 +1,6 @@
 ---
 import Logo from "./cyxcode-logo.astro"
-import { docs, repo, route } from "../data/site"
+import { repo, route } from "../data/site"
 interface Props {
   path?: string
 }
@@ -9,6 +9,7 @@ const links = [
   { href: "/features", label: "Features" },
   { href: "/knowledge", label: "Knowledge" },
   { href: "/cyxwatch", label: "CyxWatch" },
+  { href: "/docs", label: "Docs" },
 ]
 ---
 
@@ -18,12 +19,11 @@ const links = [
     <nav aria-label="Primary" class="desktop-nav">
       {
         links.map((link) => (
-          <a href={route(link.href)} aria-current={link.href === path ? "page" : undefined}>
+          <a href={route(link.href)} aria-current={path.startsWith(link.href) ? "page" : undefined}>
             {link.label}
           </a>
         ))
       }
-      <a href={docs} target="_blank" rel="noreferrer noopener">Docs <span aria-hidden="true">↗</span></a>
     </nav>
     <div class="header-actions">
       <a href={repo} class="github-link" target="_blank" rel="noreferrer noopener" aria-label="CyxCode on GitHub"
@@ -39,14 +39,14 @@ const links = [
       <nav aria-label="Mobile">
         {
           links.map((link) => (
-            <a href={route(link.href)} aria-current={link.href === path ? "page" : undefined}>
+            <a href={route(link.href)} aria-current={path.startsWith(link.href) ? "page" : undefined}>
               {link.label}
             </a>
           ))
         }
         <a href={route("/install")} aria-current={path === "/install" ? "page" : undefined}>Install CyxCode</a>
         <a href={route("/about")}>About</a><a href={route("/faq")}>FAQ</a>
-        <a href={docs} target="_blank" rel="noreferrer noopener">Docs ↗</a><a
+        <a
           href={repo}
           target="_blank"
           rel="noreferrer noopener">GitHub ↗</a

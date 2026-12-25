@@ -1,6 +1,6 @@
 ---
 import Logo from "./cyxcode-logo.astro"
-import { docs, opencode, repo, releases, sponsor, route } from "../data/site"
+import { opencode, repo, releases, sponsor, route } from "../data/site"
 const year = new Date().getFullYear()
 const groups = [
   {
@@ -15,7 +15,7 @@ const groups = [
   {
     title: "Resources",
     links: [
-      ["Documentation", docs],
+      ["Documentation", route("/docs")],
       ["Releases", releases],
       ["FAQ", route("/faq")],
     ],

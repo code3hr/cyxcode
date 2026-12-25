@@ -1,0 +1,61 @@
+---
+import { getCollection } from "astro:content"
+import { route } from "../data/site"
+interface Props {
+  id: string
+}
+const { id } = Astro.props
+const list = (await getCollection("docs")).toSorted((a, b) => a.data.order - b.data.order)
+const groups = [...new Set(list.map((item) => item.data.group))]
+---
+
+<nav aria-label="Documentation">
+  {
+    groups.map((group) => (
+      <div>
+        <h2>{group}</h2>
+        {list
+          .filter((item) => item.data.group === group)
+          .map((item) => (
+            <a href={route(`/docs/${item.id}`)} aria-current={item.id === id ? "page" : undefined}>
+              {item.data.title}
+            </a>
+          ))}
+      </div>
+    ))
+  }
+</nav>
+<style>
+  nav {
+    display: grid;
+    gap: 26px;
+  }
+  h2 {
+    margin: 0 0 8px;
+    padding-left: 14px;
+    font-size: 14px;
+    letter-spacing: 0;
+    line-height: 1.4;
+    color: var(--faint);
+    font-weight: 500;
+  }
+  a {
+    display: block;
+    padding: 8px 14px;
+    border-radius: 12px;
+    font-size: 15.5px;
+    line-height: 1.4;
+    color: var(--muted);
+    transition: background 160ms;
+  }
+  a:hover {
+    background: var(--soft);
+    color: var(--text);
+  }
+  a[aria-current] {
+    background: var(--bg-1);
+    color: var(--text);
+    font-weight: 500;
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+</style>

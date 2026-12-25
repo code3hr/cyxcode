@@ -2,11 +2,10 @@
 import BaseLayout from "../components/BaseLayout.astro"
 import Hero from "../components/Hero.astro"
 import SectionHeading from "../components/SectionHeading.astro"
-import { doc, route } from "../data/site"
+import { route } from "../data/site"
 
 const watchDoc = "https://github.com/code3hr/cyxcode/blob/dev/docs/security_layer.md"
 const fwDoc = `${watchDoc}#persistent-memory-profiling`
-const policyDoc = doc("USAGE.md")
 ---
 
 <BaseLayout
@@ -20,7 +19,7 @@ const policyDoc = doc("USAGE.md")
     lead="CyxWatch records prompts, commands, file changes, network attempts and memory events on your machine. Rules can flag, ask about or block covered actions before they run, and high-confidence secrets are redacted before storage."
   >
       <a class="btn cta" href={route("/install")}>Install CyxCode</a>
-      <a class="btn ghost" href={watchDoc} target="_blank" rel="noreferrer noopener">Implementation doc ↗</a>
+      <a class="btn ghost" href={route("/docs/rules")}>Read the docs</a>
   </Hero>
 
   <!-- What it tracks -->
@@ -81,7 +80,7 @@ const policyDoc = doc("USAGE.md")
       </article>
     </div>
     <p class="doc-link reveal">
-      <a class="text-link" href={fwDoc} target="_blank" rel="noreferrer noopener">Read the memory firewall design ↗</a>
+      <a class="text-link" href={fwDoc} target="_blank" rel="noreferrer noopener">The memory firewall design, on GitHub ↗</a>
     </p>
   </section>
 
@@ -115,7 +114,7 @@ const policyDoc = doc("USAGE.md")
     </article>
     <p class="doc-link reveal" style="margin-top:1rem">
       Or open the dashboard at <code>/dashboard/watch</code> when running <code>cyxcode web</code>.
-      <a class="text-link" href={policyDoc} target="_blank" rel="noreferrer noopener" style="margin-left:0.5rem">Full usage guide ↗</a>
+      <a class="text-link" href={route("/docs/rules")} style="margin-left:0.5rem">Rules and privacy, explained</a>
     </p>
   </section>
 

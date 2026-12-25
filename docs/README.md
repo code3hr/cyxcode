@@ -1,5 +1,7 @@
 # CyxCode Documentation
 
+Looking for how to use CyxCode? Start with the short pages at [cyxcode.cyxwiz.ai/docs](https://cyxcode.cyxwiz.ai/docs) (source: `WEB/src/content/docs`). The files here go deeper.
+
 This directory contains project documentation that should help users, operators, and contributors work with CyxCode. Local planning notes, cleanup ledgers, vulnerability scan scratchpads, and marketing drafts are ignored by Git under `docs/local/` or by exact ignore rules in `.gitignore`.
 
 ## User Docs

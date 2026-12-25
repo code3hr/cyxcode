@@ -1,0 +1,377 @@
+---
+import { getCollection, render } from "astro:content"
+import BaseLayout from "../../components/BaseLayout.astro"
+import DocsMenu from "../../components/DocsMenu.astro"
+import { repo, route } from "../../data/site"
+
+export async function getStaticPaths() {
+  const list = (await getCollection("docs")).toSorted((a, b) => a.data.order - b.data.order)
+  return list.map((page, i) => ({ params: { id: page.id }, props: { page, prev: list[i - 1], next: list[i + 1] } }))
+}
+const { page, prev, next } = Astro.props
+const { Content, headings } = await render(page)
+const parts = headings.filter((item) => item.depth === 2)
+---
+
+<BaseLayout title={page.data.title} path={`/docs/${page.id}`} description={page.data.short}>
+  <div class="docs">
+    <aside class="side"><DocsMenu id={page.id} /></aside>
+    <details class="pick">
+      <summary><span>{page.data.group}</span>{page.data.title}</summary>
+      <DocsMenu id={page.id} />
+    </details>
+    <article>
+      <p class="trail"><a href={route("/docs")}>Documentation</a> <span aria-hidden="true">/</span> {page.data.group}</p>
+      <h1>{page.data.title}</h1>
+      <p class="lead">{page.data.short}</p>
+      <div class="text"><Content /></div>
+      <p class="more">
+        <a class="btn ghost" href={`${repo}/blob/dev/${page.data.more}`} target="_blank" rel="noreferrer noopener"
+          >More on GitHub <span aria-hidden="true">↗</span></a
+        >
+        <a class="text-link" href={`${repo}/issues`} target="_blank" rel="noreferrer noopener"
+          >Something wrong or missing? Tell us <span aria-hidden="true">↗</span></a
+        >
+      </p>
+      <nav class="turn" aria-label="Previous and next page">
+        {prev ? <a class="panel" href={route(`/docs/${prev.id}`)}><small>Previous</small>{prev.data.title}</a> : <span />}
+        {next && <a class="panel next" href={route(`/docs/${next.id}`)}><small>Next</small>{next.data.title}</a>}
+      </nav>
+    </article>
+    <nav class="parts" aria-label="On this page">
+      <h2>On this page</h2>
+      {parts.map((item) => <a href={`#${item.slug}`}>{item.text.replaceAll("`", "")}</a>)}
+    </nav>
+  </div>
+</BaseLayout>
+<script>
+  // Every code block can be copied, like the install command.
+  document.querySelectorAll<HTMLPreElement>(".text pre").forEach((block) => {
+    if (!navigator.clipboard) return
+    const box = document.createElement("div")
+    const button = document.createElement("button")
+    box.className = "code"
+    button.type = "button"
+    button.className = "copy-btn"
+    button.textContent = "Copy"
+    button.setAttribute("aria-live", "polite")
+    block.replaceWith(box)
+    box.append(block, button)
+    button.addEventListener("click", async () => {
+      const done = await navigator.clipboard.writeText(block.innerText.trimEnd()).then(
+        () => true,
+        () => false,
+      )
+      button.textContent = done ? "Copied" : "Select the text to copy"
+      setTimeout(() => (button.textContent = "Copy"), 2500)
+    })
+  })
+  // Marks the part of the page being read.
+  const marks = new Map([...document.querySelectorAll<HTMLAnchorElement>(".parts a")].map((link) => [decodeURIComponent(link.hash.slice(1)), link]))
+  const watch = new IntersectionObserver(
+    (list) =>
+      list
+        .filter((item) => item.isIntersecting)
+        .forEach((item) => marks.forEach((link, id) => link.toggleAttribute("data-on", id === item.target.id))),
+    { rootMargin: "-100px 0px -65% 0px" },
+  )
+  document.querySelectorAll(".text h2[id]").forEach((item) => watch.observe(item))
+</script>
+<style>
+  .docs {
+    display: grid;
+    grid-template-columns: 210px minmax(0, 1fr) 190px;
+    gap: clamp(32px, 4.5vw, 64px);
+    align-items: start;
+  }
+  .side,
+  .parts {
+    position: sticky;
+    top: 112px;
+    max-height: calc(100dvh - 136px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .side {
+    margin-left: -14px;
+  }
+  .pick {
+    display: none;
+  }
+  article {
+    min-width: 0;
+    max-width: 720px;
+  }
+  .trail {
+    margin: 0 0 18px;
+    font-size: 15px;
+    color: var(--faint);
+  }
+  .trail a:hover {
+    color: var(--text);
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(2.5rem, 4.6vw, 3.9rem);
+  }
+  .lead {
+    margin: 20px 0 0;
+    font-size: 20px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .parts {
+    display: grid;
+    gap: 2px;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .parts h2 {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0;
+    line-height: 1.4;
+    color: var(--faint);
+  }
+  .parts a {
+    padding: 6px 0 6px 14px;
+    border-left: 2px solid var(--line);
+    color: var(--muted);
+  }
+  .parts a:hover {
+    color: var(--text);
+  }
+  .parts a[data-on] {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+  .more {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px 26px;
+    margin: 56px 0 0;
+    padding-top: 30px;
+    border-top: 1px solid var(--line);
+  }
+  .turn {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 34px;
+  }
+  .turn a {
+    padding: 20px 24px;
+    font-size: 18px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+  .turn a:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+  }
+  .turn small {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 14px;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--faint);
+  }
+  .turn .next {
+    text-align: right;
+  }
+
+  .text {
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .text :global(h2) {
+    scroll-margin-top: 24px;
+    margin: 52px 0 14px;
+    font-size: clamp(1.55rem, 2.4vw, 1.95rem);
+    letter-spacing: -0.032em;
+    line-height: 1.15;
+  }
+  .text :global(p),
+  .text :global(ul),
+  .text :global(ol) {
+    margin: 14px 0;
+    color: var(--muted);
+  }
+  .text :global(ul),
+  .text :global(ol) {
+    padding-left: 24px;
+  }
+  .text :global(ul) {
+    list-style: disc;
+  }
+  .text :global(ol) {
+    list-style: decimal;
+  }
+  .text :global(li) {
+    margin: 7px 0;
+    padding-left: 4px;
+  }
+  .text :global(li::marker) {
+    color: var(--mark);
+  }
+  .text :global(strong) {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .text :global(a) {
+    color: var(--text);
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+  .text :global(a:hover) {
+    text-decoration-color: currentColor;
+  }
+  .text :global(:not(pre) > code) {
+    padding: 2px 7px;
+    border-radius: 7px;
+    background: var(--soft);
+    color: var(--text);
+    font-size: 0.86em;
+    overflow-wrap: anywhere;
+  }
+  .text :global(h2 code) {
+    background: none;
+    padding: 0;
+  }
+  .text :global(.code) {
+    position: relative;
+  }
+  .text :global(pre) {
+    margin: 18px 0;
+    padding: 20px 24px;
+    border-radius: 18px;
+    background: #161618 !important;
+    font-size: 14px;
+    line-height: 1.75;
+  }
+  .text :global(.code pre) {
+    padding-right: 96px;
+  }
+  .text :global(.code .copy-btn) {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    min-height: 40px;
+    border-color: #ffffff2e;
+    background: #161618;
+    color: #b4b5b8;
+  }
+  .text :global(.code .copy-btn:hover) {
+    color: #f5f5f3;
+  }
+  .text :global(blockquote) {
+    margin: 22px 0;
+    padding: 16px 22px;
+    border-radius: 18px;
+    background: var(--bg-1);
+    box-shadow: inset 4px 0 0 var(--accent);
+  }
+  .text :global(blockquote p) {
+    margin: 0;
+    color: var(--text);
+  }
+  .text :global(table) {
+    display: block;
+    min-width: 0;
+    margin: 20px 0;
+    overflow-x: auto;
+    border-radius: 18px;
+    background: var(--bg-1);
+  }
+  .text :global(tbody),
+  .text :global(thead) {
+    display: table;
+    width: 100%;
+    table-layout: fixed;
+  }
+  .text :global(th) {
+    padding: 13px 20px;
+    font: 500 14px/1.4 inherit;
+    font-family: inherit;
+  }
+  .text :global(td) {
+    padding: 13px 20px;
+    line-height: 1.5;
+    vertical-align: top;
+  }
+  .text :global(th:first-child),
+  .text :global(td:first-child) {
+    width: 36%;
+  }
+  .text :global(td:first-child) {
+    color: var(--text);
+  }
+  .text :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: 24px 0;
+    border-radius: 18px;
+  }
+
+  @media (max-width: 1180px) {
+    .docs {
+      grid-template-columns: 210px minmax(0, 1fr);
+    }
+    .parts {
+      display: none;
+    }
+  }
+  @media (max-width: 860px) {
+    .docs {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 28px;
+    }
+    .side {
+      display: none;
+    }
+    .pick {
+      display: block;
+      padding: 0 20px;
+      border-radius: 18px;
+      background: var(--bg-1);
+    }
+    .pick[open] {
+      padding-bottom: 20px;
+    }
+    .pick summary {
+      padding: 16px 0;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    .pick summary span {
+      margin-right: 10px;
+      color: var(--faint);
+      font-weight: 400;
+    }
+    .pick :global(nav) {
+      margin: 10px -14px 0;
+    }
+    .pick :global(a[aria-current]) {
+      background: var(--soft);
+    }
+    .lead {
+      font-size: 18px;
+    }
+    .text :global(th),
+    .text :global(td) {
+      padding-inline: 16px;
+    }
+    .turn a {
+      padding: 16px 18px;
+      font-size: 16px;
+    }
+  }
+</style>

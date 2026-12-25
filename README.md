@@ -671,6 +671,7 @@ If you see `opencode` in a directory path or source file, that's normal. If you 
 
 | Document | Description |
 |----------|-------------|
+| **[Documentation website](https://cyxcode.cyxwiz.ai/docs)** | **Start here: short pages on installing, models, memory, rules and settings** |
 | **[User Guide](docs/USAGE.md)** | **Complete guide: all modes, commands, features** |
 | **[Docs Index](docs/README.md)** | **Contributor and feature documentation map** |
 | **[FAQ](docs/FAQ.md)** | **Community questions answered: fork vs plugin, testing, maintenance** |
