@@ -341,7 +341,6 @@ cyxcode run --attach http://localhost:4096 "Explain async/await in JavaScript"
 | `--continue` | `-c` | 마지막 세션 이어서 실행                                                |
 | `--session`  | `-s` | 이어서 실행할 세션 ID                                                  |
 | `--fork`     |      | 세션을 이어갈 때 포크 생성 (`--continue` 또는 `--session`과 함께 사용) |
-| `--share`    |      | 세션 공유                                                              |
 | `--model`    | `-m` | 사용할 모델 (`provider/model` 형식)                                    |
 | `--agent`    |      | 사용할 에이전트                                                        |
 | `--file`     | `-f` | 메시지에 첨부할 파일                                                   |
@@ -433,17 +432,14 @@ cyxcode export [sessionID]
 
 ### import
 
-JSON 파일 또는 CyxCode 공유 URL에서 세션 데이터를 가져옵니다.
+JSON 파일에서 세션 데이터를 가져옵니다.
 
 ```bash
 cyxcode import <file>
 ```
 
-로컬 파일이나 CyxCode 공유 URL에서 가져올 수 있습니다.
-
 ```bash
 cyxcode import session.json
-cyxcode import https://opncd.ai/s/abc123
 ```
 
 ---
@@ -555,7 +551,6 @@ CyxCode는 환경 변수로도 구성할 수 있습니다.
 
 | 변수                                  | 타입    | 설명                                           |
 | ------------------------------------- | ------- | ---------------------------------------------- |
-| `OPENCODE_AUTO_SHARE`                 | boolean | 세션 자동 공유                                 |
 | `OPENCODE_GIT_BASH_PATH`              | string  | Windows에서 Git Bash 실행 파일 경로            |
 | `OPENCODE_CONFIG`                     | string  | 설정 파일 경로                                 |
 | `OPENCODE_CONFIG_DIR`                 | string  | 설정 디렉터리 경로                             |

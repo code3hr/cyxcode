@@ -32,27 +32,6 @@ CyxCode ist Open Source und speichert keine Ihrer Code- oder Kontextdaten, sodas
 Das heißt, solange Sie einen Anbieter Ihres Vertrauens oder einen internen nutzen
 AI-Gateway können Sie CyxCode sicher verwenden.
 
-Die einzige Einschränkung hier ist die optionale Funktion `/share`.
-
----
-
-#### Gespräche teilen
-
-Wenn ein Benutzer die Funktion `/share` aktiviert, werden die Konversation und die damit verbundenen Daten an den Dienst gesendet, den wir zum Hosten dieser Freigabeseiten unter cyxcode.ai verwenden.
-
-Die Daten werden derzeit über das Edge-Netzwerk unseres CDN bereitgestellt und am Edge in der Nähe Ihres Benutzers zwischengespeichert.
-
-Wir empfehlen Ihnen, dies für Ihre Testversion zu deaktivieren.
-
-```json title="opencode.json"
-{
-  "$schema": "https://cyxcode.ai/config.json",
-  "share": "disabled"
-}
-```
-
-[Learn more about sharing](/docs/share).
-
 ---
 
 ### Code-Besitz
@@ -96,15 +75,6 @@ Dadurch kann CyxCode Anmeldeinformationen für Ihr internes AI-Gateway über Ihr
 Mit der zentralen Konfiguration kann CyxCode auch so konfiguriert werden, dass nur Ihr internes AI-Gateway verwendet wird.
 
 Sie können auch alle anderen AI-Anbieter deaktivieren und so sicherstellen, dass alle Anfragen über die genehmigte Infrastruktur Ihrer Organisation laufen.
-
----
-
-### Self-Hosting
-
-Wir empfehlen jedoch, die Freigabeseiten zu deaktivieren, um sicherzustellen, dass Ihre Daten niemals verloren gehen
-In Ihrer Organisation können wir Ihnen auch dabei helfen, sie selbst in Ihrer Infrastruktur zu hosten.
-
-Dies steht derzeit auf unserer Roadmap. Wenn Sie Interesse haben, **<a href={email}>lassen Sie es uns wissen</a>**.
 
 ---
 

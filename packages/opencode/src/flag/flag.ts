@@ -11,7 +11,6 @@ function falsy(key: string) {
 }
 
 export namespace Flag {
-  export const CYXCODE_AUTO_SHARE = truthy("CYXCODE_AUTO_SHARE")
   export const CYXCODE_GIT_BASH_PATH = process.env["CYXCODE_GIT_BASH_PATH"]
   export const CYXCODE_CONFIG = process.env["CYXCODE_CONFIG"]
   export declare const CYXCODE_TUI_CONFIG: string | undefined

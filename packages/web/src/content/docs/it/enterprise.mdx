@@ -31,27 +31,6 @@ CyxCode e open source e non memorizza alcun tuo codice o dato di contesto, quind
 
 Questo significa che, finche usi un provider di cui ti fidi o un gateway AI interno, puoi usare CyxCode in modo sicuro.
 
-L'unica eccezione e la funzione opzionale `/share`.
-
----
-
-#### Condivisione conversazioni
-
-Se un utente abilita la funzione `/share`, la conversazione e i dati associati vengono inviati al servizio che usiamo per ospitare queste pagine di condivisione su cyxcode.ai.
-
-I dati sono serviti tramite la rete edge della nostra CDN e vengono messi in cache vicino ai tuoi utenti.
-
-Ti consigliamo di disabilitarla durante la prova.
-
-```json title="opencode.json"
-{
-  "$schema": "https://cyxcode.ai/config.json",
-  "share": "disabled"
-}
-```
-
-[Scopri di più sulla condivisione](/docs/share).
-
 ---
 
 ### Proprietà del codice
@@ -93,14 +72,6 @@ Questo consente a CyxCode di ottenere credenziali per il gateway AI interno tram
 Con la config centralizzata, CyxCode puo anche essere configurato per usare solo il tuo gateway AI interno.
 
 Puoi anche disabilitare tutti gli altri provider AI, assicurandoti che tutte le richieste passino dall'infrastruttura approvata dalla tua organizzazione.
-
----
-
-### Hosting autonomo
-
-Anche se consigliamo di disabilitare le pagine di condivisione per assicurarti che i dati non escano mai dall'organizzazione, possiamo anche aiutarti a ospitarle sulla tua infrastruttura.
-
-Questa funzionalita e nella nostra roadmap. Se ti interessa, **<a href={email}>faccelo sapere</a>**.
 
 ---
 

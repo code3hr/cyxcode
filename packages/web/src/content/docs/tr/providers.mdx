@@ -721,13 +721,12 @@ to store token in `cyxcode auth storage.
 cyxcode, oturum başlığını oluşturmak gibi bazı AI görevleri için küçük bir model kullanır.
 Varsayılan olarak Zen tarafından barındırılan gpt-5-nano'yu kullanacak şekilde yapılandırılmıştır. opencode'u kilitlemek için
 yalnızca kendi GitLab tarafından barındırılan örneğinizi kullanmak için aşağıdakileri ekleyin:
-`opencode.json` dosyası. Ayrıca oturum paylaşımını devre dışı bırakmanız da önerilir.
+`opencode.json` dosyası.
 
 ```json
 {
   "$schema": "https://cyxcode.ai/config.json",
-  "small_model": "gitlab/duo-chat-haiku-4-5",
-  "share": "disabled"
+  "small_model": "gitlab/duo-chat-haiku-4-5"
 }
 ```
 

@@ -450,7 +450,7 @@ test("handles command configuration", async () => {
   })
 })
 
-test("migrates autoshare to share field", async () => {
+test("accepts removed share settings without using them", async () => {
   await using tmp = await tmpdir({
     init: async (dir) => {
       await Filesystem.write(
@@ -458,6 +458,7 @@ test("migrates autoshare to share field", async () => {
         JSON.stringify({
           $schema: "https://cyxcode.ai/config.json",
           autoshare: true,
+          enterprise: { url: "https://share.example.com" },
         }),
       )
     },
@@ -466,8 +467,9 @@ test("migrates autoshare to share field", async () => {
     directory: tmp.path,
     fn: async () => {
       const config = await Config.get()
-      expect(config.share).toBe("auto")
+      expect(config.share).toBeUndefined()
       expect(config.autoshare).toBe(true)
+      expect(Config.Keybinds.parse({ session_share: "ctrl+s" }).session_share).toBe("ctrl+s")
     },
   })
 })

@@ -341,7 +341,6 @@ cyxcode run --attach http://localhost:4096 "Explain async/await in JavaScript"
 | `--continue` | `-c` | Setzen Sie die letzte Sitzung fort                                                                  |
 | `--session`  | `-s` | Session-ID zum Fortfahren                                                                           |
 | `--fork`     |      | Sitzung beim Fortsetzen verzweigen (mit `--continue` oder `--session` verwenden)                    |
-| `--share`    |      | Teilen Sie die Sitzung                                                                              |
 | `--model`    | `-m` | Zu verwendendes Modell in der Form provider/model                                                   |
 | `--agent`    |      | Zu verwendender Agent                                                                               |
 | `--file`     | `-f` | Datei(en) zum Anhängen an die Nachricht                                                             |
@@ -433,17 +432,14 @@ Wenn Sie keine Sitzungs-ID angeben, werden Sie aufgefordert, eine der verfügbar
 
 ### import
 
-Importieren Sie Sitzungsdaten aus einer JSON-Datei oder einer CyxCode-Freigabe-URL.
+Importieren Sie Sitzungsdaten aus einer JSON-Datei.
 
 ```bash
 cyxcode import <file>
 ```
 
-Sie können aus einer lokalen Datei oder einer CyxCode-Freigabe-URL importieren.
-
 ```bash
 cyxcode import session.json
-cyxcode import https://opncd.ai/s/abc123
 ```
 
 ---
@@ -555,7 +551,6 @@ CyxCode kann mithilfe von Umgebungsvariablen konfiguriert werden.
 
 | Variable                              | Typ             | Beschreibung                                                                     |
 | ------------------------------------- | --------------- | -------------------------------------------------------------------------------- |
-| `OPENCODE_AUTO_SHARE`                 | boolescher Wert | Sitzungen automatisch teilen                                                     |
 | `OPENCODE_GIT_BASH_PATH`              | Zeichenfolge    | Pfad zur ausführbaren Git Bash-Datei unter Windows                               |
 | `OPENCODE_CONFIG`                     | Zeichenfolge    | Pfad zur Konfigurationsdatei                                                     |
 | `OPENCODE_CONFIG_DIR`                 | Zeichenfolge    | Pfad zum Konfigurationsverzeichnis                                               |

@@ -679,7 +679,6 @@ Common config settings:
 | `server.password` | global | Basic auth password for web/server mode |
 | `disabled_providers` | global/project | Providers to hide/disable |
 | `enabled_providers` | global/project | Allow only these providers |
-| `share` | global/project | Sharing mode: `manual`, `auto`, or `disabled` |
 | `autoupdate` | global | Auto-update behavior: `true`, `false`, or `notify` |
 | `snapshot` | global/project | Enable or disable filesystem snapshot tracking |
 | `plugin` | global/project | Plugin imports to load |

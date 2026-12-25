@@ -341,7 +341,6 @@ cyxcode run --attach http://localhost:4096 "Explain async/await in JavaScript"
 | `--continue` | `-c`  | Continue the last session                                               |
 | `--session`  | `-s`  | Session ID to continue                                                  |
 | `--fork`     |       | Fork the session when continuing (use with `--continue` or `--session`) |
-| `--share`    |       | Share the session                                                       |
 | `--model`    | `-m`  | Model to use in the form of provider/model                              |
 | `--agent`    |       | Agent to use                                                            |
 | `--file`     | `-f`  | File(s) to attach to message                                            |
@@ -433,17 +432,14 @@ If you don't provide a session ID, you'll be prompted to select from available s
 
 ### import
 
-Import session data from a JSON file or CyxCode share URL.
+Импортируйте данные сеанса из файла JSON.
 
 ```bash
 cyxcode import <file>
 ```
 
-You can import from a local file or an CyxCode share URL.
-
 ```bash
 cyxcode import session.json
-cyxcode import https://opncd.ai/s/abc123
 ```
 
 ---
@@ -555,7 +551,6 @@ CyxCode can be configured using environment variables.
 
 | Variable                              | Type    | Description                                       |
 | ------------------------------------- | ------- | ------------------------------------------------- |
-| `OPENCODE_AUTO_SHARE`                 | boolean | Automatically share sessions                      |
 | `OPENCODE_GIT_BASH_PATH`              | string  | Path to Git Bash executable on Windows            |
 | `OPENCODE_CONFIG`                     | string  | Path to config file                               |
 | `OPENCODE_TUI_CONFIG`                 | string  | Path to TUI config file                           |

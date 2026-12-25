@@ -341,7 +341,6 @@ cyxcode run --attach http://localhost:4096 "Explain async/await in JavaScript"
 | `--continue` | `-c`  | Kontynuuj ostatnią sesję                                                |
 | `--session`  | `-s`  | Identyfikator sesji do kontynuowania                                    |
 | `--fork`     |       | Sklonuj sesję podczas kontynuacji (użyj z `--continue` lub `--session`) |
-| `--share`    |       | Udostępnij sesję po zakończeniu                                         |
 | `--model`    | `-m`  | Model do użycia w formacie dostawca/model                               |
 | `--agent`    |       | Agent do użycia                                                         |
 | `--file`     | `-f`  | Pliki do załączenia do wiadomości                                       |
@@ -433,17 +432,14 @@ Jeśli nie podasz identyfikatora sesji, zostaniesz poproszony o wybranie jednej 
 
 ### import
 
-Importuj dane sesji z pliku JSON lub adresu URL udostępniania CyxCode.
+Importuj dane sesji z pliku JSON.
 
 ```bash
 cyxcode import <file>
 ```
 
-Możesz importować z pliku lokalnego lub adresu URL.
-
 ```bash
 cyxcode import session.json
-cyxcode import https://opncd.ai/s/abc123
 ```
 
 ---
@@ -555,7 +551,6 @@ CyxCode można skonfigurować za pomocą zmiennych środowiskowych.
 
 | Zmienna                               | Typ     | Opis                                                        |
 | ------------------------------------- | ------- | ----------------------------------------------------------- |
-| `OPENCODE_AUTO_SHARE`                 | boolean | Automatycznie udostępniaj sesje                             |
 | `OPENCODE_GIT_BASH_PATH`              | string  | Ścieżka do pliku wykonywalnego Git Bash w systemie Windows  |
 | `OPENCODE_CONFIG`                     | string  | Ścieżka do pliku konfiguracyjnego                           |
 | `OPENCODE_TUI_CONFIG`                 | string  | Ścieżka do pliku konfiguracyjnego TUI                       |

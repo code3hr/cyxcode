@@ -6,6 +6,9 @@ import { Log } from "../../src/util/log"
 import { Instance } from "../../src/project/instance"
 import { MessageV2 } from "../../src/session/message-v2"
 import { MessageID, PartID } from "../../src/session/schema"
+import { SessionTable } from "../../src/session/session.sql"
+import { Server } from "../../src/server/server"
+import { Database, eq } from "../../src/storage/db"
 
 const projectRoot = path.join(__dirname, "../..")
 Log.init({ print: false })
@@ -139,4 +142,34 @@ describe("step-finish token propagation via Bus event", () => {
     },
     { timeout: 30000 },
   )
+})
+
+describe("removed sharing", () => {
+  test("a session shared by an older version still loads, without the dead link", async () => {
+    await Instance.provide({
+      directory: projectRoot,
+      fn: async () => {
+        const session = await Session.create({})
+        Database.use((db) =>
+          db
+            .update(SessionTable)
+            .set({ share_url: "https://share.example.com/s/old" })
+            .where(eq(SessionTable.id, session.id))
+            .run(),
+        )
+
+        const loaded = await Session.get(session.id)
+        expect(loaded.id).toBe(session.id)
+        expect("share" in loaded).toBe(false)
+        await Session.remove(session.id)
+      },
+    })
+  })
+
+  test("the share endpoints are gone", async () => {
+    const spec = await Server.openapi()
+    const paths = Object.keys(spec.paths ?? {})
+    expect(paths).toContain("/session/{sessionID}/fork")
+    expect(paths.filter((item) => item.endsWith("/share"))).toEqual([])
+  })
 })

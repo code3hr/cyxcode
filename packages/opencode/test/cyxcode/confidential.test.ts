@@ -14,7 +14,6 @@ import { ModelID, ProviderID } from "../../src/provider/schema"
 import { Session } from "../../src/session"
 import { LLM } from "../../src/session/llm"
 import { MessageID } from "../../src/session/schema"
-import { ShareNext } from "../../src/share/share-next"
 import { BashTool } from "../../src/tool/bash"
 import { EditTool } from "../../src/tool/edit"
 import { GlobTool } from "../../src/tool/glob"
@@ -305,9 +304,3 @@ test("rules written before the project is initialized keep working afterwards", 
   expect(await read()).toEqual(rules.paths)
   expect(await Bun.file(path.join(tmp.path, ".cyxcode/cyxwatch/memory.key")).text()).toBe("key")
 })
-
-test("protected projects cannot be shared", () =>
-  project(rules, async () => {
-    const session = await Session.create({})
-    await expect(ShareNext.create(session.id)).rejects.toThrow("Sharing is off")
-  }))

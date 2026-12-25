@@ -513,7 +513,6 @@ How it is enforced:
    started from it, and it does not feed memory or wiki notes.
 4. **Files.** Placeholders for names become the real names again when a file is
    written. A change containing a placeholder for removed lines is refused.
-5. **Sharing** is off for projects with confidential rules.
 
 An invalid section stops requests; it never disables protection quietly.
 

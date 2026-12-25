@@ -341,7 +341,6 @@ cyxcode run --attach http://localhost:4096 "Explain async/await in JavaScript"
 | `--continue` | `-c`    | متابعة الجلسة الأخيرة                                             |
 | `--session`  | `-s`    | معرّف الجلسة للمتابعة                                             |
 | `--fork`     |         | تفريع الجلسة عند المتابعة (يستخدم مع `--continue` أو `--session`) |
-| `--share`    |         | مشاركة الجلسة                                                     |
 | `--model`    | `-m`    | النموذج المراد استخدامه بصيغة provider/model                      |
 | `--agent`    |         | الوكيل المراد استخدامه                                            |
 | `--file`     | `-f`    | ملف/ملفات لإرفاقها بالرسالة                                       |
@@ -433,17 +432,14 @@ cyxcode export [sessionID]
 
 ### import
 
-استيراد بيانات الجلسة من ملف JSON أو رابط مشاركة CyxCode.
+استورد بيانات الجلسة من ملف JSON.
 
 ```bash
 cyxcode import <file>
 ```
 
-يمكنك الاستيراد من ملف محلي أو من رابط مشاركة CyxCode.
-
 ```bash
 cyxcode import session.json
-cyxcode import https://opncd.ai/s/abc123
 ```
 
 ---
@@ -555,7 +551,6 @@ cyxcode upgrade v0.1.48
 
 | المتغير                               | النوع   | الوصف                                                     |
 | ------------------------------------- | ------- | --------------------------------------------------------- |
-| `OPENCODE_AUTO_SHARE`                 | boolean | مشاركة الجلسات تلقائيا                                    |
 | `OPENCODE_GIT_BASH_PATH`              | string  | مسار ملف Git Bash التنفيذي على Windows                    |
 | `OPENCODE_CONFIG`                     | string  | مسار ملف التهيئة                                          |
 | `OPENCODE_CONFIG_DIR`                 | string  | مسار دليل التهيئة                                         |

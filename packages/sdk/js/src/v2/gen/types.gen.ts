@@ -607,6 +607,74 @@ export type EventSessionIdle = {
   }
 }
 
+export type EventTuiPromptAppend = {
+  type: "tui.prompt.append"
+  properties: {
+    text: string
+  }
+}
+
+export type EventTuiCommandExecute = {
+  type: "tui.command.execute"
+  properties: {
+    command:
+      | "session.list"
+      | "session.new"
+      | "session.interrupt"
+      | "session.compact"
+      | "session.page.up"
+      | "session.page.down"
+      | "session.line.up"
+      | "session.line.down"
+      | "session.half.page.up"
+      | "session.half.page.down"
+      | "session.first"
+      | "session.last"
+      | "prompt.clear"
+      | "prompt.submit"
+      | "agent.cycle"
+      | string
+  }
+}
+
+export type EventTuiToastShow = {
+  type: "tui.toast.show"
+  properties: {
+    title?: string
+    message: string
+    variant: "info" | "success" | "warning" | "error"
+    /**
+     * Duration in milliseconds
+     */
+    duration?: number
+  }
+}
+
+export type EventTuiSessionSelect = {
+  type: "tui.session.select"
+  properties: {
+    /**
+     * Session ID to navigate to
+     */
+    sessionID: string
+  }
+}
+
+export type EventMcpToolsChanged = {
+  type: "mcp.tools.changed"
+  properties: {
+    server: string
+  }
+}
+
+export type EventMcpBrowserOpenFailed = {
+  type: "mcp.browser.open.failed"
+  properties: {
+    mcpName: string
+    url: string
+  }
+}
+
 export type QuestionOption = {
   /**
    * Display text (1-5 words, concise)
@@ -1059,75 +1127,6 @@ export type EventPentestFindingUpdated = {
   }
 }
 
-export type EventTuiPromptAppend = {
-  type: "tui.prompt.append"
-  properties: {
-    text: string
-  }
-}
-
-export type EventTuiCommandExecute = {
-  type: "tui.command.execute"
-  properties: {
-    command:
-      | "session.list"
-      | "session.new"
-      | "session.share"
-      | "session.interrupt"
-      | "session.compact"
-      | "session.page.up"
-      | "session.page.down"
-      | "session.line.up"
-      | "session.line.down"
-      | "session.half.page.up"
-      | "session.half.page.down"
-      | "session.first"
-      | "session.last"
-      | "prompt.clear"
-      | "prompt.submit"
-      | "agent.cycle"
-      | string
-  }
-}
-
-export type EventTuiToastShow = {
-  type: "tui.toast.show"
-  properties: {
-    title?: string
-    message: string
-    variant: "info" | "success" | "warning" | "error"
-    /**
-     * Duration in milliseconds
-     */
-    duration?: number
-  }
-}
-
-export type EventTuiSessionSelect = {
-  type: "tui.session.select"
-  properties: {
-    /**
-     * Session ID to navigate to
-     */
-    sessionID: string
-  }
-}
-
-export type EventMcpToolsChanged = {
-  type: "mcp.tools.changed"
-  properties: {
-    server: string
-  }
-}
-
-export type EventMcpBrowserOpenFailed = {
-  type: "mcp.browser.open.failed"
-  properties: {
-    mcpName: string
-    url: string
-  }
-}
-
 export type EventCommandExecuted = {
   type: "command.executed"
   properties: {
@@ -1160,9 +1159,6 @@ export type Session = {
     deletions: number
     files: number
     diffs?: Array<FileDiff>
-  }
-  share?: {
-    url: string
   }
   title: string
   version: string
@@ -1306,6 +1302,126 @@ export type EventWorktreeFailed = {
   }
 }
 
+export type EventPentestMonitorScheduled = {
+  type: "pentest.monitor.scheduled"
+  properties: {
+    monitorID: string
+    nextRunAt: number
+  }
+}
+
+export type EventPentestMonitorRunStarted = {
+  type: "pentest.monitor.run_started"
+  properties: {
+    monitorID: string
+    runID: string
+    runNumber: number
+    targets: Array<string>
+  }
+}
+
+export type EventPentestMonitorRunCompleted = {
+  type: "pentest.monitor.run_completed"
+  properties: {
+    monitorID: string
+    runID: string
+    runNumber: number
+    duration: number
+    findingsCount: number
+    newFindingsCount: number
+    resolvedFindingsCount: number
+  }
+}
+
+export type EventPentestMonitorRunFailed = {
+  type: "pentest.monitor.run_failed"
+  properties: {
+    monitorID: string
+    runID: string
+    error: string
+  }
+}
+
+export type EventPentestMonitorPaused = {
+  type: "pentest.monitor.paused"
+  properties: {
+    monitorID: string
+  }
+}
+
+export type EventPentestMonitorResumed = {
+  type: "pentest.monitor.resumed"
+  properties: {
+    monitorID: string
+  }
+}
+
+export type EventPentestMonitorCancelled = {
+  type: "pentest.monitor.cancelled"
+  properties: {
+    monitorID: string
+  }
+}
+
+export type EventPentestMonitorAlertNewVulnerabilities = {
+  type: "pentest.monitor.alert.new_vulnerabilities"
+  properties: {
+    monitorID: string
+    monitorName: string
+    runID: string
+    findings: Array<{
+      id: string
+      title: string
+      severity: "critical" | "high" | "medium" | "low" | "info"
+      target: string
+      port?: number
+    }>
+    summary: {
+      critical: number
+      high: number
+      medium: number
+      low: number
+      info: number
+      total: number
+    }
+  }
+}
+
+export type EventPentestMonitorAlertResolved = {
+  type: "pentest.monitor.alert.resolved"
+  properties: {
+    monitorID: string
+    monitorName: string
+    runID: string
+    resolvedCount: number
+    resolvedIDs: Array<string>
+  }
+}
+
+export type EventPentestMonitorCreated = {
+  type: "pentest.monitor.created"
+  properties: {
+    monitorID: string
+    name: string
+    targets: Array<string>
+  }
+}
+
+export type EventPentestMonitorUpdated = {
+  type: "pentest.monitor.updated"
+  properties: {
+    monitorID: string
+    changes: Array<string>
+  }
+}
+
+export type EventPentestMonitorDeleted = {
+  type: "pentest.monitor.deleted"
+  properties: {
+    monitorID: string
+  }
+}
+
 export type Event =
   | EventInstallationUpdated
   | EventInstallationUpdateAvailable
@@ -1325,6 +1441,12 @@ export type Event =
   | EventPermissionReplied
   | EventSessionStatus
   | EventSessionIdle
+  | EventTuiPromptAppend
+  | EventTuiCommandExecute
+  | EventTuiToastShow
+  | EventTuiSessionSelect
+  | EventMcpToolsChanged
+  | EventMcpBrowserOpenFailed
   | EventQuestionAsked
   | EventQuestionReplied
   | EventQuestionRejected
@@ -1349,12 +1471,6 @@ export type Event =
   | EventPentestScanCompleted
   | EventPentestFindingCreated
   | EventPentestFindingUpdated
-  | EventTuiPromptAppend
-  | EventTuiCommandExecute
-  | EventTuiToastShow
-  | EventTuiSessionSelect
-  | EventMcpToolsChanged
-  | EventMcpBrowserOpenFailed
   | EventCommandExecuted
   | EventSessionCreated
   | EventSessionUpdated
@@ -1370,6 +1486,18 @@ export type Event =
   | EventPtyDeleted
   | EventWorktreeReady
   | EventWorktreeFailed
+  | EventPentestMonitorScheduled
+  | EventPentestMonitorRunStarted
+  | EventPentestMonitorRunCompleted
+  | EventPentestMonitorRunFailed
+  | EventPentestMonitorPaused
+  | EventPentestMonitorResumed
+  | EventPentestMonitorCancelled
+  | EventPentestMonitorAlertNewVulnerabilities
+  | EventPentestMonitorAlertResolved
+  | EventPentestMonitorCreated
+  | EventPentestMonitorUpdated
+  | EventPentestMonitorDeleted
 
 export type GlobalEvent = {
   directory: string
@@ -1405,6 +1533,14 @@ export type ServerConfig = {
    * Additional domains to allow for CORS
    */
   cors?: Array<string>
+  /**
+   * Basic auth username for server mode
+   */
+  username?: string
+  /**
+   * Basic auth password for server mode
+   */
+  password?: string
 }
 
 export type PermissionActionConfig = "ask" | "allow" | "deny"
@@ -1740,11 +1876,11 @@ export type Config = {
    */
   snapshot?: boolean
   /**
-   * Control sharing behavior:'manual' allows manual sharing via commands, 'auto' enables automatic sharing, 'disabled' disables all sharing
+   * @deprecated Sharing was removed. This has no effect
    */
   share?: "manual" | "auto" | "disabled"
   /**
-   * @deprecated Use 'share' field instead. Share newly created sessions automatically
+   * @deprecated Sharing was removed. This has no effect
    */
   autoshare?: boolean
   /**
@@ -1855,7 +1991,7 @@ export type Config = {
   }
   enterprise?: {
     /**
-     * Enterprise URL
+     * @deprecated Only sharing used this. It has no effect
      */
     url?: string
   }
@@ -2167,9 +2303,6 @@ export type GlobalSession = {
     deletions: number
     files: number
     diffs?: Array<FileDiff>
-  }
-  share?: {
-    url: string
   }
   title: string
   version: string
@@ -4367,74 +4500,6 @@ export type SessionAbortResponses = {
 
 export type SessionAbortResponse = SessionAbortResponses[keyof SessionAbortResponses]
 
-export type SessionUnshareData = {
-  body?: never
-  path: {
-    sessionID: string
-  }
-  query?: {
-    directory?: string
-    workspace?: string
-  }
-  url: "/session/{sessionID}/share"
-}
-
-export type SessionUnshareErrors = {
-  /**
-   * Bad request
-   */
-  400: BadRequestError
-  /**
-   * Not found
-   */
-  404: NotFoundError
-}
-
-export type SessionUnshareError = SessionUnshareErrors[keyof SessionUnshareErrors]
-
-export type SessionUnshareResponses = {
-  /**
-   * Successfully unshared session
-   */
-  200: Session
-}
-
-export type SessionUnshareResponse = SessionUnshareResponses[keyof SessionUnshareResponses]
-
-export type SessionShareData = {
-  body?: never
-  path: {
-    sessionID: string
-  }
-  query?: {
-    directory?: string
-    workspace?: string
-  }
-  url: "/session/{sessionID}/share"
-}
-
-export type SessionShareErrors = {
-  /**
-   * Bad request
-   */
-  400: BadRequestError
-  /**
-   * Not found
-   */
-  404: NotFoundError
-}
-
-export type SessionShareError = SessionShareErrors[keyof SessionShareErrors]
-
-export type SessionShareResponses = {
-  /**
-   * Successfully shared session
-   */
-  200: Session
-}
-
-export type SessionShareResponse = SessionShareResponses[keyof SessionShareResponses]
-
 export type SessionDiffData = {
   body?: never
   path: {
@@ -4849,6 +4914,7 @@ export type SessionShellData = {
       modelID: string
     }
     command: string
+    skipPattern?: boolean
   }
   path: {
     sessionID: string

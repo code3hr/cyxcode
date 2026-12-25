@@ -21,7 +21,7 @@ Upstream `dev` (`1df3dca34c`) is now the OpenCode 2 rewrite: `packages/opencode`
 | `b782d9d7f6`, `7b39a338a0` | not applicable | CyxCode has no terminal connect tickets. |
 | `35fc7a776c` | deferred | Gateway timeouts need a newer `ai-gateway-provider`; do this with the Cloudflare row below. |
 | `83802d800e`, `45719acebb` | deferred | SDK upgrades; no failure reproduced here. |
-| `d320177aa4` | needs a decision | Upstream discontinued session sharing. CyxCode's `/share` still targets `https://opncd.ai` unless `enterprise.url` is set, so it may stop working. Either host a CyxCode service or remove the command. |
+| `d320177aa4` | done 2026-12-25 | Upstream discontinued session sharing, so CyxCode removed it: `/share`, `/unshare`, `run --share`, the API routes, auto-share, importing from links, and the GitHub agent's share step. The config keys `share`, `autoshare`, `enterprise`, and the two keybinds are still accepted and do nothing. The database columns stay, so do not drop them when porting. `packages/enterprise`, `packages/console`, and the `/s/` page of `packages/web` still mention sharing; CyxCode does not deploy them. |
 | `d12161eecd`, `5e2df97a89`, `e9f8a210b9` | skipped | New variant options, a new service tier, and Zen identity headers; no CyxCode need. |
 | `3be039593a`, `9c97b807d0`, `c28b6a0a3b`, release and stats commits | excluded | Upstream's own updater, versions, and release process. |
 

@@ -341,7 +341,6 @@ cyxcode run --attach http://localhost:4096 "Explain async/await in JavaScript"
 | `--continue` | `-c` | Son oturuma devam et                                                              |
 | `--session`  | `-s` | Devam edecek oturum kimliği                                                       |
 | `--fork`     |      | Devam ederken oturumu fork'lar (`--continue` veya `--session` ile kullanın)       |
-| `--share`    |      | Oturumu paylaşın                                                                  |
 | `--model`    | `-m` | provider/model biçiminde kullanılacak model                                       |
 | `--agent`    |      | Kullanılacak temsilci                                                             |
 | `--file`     | `-f` | Mesaja eklenecek dosya(lar)                                                       |
@@ -433,17 +432,14 @@ Bir oturum kimliği sağlamazsanız mevcut oturumlar arasından seçim yapmanız
 
 ### import
 
-Bir JSON dosyasından veya opencode paylaşımından URL oturum verilerini içe aktarın.
+Oturum verilerini bir JSON dosyasından içe aktarın.
 
 ```bash
 cyxcode import <file>
 ```
 
-Yerel bir dosyadan veya opencode paylaşımından (URL) içe aktarabilirsiniz.
-
 ```bash
 cyxcode import session.json
-cyxcode import https://opncd.ai/s/abc123
 ```
 
 ---
@@ -555,7 +551,6 @@ cyxcode ortam değişkenleri kullanılarak yapılandırılabilir.
 
 | Değişken                              | Tip     | Açıklama                                                                    |
 | ------------------------------------- | ------- | --------------------------------------------------------------------------- |
-| `OPENCODE_AUTO_SHARE`                 | boolean | Oturumları otomatik olarak paylaş                                           |
 | `OPENCODE_GIT_BASH_PATH`              | string  | Windows'ta yürütülebilir Git Bash'in Yolu                                   |
 | `OPENCODE_CONFIG`                     | string  | Yapılandırma dosyasının yolu                                                |
 | `OPENCODE_TUI_CONFIG`                 | string  | TUI yapılandırma dosyasının yolu                                            |

@@ -348,7 +348,6 @@ opencode github [command]
 opencode github install
 opencode github run
 opencode import <file>
-opencode import https://opncd.ai/s/abc123
 opencode import session.json
 opencode mcp [command]
 opencode mcp add
@@ -453,13 +452,11 @@ opencode.server.close()
 /session/:id/permissions/:permissionID
 /session/:id/prompt_async
 /session/:id/revert
-/session/:id/share
 /session/:id/shell
 /session/:id/summarize
 /session/:id/todo
 /session/:id/unrevert
 /session/status
-/share
 /summarize
 /theme
 /tui
@@ -515,7 +512,6 @@ opencode.server.close()
 --prompt
 --refresh
 --session
---share
 --title
 --token
 --tools
@@ -583,7 +579,6 @@ NPM_AUTH_TOKEN
 OC_ALLOW_WAYLAND
 OPENCODE_API_KEY
 OPENCODE_AUTH_JSON
-OPENCODE_AUTO_SHARE
 OPENCODE_CLIENT
 OPENCODE_CONFIG
 OPENCODE_CONFIG_CONTENT
@@ -834,7 +829,6 @@ opencode/gpt-5.1-codex
 opencode/gpt-5.2-codex
 opencode/kimi-k2
 openrouter/google/gemini-2.5-flash
-opncd.ai/s/<share-id>
 packages/*/AGENTS.md
 plugins/
 project/

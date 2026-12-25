@@ -341,7 +341,6 @@ cyxcode run --attach http://localhost:4096 "Explain async/await in JavaScript"
 | `--continue` | `-c`  | Continuar la última sesión                                                          |
 | `--session`  | `-s`  | ID de sesión para continuar                                                         |
 | `--fork`     |       | Bifurcar la sesión al continuar (usar con `--continue` o `--session`)               |
-| `--share`    |       | Comparte la sesión                                                                  |
 | `--model`    | `-m`  | Modelo a utilizar en forma de proveedor/modelo                                      |
 | `--agent`    |       | Agente a utilizar                                                                   |
 | `--file`     | `-f`  | Archivo(s) para adjuntar al mensaje                                                 |
@@ -433,17 +432,14 @@ Si no proporciona una ID de sesión, se le pedirá que seleccione entre las sesi
 
 ### import
 
-Importe datos de sesión desde un archivo JSON o una URL compartida CyxCode.
+Importe datos de sesión desde un archivo JSON.
 
 ```bash
 cyxcode import <file>
 ```
 
-Puede importar desde un archivo local o una URL compartida CyxCode.
-
 ```bash
 cyxcode import session.json
-cyxcode import https://opncd.ai/s/abc123
 ```
 
 ---
@@ -555,7 +551,6 @@ CyxCode se puede configurar mediante variables de entorno.
 
 | Variable                              | Type     | Description                                                                     |
 | ------------------------------------- | -------- | ------------------------------------------------------------------------------- |
-| `OPENCODE_AUTO_SHARE`                 | booleano | Compartir sesiones automáticamente                                              |
 | `OPENCODE_GIT_BASH_PATH`              | cadena   | Ruta al ejecutable de Git Bash en Windows                                       |
 | `OPENCODE_CONFIG`                     | cadena   | Ruta al archivo de configuración                                                |
 | `OPENCODE_CONFIG_DIR`                 | cadena   | Ruta al directorio de configuración                                             |

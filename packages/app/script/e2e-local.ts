@@ -59,7 +59,6 @@ const keepSandbox = process.env.CYXCODE_E2E_KEEP_SANDBOX === "1"
 
 const serverEnv = {
   ...process.env,
-  CYXCODE_DISABLE_SHARE: process.env.CYXCODE_DISABLE_SHARE ?? "true",
   CYXCODE_DISABLE_LSP_DOWNLOAD: "true",
   CYXCODE_DISABLE_MODELS_FETCH: "true",
   CYXCODE_DISABLE_DEFAULT_PLUGINS: "true",
