@@ -135,7 +135,8 @@ export namespace Storage {
     },
   ]
 
-  const state = lazy(async () => {
+  // CyxCode's own set-up: not something the AI did in the chat that happens to come first.
+  const state = lazy(() => Filesystem.internal(async () => {
     const dir = path.join(Global.Path.data, "storage")
     const migration = await Filesystem.readJson<string>(path.join(dir, "migration"))
       .then((x) => parseInt(x))
@@ -149,7 +150,7 @@ export namespace Storage {
     return {
       dir,
     }
-  })
+  }))
 
   export async function remove(key: string[]) {
     const dir = await state().then((x) => x.dir)
