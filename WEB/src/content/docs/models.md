@@ -19,7 +19,7 @@ cyxcode providers list
 
 ## New models appear by themselves
 
-CyxCode reads the public list of models every hour. From version 3.2.1 it also asks a signed-in ChatGPT or Copilot account which models it may use, so you see what your plan really includes.
+CyxCode reads the public list of models every hour. From version 3.2.2 it also asks a signed-in ChatGPT or Copilot account which models it may use, so you see what your plan really includes.
 
 Is a new model missing? Refresh the list and start CyxCode again:
 

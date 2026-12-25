@@ -18,7 +18,7 @@ Always use Bun in this project, never npm.
 Remember that the staging key expires in March.
 ```
 
-From version 3.2.1, CyxCode also saves useful things by itself while it works. There are three kinds:
+From version 3.2.2, CyxCode also saves useful things by itself while it works. There are three kinds:
 
 | Kind | Example | Does it ask first? |
 | --- | --- | --- |

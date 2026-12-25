@@ -6,7 +6,7 @@ order: 11
 more: github/README.md
 ---
 
-> This needs version 3.2.1 or later. It is new: try it in a small repository first.
+> This needs version 3.2.2 or later. It is new: try it in a small repository first.
 
 ## What it does
 

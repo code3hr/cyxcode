@@ -2,7 +2,7 @@
 
 Updated: 2026-12-25 (Asia/Dubai).
 
-## Checkpoint 2026-12-25: chat first (release v3.2.1)
+## Checkpoint 2026-12-25: chat first (release v3.2.2)
 
 - The `remember` tool lets the AI save memories by itself; rules and fixes ask first. When a memory shapes an answer, the answer says so.
 - A recognised error no longer ends the AI's turn: it applies the known fix and finishes the request. `CYXCODE_SHORT_CIRCUIT=1` brings the old stop back.

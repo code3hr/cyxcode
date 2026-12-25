@@ -94,5 +94,5 @@ export namespace Entitled {
   }
 
   /** Providers may refuse a client version that looks old, and a local build has none. */
-  export const version = () => Installation.VERSION.match(/^\d+\.\d+\.\d+/)?.[0] ?? "3.2.1"
+  export const version = () => Installation.VERSION.match(/^\d+\.\d+\.\d+/)?.[0] ?? "3.2.2"
 }
