@@ -36,7 +36,7 @@ The page you link to then shows where it is mentioned.
 
 The **Graph** in the [dashboard](/docs/dashboard) draws your notes, code files, memories and topics, and the links between them. Pick one to see its neighbours.
 
-The graph keeps itself up to date: when a project opens, CyxCode reads the files that changed since last time. It reads JavaScript and TypeScript files, and leaves out what git ignores and what you marked as confidential.
+The graph keeps itself up to date: when a project opens, CyxCode reads the files that changed since last time. It reads JavaScript and TypeScript files, and from version 3.2.3 also C, C++ and Python. It leaves out what git ignores and what you marked as confidential.
 
 CyxCode also uses the graph in a chat. When your message fits a file or a note, the AI is told where it is, so it has less to search. Memories marked `sensitive` or `never_send` stay in the graph on your computer and are not sent this way.
 

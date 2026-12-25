@@ -167,4 +167,93 @@ describe("Codegraph", () => {
     await Codegraph.rebuild()
     expect([...(await files()).keys()]).toEqual(["src/open.ts"])
   })
+
+  test("reads what C++ declares, in namespaces and behind macros", async () => {
+    await put(
+      "include/engine/tensor.h",
+      `#pragma once
+#ifdef _WIN32
+#define API __declspec(dllexport)
+#else
+#define API
+#endif
+namespace engine {
+namespace detail { struct Shape; }
+/* class Commented { */
+template <typename T, typename U = std::vector<T>>
+class API Tensor : public Base<T> {
+public:
+  void Inside() { if (a) { b(); } }
+  struct Nested { int x; };
+};
+enum class Kind : uint8_t { One, Two };
+using Shape = std::vector<int>;
+typedef struct { int a; } Point;
+API std::unique_ptr<Tensor<int>> MakeTensor(const Shape& shape = {}, char open = '{');
+class Forward;
+}  // namespace engine
+extern "C" { int engine_version(void); }
+`,
+    )
+    await put(
+      "src/tensor.cpp",
+      `#include "engine/tensor.h"
+#include <vector>
+namespace {
+const char* text = "class Quoted {";
+int Helper(int a) { return a; }
+}
+namespace engine {
+static int Count() { return 1'000; }
+Tensor::Tensor(int a) : size_(a), list_{a}, more_(1) { Run(); }
+void Tensor::Run() const {
+  for (int i = 0; i < 3; i++) { Call(i); }
+}
+REGISTER(Tensor);
+IGNORE_BEGIN("-Wall")
+IGNORE_END
+struct Options { int a; };
+TEST(Suite, Name) { int x = 1; }
+const std::map<int, int> table = {{1, 2}};
+int After() { return 0; }
+HRESULT
+Open(int a) { return 0; }
+}
+`,
+    )
+    await Codegraph.rebuild()
+    const all = await files()
+    expect(all.get("include/engine/tensor.h")?.symbols.toSorted()).toEqual(["Kind", "MakeTensor", "Point", "Shape", "Tensor", "engine_version"])
+    expect(all.get("src/tensor.cpp")?.symbols.toSorted()).toEqual(["After", "Count", "Helper", "Open", "Options", "Tensor::Run", "Tensor::Tensor"])
+    expect(all.get("src/tensor.cpp")?.exports.toSorted()).toEqual(["After", "Open", "Options", "Tensor::Run", "Tensor::Tensor"])
+    expect(all.get("src/tensor.cpp")?.imports).toEqual([all.get("include/engine/tensor.h")!.id])
+  })
+
+  test("picks the nearest header and never takes a system header for ours", async () => {
+    await put("one/include/util/log.h", "void One();\n")
+    await put("two/include/util/log.h", "void Two();\n")
+    await put("lib/string.h", "void Mine();\n")
+    await put("one/src/a.cpp", '#include <util/log.h>\n#include <string.h>\n#include "missing.h"\nint A() { return 1; }\n')
+    await put("other/b.cpp", '#include "util/log.h"\nint B() { return 1; }\n')
+    await Codegraph.rebuild()
+    const all = await files()
+    expect(all.get("one/src/a.cpp")?.imports).toEqual(["one/include/util/log"])
+    expect(all.get("other/b.cpp")?.imports).toEqual([])
+  })
+
+  test("reads Python and follows its imports", async () => {
+    await put("tool/pkg/__init__.py", "")
+    await put("tool/pkg/core.py", 'LIMIT = 3\nclass Core:\n    def inside(self): pass\nasync def run(): pass\ndef _own(): pass\n"""\ndef quoted(): pass\n"""\n')
+    await put("tool/pkg/json.py", "def dump(): pass\n")
+    await put("tool/pkg/app.py", "import json\nfrom . import core\nfrom .core import (\n    Core,\n    run as go,\n)\n")
+    await put("tool/main.py", "import os, pkg.core as c\nfrom pkg import app\n")
+    await Codegraph.rebuild()
+    const all = await files()
+    expect(all.get("tool/pkg/core.py")?.symbols.toSorted()).toEqual(["Core", "LIMIT", "_own", "run"])
+    expect(all.get("tool/pkg/core.py")?.exports).not.toContain("_own")
+    // Inside a package, `import json` is Python's own.
+    expect(all.get("tool/pkg/app.py")?.imports).toEqual(["tool/pkg/core"])
+    expect(all.get("tool/pkg/app.py")?.uses.toSorted()).toEqual(["tool/pkg/core#Core", "tool/pkg/core#run"])
+    expect(all.get("tool/main.py")?.imports.toSorted()).toEqual(["tool/pkg/app", "tool/pkg/core"])
+  })
 })

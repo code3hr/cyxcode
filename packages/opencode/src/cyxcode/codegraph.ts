@@ -10,11 +10,13 @@ import { parse as jsonc } from "jsonc-parser"
 import { Ripgrep } from "@/file/ripgrep"
 import { Hash } from "@/util/hash"
 import { Log } from "@/util/log"
+import { CodeLang, type Local, type Part } from "./codelang"
 import { CyxPaths } from "./paths"
 
 const log = Log.create({ service: "cyxcode-codegraph" })
 const ext = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"]
-const dir = new Set([".git", "node_modules", "dist", "build", "coverage", ".next", "target", "vendor"])
+const all = [...ext, ...CodeLang.ext]
+const dir = new Set(["node_modules", "dist", "build", "coverage", "target", "vendor", "third_party", "site-packages", "venv", "__pycache__"])
 /** Larger files are generated: bundles, snapshots, data. */
 const MAX = 1024 * 1024
 
@@ -70,8 +72,6 @@ export type CodeIndex = {
 
 export type CodeStats = { files: number; symbols: number; imports: number; edges: number; errors: number; changed: number }
 
-type Part = { source: string; names: string[]; def: boolean }
-type Local = { name: string; kind: string; exported: boolean }
 type Item = { path: string; modified: number; size: number; hash: string; parts: Part[]; locals: Local[]; exports: string[] }
 
 // Bun can load this module twice under --conditions=browser.
@@ -95,7 +95,7 @@ function title(file: string): string {
 }
 
 function code(file: string): boolean {
-  if (!ext.includes(path.extname(file).toLowerCase())) return false
+  if (!all.includes(path.extname(file).toLowerCase())) return false
   return !posix(file)
     .split("/")
     .some((part) => dir.has(part) || (part.startsWith(".") && part.length > 1))
@@ -128,7 +128,7 @@ function top(text: string): Local[] {
   return [...out.values()]
 }
 
-function parts(text: string): Part[] {
+function asks(text: string): Part[] {
   const out: Part[] = []
   // The text between the keyword and "from" can only be names, so an unrelated `export` does not run on to a later import.
   for (const hit of text.matchAll(/^[ \t]*(?:import|export)\s+(?:type\s+)?([\w$*{},\s]+?)\s*\bfrom\s*['"]([^'"]+)['"]/gm)) {
@@ -190,7 +190,7 @@ async function walk(root: string, at: string, out: string[]): Promise<void> {
 
 /** Code files, without what git ignores and what the owner keeps confidential: names from here reach the model. */
 async function scan(root: string): Promise<string[]> {
-  const found = await Array.fromAsync(Ripgrep.files({ cwd: root, hidden: false, glob: ext.map((item) => `*${item}`) })).catch(async () => {
+  const found = await Array.fromAsync(Ripgrep.files({ cwd: root, hidden: false, glob: all.map((item) => `*${item}`) })).catch(async () => {
     const out: string[] = []
     await walk(root, "", out)
     return out
@@ -238,7 +238,7 @@ async function resolver(root: string, known: Set<string>) {
     return next
   }
 
-  return async (spec: string, file: string) => {
+  const lead = async (spec: string, file: string) => {
     const from = path.posix.dirname(file)
     if (spec.startsWith(".")) return probe(path.posix.join(from, spec))
     if (spec.startsWith("/")) return probe(spec.slice(1))
@@ -251,6 +251,13 @@ async function resolver(root: string, known: Set<string>) {
       if (hit) return hit
       if (at === ".") return undefined
     }
+  }
+  const other = CodeLang.resolver(known)
+
+  return async (part: Part, file: string) => {
+    if (CodeLang.of(file) !== "script") return other(part, file)
+    const to = await lead(part.source, file)
+    return to ? [{ to, names: part.def ? [...part.names, "default"] : part.names }] : []
   }
 }
 
@@ -285,15 +292,16 @@ async function update(root: string, at: string, force: boolean): Promise<CodeSta
         return undefined
       }
       changed++
-      const locals = top(text)
+      const script = CodeLang.of(file) === "script"
+      const { locals, parts } = script ? { locals: top(text), parts: asks(text) } : CodeLang.read(file, text)
       return {
         path: file,
         modified: stat!.mtimeMs,
         size: stat!.size,
         hash: Hash.fast(text),
-        parts: parts(text),
+        parts,
         locals,
-        exports: exported(text, locals),
+        exports: script ? exported(text, locals) : locals.filter((item) => item.exported).map((item) => item.name),
       }
     })
   ).filter((item) => item !== undefined)
@@ -331,17 +339,19 @@ async function update(root: string, at: string, force: boolean): Promise<CodeSta
       const imports = new Set<string>()
       const uses = new Set<string>()
       for (const part of item.parts) {
-        const to = ids.get((await find(part.source, item.path)) ?? "")
-        if (!to || to === id) continue
-        imports.add(to)
-        for (const name of part.names) if (exps.get(to)!.has(name)) uses.add(mark(to, name, "symbol", true))
-        if (part.def) uses.add(mark(to, "default", "symbol", true))
+        for (const hit of await find(part, item.path)) {
+          const to = ids.get(hit.to)
+          if (!to || to === id) continue
+          imports.add(to)
+          for (const name of hit.names) if (name === "default" || exps.get(to)!.has(name)) uses.add(mark(to, name, "symbol", true))
+        }
       }
       return {
         id,
         path: item.path,
         kind: "file",
-        title: title(item.path),
+        // tensor.h and tensor.cpp are two things with one name.
+        title: id === item.path ? path.posix.basename(item.path) : title(item.path),
         hash: item.hash,
         imports: [...imports],
         uses: [...uses],

@@ -269,22 +269,26 @@ function terms(data: GraphData): Terms {
   })
 }
 
-/** Nodes for these words. A rare word says a lot; one that is everywhere says nothing and is skipped. */
+const tests = /(?:^|\/)(?:tests?|__tests__|e2e|specs?)\/|(?:^|\/)test_|[._](?:test|spec)\.\w+$/i
+
+/** Nodes for these words. A rare word says a lot; words that are everywhere count only when three of them meet in one place. */
 function rank(data: GraphData, keys: string[]): Rank[] {
   const all = terms(data)
   const nodes = new Map(data.nodes.map((node) => [node.id, node]))
   const common = Math.max(20, data.nodes.length / 100)
   // Someone who writes "auth.ts" or "openSession" means that name. Plain words have to agree with each other.
   const named = new Set(keys.filter((key) => /[a-z][A-Z]|\w[._/\\-]\w/.test(key)).flatMap(words))
-  const total = new Map<string, { score: number; words: Set<string> }>()
+  const asked = keys.some((key) => /test|spec/i.test(key))
+  const total = new Map<string, { score: number; words: Set<string>; rare: boolean }>()
   for (const word of new Set(keys.flatMap(words))) {
     const list = all.get(word)
-    if (!list || list.size > common) continue
+    if (!list) continue
     const rare = Math.log(1 + data.nodes.length / list.size)
     for (const [id, value] of list) {
-      const item = total.get(id) ?? { score: 0, words: new Set<string>() }
+      const item = total.get(id) ?? { score: 0, words: new Set<string>(), rare: false }
       item.score += value * rare
       item.words.add(word)
+      item.rare ||= list.size <= common
       total.set(id, item)
     }
   }
@@ -293,7 +297,10 @@ function rank(data: GraphData, keys: string[]): Rank[] {
       const node = nodes.get(id)!
       const file = node.kind === "symbol" ? total.get(String(node.meta?.fileId)) : undefined
       const seen = new Set([...item.words, ...(file?.words ?? [])])
-      return { node, score: item.score + (file?.score ?? 0) / 2, sure: seen.size > 1 || [...seen].some((word) => named.has(word)) }
+      const enough = item.rare || file?.rare ? 2 : 3
+      // The code comes before its tests, unless tests are what the question is about.
+      const part = !asked && tests.test(node.path ?? "") ? 0.6 : 1
+      return { node, score: (item.score + (file?.score ?? 0) / 2) * part, sure: seen.size >= enough || [...seen].some((word) => named.has(word)) }
     })
     .sort((a, b) => b.score - a.score || a.node.kind.localeCompare(b.node.kind) || a.node.title.localeCompare(b.node.title))
 }

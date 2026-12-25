@@ -263,7 +263,7 @@ CyxCode also scans project source files into a lightweight code graph.
 - file-to-symbol links for named and default imports
 - top-level symbols declared in each code file
 
-It reads JavaScript and TypeScript files, and skips what git ignores and what is marked confidential.
+It reads JavaScript, TypeScript, C, C++ and Python files, and skips what git ignores and what is marked confidential.
 
 ### Where it lives
 
