@@ -63,6 +63,8 @@ export function createWatchRoutes(): Hono {
       path: query.path,
       host: query.host,
       flag: query.flag,
+      text: query.text,
+      active: query.active === "true",
       decision,
       kind,
     })
@@ -96,8 +98,10 @@ export function createWatchRoutes(): Hono {
     const { WatchPolicy } = await import("../cyxcode/watch/policy")
     const parsed = WatchPolicy.check(await c.req.json())
     if (!parsed.ok) return c.json({ error: parsed.error }, 400)
+    // Leaving the section out must not switch protection off. Send an empty one to clear it.
+    const confidential = parsed.policy.confidential ?? WatchPolicy.user().confidential
     const { CyxWatch } = await import("../cyxcode/watch")
-    const policy = await CyxWatch.savePolicy(parsed.policy)
+    const policy = await CyxWatch.savePolicy({ ...parsed.policy, ...(confidential && { confidential }) })
     return c.json({ policy })
   })
 
@@ -109,6 +113,12 @@ export function createWatchRoutes(): Hono {
     const { CyxReport } = await import("../cyxcode/report")
     const report = await CyxReport.generate(period)
     return c.json({ report })
+  })
+
+  app.get("/cyxcode/usage", async (c) => {
+    const days = { "1h": 1, "1d": 1, "7d": 7, "30d": 30 }[c.req.query("period") ?? "7d"]
+    const { aggregateSessionStats } = await import("../cli/cmd/stats")
+    return c.json({ usage: await aggregateSessionStats(days, "") })
   })
 
   app.get("/cyxcode/audit", async (c) => {

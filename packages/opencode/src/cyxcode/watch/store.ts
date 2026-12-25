@@ -17,6 +17,10 @@ export type WatchQuery = {
   flag?: string
   decision?: WatchEntry["decision"]
   kind?: WatchEntry["kind"]
+  /** Found in the path, command or address. */
+  text?: string
+  /** Only events that came from a chat or were flagged. */
+  active?: boolean
 }
 
 function file() {
@@ -235,6 +239,11 @@ export namespace WatchStore {
     if (input.path) add("path LIKE ?", `%${input.path}%`)
     if (input.host) add("host LIKE ?", `%${input.host}%`)
     if (input.flag) add("flags LIKE ?", `%${JSON.stringify(input.flag)}%`)
+    if (input.text) {
+      where.push("(path LIKE ? OR cmd LIKE ? OR host LIKE ?)")
+      args.push(...Array.from({ length: 3 }, () => `%${input.text}%`))
+    }
+    if (input.active) where.push("(session_id IS NOT NULL OR risk > 0)")
 
     return safe(
       () =>

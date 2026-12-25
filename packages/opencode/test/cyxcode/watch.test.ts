@@ -21,6 +21,7 @@ import { MessageID, SessionID } from "../../src/session/schema"
 import { LLM } from "../../src/session/llm"
 import { WatchPolicy } from "../../src/cyxcode/watch/policy"
 import { createWatchRoutes } from "../../src/server/watch"
+import { Global } from "../../src/global"
 import { close as closeRecall } from "../../src/cyxcode/recall/db"
 import { disable as disableRecall } from "../../src/cyxcode/recall/embedder"
 
@@ -561,6 +562,67 @@ describe("CyxWatch", () => {
     expect(good.status).toBe(200)
     const out = await good.json()
     expect(out.policy.rules[0].host).toEqual(["example.com"])
+  })
+
+  test("saving rules without the confidential section keeps it", async () => {
+    const app = createWatchRoutes()
+    const put = (body: unknown) =>
+      app.request("/cyxwatch/policy", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      })
+    const rule = { permission: ["webfetch"], host: ["example.com"], decision: "warn" }
+
+    expect((await put({ version: 2, confidential: { paths: ["ideas/**"], terms: [] }, rules: [] })).status).toBe(200)
+    expect((await put({ version: 2, rules: [rule] })).status).toBe(200)
+    expect(CyxWatch.policy().confidential?.paths).toEqual(["ideas/**"])
+    expect(CyxWatch.policy().rules).toHaveLength(1)
+
+    expect((await put({ version: 2, confidential: { paths: [], terms: [] }, rules: [rule] })).status).toBe(200)
+    expect(CyxWatch.policy().confidential?.paths).toEqual([])
+  })
+
+  test("CyxCode's own records are not logged, and background activity can be hidden", async () => {
+    const own = path.join(Global.Path.data, "storage", "finding.json")
+    const file = path.join(Global.Path.data, "outside.txt")
+    await CyxWatch.note({ kind: "file.read", path: own })
+    await CyxWatch.note({ kind: "file.read", path: file })
+    await CyxWatch.scope({
+      sessionID: "ses_active",
+      messageID: "msg_active",
+      prompt: "active",
+      fn: () => CyxWatch.note({ kind: "file.read", path: own }),
+    })
+
+    const app = createWatchRoutes()
+    const list = async (query: string) =>
+      ((await (await app.request(`/cyxwatch/query${query}`)).json()) as { events: { path: string; sessionID?: string }[] }).events
+    expect((await list("")).filter((item) => item.path === own)).toMatchObject([{ sessionID: "ses_active" }])
+    expect((await list("")).some((item) => item.path === file)).toBe(true)
+    expect((await list("?active=true")).some((item) => item.path === file)).toBe(false)
+    expect((await list("?text=outside")).map((item) => item.path)).toEqual([file])
+  })
+
+  test("report counts events over time", async () => {
+    await CyxWatch.scope({
+      sessionID: "ses_series",
+      messageID: "msg_series",
+      prompt: "series",
+      fn: async () => {
+        await CyxWatch.request({
+          url: "https://series.example.com/api",
+          guard: { decision: "warn", risk: 7, flags: ["series_flag"] },
+        })
+      },
+    })
+
+    for (const [name, size] of [["1h", 12], ["1d", 24], ["7d", 28], ["30d", 30], ["all", 40]] as const) {
+      const report = await CyxWatch.report(name)
+      expect(report.series).toHaveLength(size)
+      expect(report.series.reduce((sum, item) => sum + item.total, 0)).toBe(report.total)
+      expect(report.series.at(-1)!.risky).toBeGreaterThan(0)
+    }
   })
 
   test("policy routes separate editable and effective policy", async () => {

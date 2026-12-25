@@ -11,6 +11,8 @@ import fs from "fs/promises"
 import fss from "fs"
 import path from "path"
 import { Context } from "../util/context"
+import { Filesystem } from "../util/filesystem"
+import { Global } from "../global"
 import { CyxPaths } from "./paths"
 import { WatchPolicy } from "./watch/policy"
 import { prepare } from "./watch/dir"
@@ -128,6 +130,9 @@ export type WatchReport = {
   }
   flags: Array<{ name: string; count: number }>
   top: Array<{ path: string; count: number }>
+  /** Events that came from a chat or were flagged. The rest is CyxCode's own housekeeping. */
+  active: number
+  series: Array<{ ts: number; total: number; active: number; risky: number; alerts: number }>
 }
 
 const ctx = Context.create<Scope>("cyxwatch")
@@ -802,6 +807,8 @@ function match(entry: WatchEntry, input: WatchQuery) {
   if (input.path && !entry.path?.includes(input.path)) return false
   if (input.host && !entry.host?.includes(input.host)) return false
   if (input.flag && !entry.flags.includes(input.flag)) return false
+  if (input.text && ![entry.path, entry.cmd, entry.host].some((item) => item?.includes(input.text!))) return false
+  if (input.active && !entry.sessionID && entry.risk === 0) return false
   return true
 }
 
@@ -863,6 +870,8 @@ export namespace CyxWatch {
 
   export async function note(input: { kind: WatchKind; path?: string; cmd?: string; bytes?: number; argv?: boolean }) {
     const scope = current()
+    // Outside a chat, CyxCode reading its own records is not activity: opening the dashboard alone adds hundreds.
+    if (!scope?.sessionID && input.path && Filesystem.contains(path.join(Global.Path.data, "storage"), input.path)) return
     const proj = await project()
     const { ts, id } = now()
     const out = score(input)
@@ -1095,7 +1104,32 @@ export namespace CyxWatch {
       decisions,
       flags,
       top,
+      active: rows.filter((entry) => entry.sessionID || entry.risk > 0).length,
+      series: series(rows, marks, periodName, end),
     }
+  }
+
+  const buckets = { "1h": [300_000, 12], "1d": [3_600_000, 24], "7d": [21_600_000, 28], "30d": [86_400_000, 30] } as const
+
+  /** Activity over time, oldest first, in evenly sized steps that end now. */
+  function series(rows: WatchEntry[], marks: { ts: number }[], name: WatchReport["period"]["name"], end: number) {
+    const first = rows.reduce((min, entry) => Math.min(min, entry.ts), end)
+    const [step, count] = name === "all" ? [Math.max(3_600_000, Math.ceil((end - first + 1) / 40)), 40] : buckets[name]
+    const from = end - step * count
+    const out = Array.from({ length: count }, (_, i) => ({ ts: from + i * step, total: 0, active: 0, risky: 0, alerts: 0 }))
+    const at = (ts: number) => out[Math.min(count - 1, Math.floor((ts - from) / step))]
+    for (const entry of rows) {
+      const slot = at(entry.ts)
+      if (!slot) continue
+      slot.total++
+      if (entry.risk > 0) slot.risky++
+      if (entry.sessionID || entry.risk > 0) slot.active++
+    }
+    for (const entry of marks) {
+      const slot = at(entry.ts)
+      if (slot) slot.alerts++
+    }
+    return out
   }
 
   export async function secret(input: { source: string; detectors: string[]; count: number; bytes?: number }) {

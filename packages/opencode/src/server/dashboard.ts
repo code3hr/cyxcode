@@ -65,8 +65,14 @@ export function createDashboardRoutes(opts: Findings.StorageConfig = {}): Hono {
     if (query.service) filters.service = query.service
     if (query.limit) filters.limit = parseInt(query.limit, 10)
 
-    const findings = await Findings.list(opts, filters)
-    return c.json({ findings, total: findings.length })
+    // One scan lists what it recorded. Everything else shows each problem once.
+    if (filters.scanID) {
+      const findings = await Findings.list(opts, filters)
+      return c.json({ findings, total: findings.length })
+    }
+    const { limit, status, ...rest } = filters
+    const all = Findings.unique(await Findings.list(opts, rest)).filter((item) => !status || item.status === status)
+    return c.json({ findings: all.slice(0, limit), total: all.length })
   })
 
   /**
@@ -245,7 +251,7 @@ export function createDashboardRoutes(opts: Findings.StorageConfig = {}): Hono {
    * GET /pentest/stats/overview - Dashboard overview statistics
    */
   app.get("/pentest/stats/overview", async (c) => {
-    const findings = await Findings.list({})
+    const findings = Findings.unique(await Findings.list(opts))
     const scans = await Findings.listScans({})
     const monitors = await MonitorStorage.listMonitors()
 
@@ -281,7 +287,11 @@ export function createDashboardRoutes(opts: Findings.StorageConfig = {}): Hono {
       }
     }
 
-    const openCriticalHigh = (bySeverity.critical || 0) + (bySeverity.high || 0)
+    const openCriticalHigh = findings.filter(
+      (item) =>
+        (item.status === "open" || item.status === "confirmed") &&
+        (item.severity === "critical" || item.severity === "high"),
+    ).length
 
     // Calculate scan stats
     const scansLast24h = scans.filter((s) => s.startTime >= oneDayAgo).length
@@ -314,7 +324,7 @@ export function createDashboardRoutes(opts: Findings.StorageConfig = {}): Hono {
    * GET /pentest/stats/severity - Severity distribution
    */
   app.get("/pentest/stats/severity", async (c) => {
-    const findings = await Findings.list({})
+    const findings = Findings.unique(await Findings.list(opts))
 
     const distribution: Record<string, number> = {
       critical: 0,
@@ -338,7 +348,7 @@ export function createDashboardRoutes(opts: Findings.StorageConfig = {}): Hono {
     const query = c.req.query()
     const days = parseInt(query.days || "30", 10)
 
-    const findings = await Findings.list({})
+    const findings = Findings.unique(await Findings.list(opts))
     const now = Date.now()
     const startTime = now - days * 24 * 60 * 60 * 1000
 
@@ -391,7 +401,11 @@ export function createDashboardRoutes(opts: Findings.StorageConfig = {}): Hono {
       filters.status = query.status as MonitorStatus
     }
 
-    const monitors = await MonitorStorage.listMonitors(filters)
+    const list = await MonitorStorage.listMonitors(filters)
+    // A schedule lives in the process that set it, so an active monitor may still have nothing to start it.
+    const monitors = await Promise.all(
+      list.map(async (item) => ({ ...item, scheduled: (await Scheduler.getNextRun(item.id)) !== null })),
+    )
     return c.json({ monitors, total: monitors.length })
   })
 
@@ -574,7 +588,7 @@ export function createDashboardRoutes(opts: Findings.StorageConfig = {}): Hono {
     const { type, filters, framework } = parsed.data
 
     // Get findings based on filters
-    let findings = await Findings.list({})
+    let findings = Findings.unique(await Findings.list(opts))
 
     if (filters) {
       if (filters.sessionID) {
@@ -664,7 +678,7 @@ export function createDashboardRoutes(opts: Findings.StorageConfig = {}): Hono {
     const framework = c.req.param("framework") as "pci-dss" | "hipaa" | "soc2"
 
     try {
-      const findings = await Findings.list({})
+      const findings = Findings.unique(await Findings.list(opts))
       const mapping = ComplianceMapper.mapFindings(framework, findings)
 
       return c.json({ framework, mapping })
@@ -680,7 +694,7 @@ export function createDashboardRoutes(opts: Findings.StorageConfig = {}): Hono {
     const framework = c.req.param("framework") as "pci-dss" | "hipaa" | "soc2"
 
     try {
-      const findings = await Findings.list({})
+      const findings = Findings.unique(await Findings.list(opts))
       const assessment = await ComplianceScorer.assess(framework, findings)
 
       return c.json({ assessment })

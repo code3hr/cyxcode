@@ -194,6 +194,6 @@ describe("private state", () => {
   test("a log that cannot be written does not fail the work", () =>
     project(async (dir) => {
       await Bun.write(path.join(dir, ".opencode", "cyxwatch"), "not a directory")
-      expect((await CyxWatch.note({ kind: "shell.command", cmd: "ls" })).cmd).toBe("ls")
+      expect((await CyxWatch.note({ kind: "shell.command", cmd: "ls" }))?.cmd).toBe("ls")
     }))
 })
