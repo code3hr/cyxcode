@@ -202,7 +202,10 @@ describe("sandbox settings", () => {
     expect(await made(() => init().then(() => Bun.$`git config core.fsmonitor evil`.cwd(tmp.path)))).toBe(1)
     expect(await made(() => init().then(() => Bun.write(path.join(dot, "hooks/pre-commit"), "x")))).toBe(1)
     expect(await made(() => init().then(() => Bun.write(path.join(dot, "commondir"), "../evil")))).toBe(1)
-    expect(await made(() => Bun.write(dot, "gitdir: ../evil"))).toBe(1)
+    // Many in the same millisecond: each gets a name of its own.
+    for (const _ of Array(20)) expect(await made(() => Bun.write(dot, "gitdir: ../evil"))).toBe(1)
+    const kept = (await fs.readdir(tmp.path)).filter((name) => name.startsWith(".git.blocked-"))
+    expect(kept.length).toBe(24)
   })
 
   test("keys stay hidden when the home folder may be read, unless they are named", async () => {
@@ -392,7 +395,7 @@ describe.skipIf(!works)("sandbox at work", () => {
         return item.patterns.every((pattern: string) => Permission.evaluate("sandbox", pattern, rules).action === "allow")
       }
       expect(await ask("echo hi")).toBe(true)
-      for (const command of ["echo hi > b.txt", "echo $(id)", "echo a && echo b", "A=1 echo hi", "echo --exec x", "echo ext::x"])
+      for (const command of ["echo hi > b.txt", "echo $(id)", "echo a && echo b", "A=1 echo hi", "echo --exec x", "echo --receive-pa=x", "echo ext::x"])
         expect(await ask(command)).toBe(false)
       expect(await ask("echo hi", project + "/.opencode")).toBe(false)
     })

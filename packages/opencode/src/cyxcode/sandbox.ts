@@ -410,7 +410,7 @@ export namespace Sandbox {
       const added = missing.filter(
         (item) => existsSync(item) && !(path.basename(item) === ".git" && harmless(item)),
       )
-      await Promise.all(added.map((item) => fs.rename(item, `${item}.blocked-${Date.now()}`)))
+      await Promise.all(added.map((item) => fs.rename(item, `${item}.blocked-${crypto.randomUUID().slice(0, 8)}`)))
       return added
     }
   }

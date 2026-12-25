@@ -63,7 +63,7 @@ function simple(root: Node) {
   if (list.length !== 1 || list[0]?.type !== "command") return false
   const inner = ["variable_assignment", "command_substitution", "process_substitution", "file_redirect", "herestring_redirect"]
   if (list[0].descendantsOfType(inner).length > 0) return false
-  return !/(?:^|\s)["']?(?:-c|--(?:exec|receive-pack|upload-pack|config)\b)|::/.test(list[0].text)
+  return !/(?:^|\s)["']?(?:-c|--(?:exe|rec|upl|conf)[a-z-]*)|::/.test(list[0].text)
 }
 
 // TODO: we may wanna rename this tool so it works better on other shells

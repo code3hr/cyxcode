@@ -334,9 +334,12 @@ describe("tools", () => {
         `x=\`echo "${id}"\`; echo $x > out.txt`,
         `bash <<EOF\necho ${id} > out.txt\nEOF`,
         `eval "echo ${id} > out.txt"`,
+        `echo 'echo ${id} > out.txt' | bash`,
+        `cat <<'EOF' | bash\necho ${id} > out.txt\nEOF`,
       ])
         await expect(bash.execute({ command, description: "x" }, ctx)).rejects.toThrow("Put the value in a file")
       expect(await Bun.file(path.join(dir, "out.txt")).exists()).toBe(false)
+      expect((await run(`echo ${id} | cat > out.txt`)).text).toBe("Tr0ub4dor&3")
       expect((await run(`echo -p${id} > out.txt`)).text).toBe("-pTr0ub4dor&3")
       expect((await run(`bash -c 'printf %s "$P" > out.txt' ; P=${id} bash -c 'printf %s "$P" > out.txt'`)).text).toBe("Tr0ub4dor&3")
       const log = await Bun.file(path.join(dir, ".cyxcode/cyxwatch/events.jsonl")).text()

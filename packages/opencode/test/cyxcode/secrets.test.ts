@@ -9,6 +9,8 @@ describe("secrets in a sentence", () => {
     ["password: Tr0ub4dor&3.", "password: <Tr0ub4dor&3>."],
     ["the db pwd is 'abc123def'", "the db pwd is '<abc123def>'"],
     ["AWS_SECRET_ACCESS_KEY=/9kdLs8xQpZ7mN2vB4cR6tY1wE3uI5oP0aSdFgHj", "AWS_SECRET_ACCESS_KEY=</9kdLs8xQpZ7mN2vB4cR6tY1wE3uI5oP0aSdFgHj>"],
+    ["reset the password of bob to n3wPass", "reset the password of bob to <n3wPass>"],
+    ["SECRET_URL=https://x.io/T0/abcdefghij0123456789XY", "SECRET_URL=<https://x.io/T0/abcdefghij0123456789XY>"],
     ["ADMIN_PASSWORD=12345678", "ADMIN_PASSWORD=<12345678>"],
     ["password is $MyPass2024", "password is <$MyPass2024>"],
     ["change the password to n3wPass", "change the password to <n3wPass>"],
@@ -52,6 +54,11 @@ describe("secrets in a sentence", () => {
     "password: &str,",
     "the token is user2@example.com",
     "what is the password to server1?",
+    "update the password form and move it to page2.tsx",
+    "set the db secret in k8s and then deploy to server1",
+    "AUTH_TOKEN_URL=https://auth.example.com/oauth/token",
+    "TOKENIZER=cl100k_base",
+    "TOKEN_MODEL=gpt-4o-mini",
     "the password is in /etc/app/pass1",
     "password=${dbPassword}",
     "the password is sha256 hashed",
@@ -97,6 +104,7 @@ describe("secrets in a sentence", () => {
   test("a known value is hidden wherever it stands on its own", () => {
     const known = new Map([["hunter2!", "X"], ["ab1", "Y"], ["postgres", "Z"]])
     expect(Secrets.cover("bob / hunter2!, hunter2!x, ab1", known)).toBe("bob / X, hunter2!x, ab1")
+    expect(Secrets.cover("log in with 48291377", new Map([["48291377", "N"]]))).toBe("log in with N")
     expect(Secrets.cover("mysql -phunter2! postgres:16", known)).toBe("mysql -pX postgres:16")
   })
 

@@ -59,7 +59,7 @@ const said: Array<[name: string, regex: RegExp]> = [
   ...forms("typed_key", token, 8),
   ["typed_secret", new RegExp(String.raw`(${pass}${sets}["'\x60]?)(\d{4,200})${end}`, "gi")],
   // "Change the password to ...", but not "the password to server1".
-  ...forms("typed_secret", String.raw`\b(?:change|set|reset|update)\s[^\n]{0,60}?${pass}`, 4, String.raw`\s[^\n]{0,40}?\bto\s{0,4}:?\s{1,4}`),
+  ...forms("typed_secret", String.raw`\b(?:change|set|reset|update)\s[^\n]{0,60}?${pass}`, 4, String.raw`(?:\s{1,4}(?:for|of|on)(?:\s{1,4}[\w'./-]{1,40}){1,5}?)?\s{1,4}to\s{0,4}:?\s{1,4}`),
   // An answer to the AI's own question.
   [
     "typed_secret",
@@ -73,6 +73,8 @@ const said: Array<[name: string, regex: RegExp]> = [
 const FORMAT =
   /^(?:base(?:32|58|64)(?:url)?|sha-?\d+|md[45]|hmac(?:-?sha-?\d+)?|argon2(?:id|i|d)?|pbkdf2|oauth-?[12](?:\.0)?|utf-?8|aes-?\d+(?:-\w+)*|[rhep]s(?:256|384|512)|ed25519|x\.?509|v\d+(?:\.\d+)*)(?:-(?:encoded|hashed|encrypted|based|like|style))?$/i
 const AMOUNT = /(?:^|[^A-Za-z])(?:TOKENS|MAX|MIN|LIMIT|COUNT|LENGTH|SIZE|TTL|EXPIRY|EXPIRES|TIMEOUT|BUDGET)(?:[^A-Za-z]|$)/i
+// Settings that are about a secret but hold something else.
+const ABOUT = /TOKENIZER\w*["'\s]*=|_(?:URL|URI|FILE|PATH|MODEL|HEADER|NAME)["'\s]*=["'\s]*$/
 const VARIABLE = /^\$\{?(?:[A-Z_][A-Z0-9_]*|[a-z_][a-z0-9_]*(?:pass|pwd|key|token|secret|env)[a-z0-9_]*|(?:pass|pwd|key|token|secret|env)[a-z0-9_]*|[A-Za-z_.]+)\}?$|^\$\(/
 
 /** What stands where a secret would, but is a variable, a path, code or the name of a format. */
@@ -80,6 +82,7 @@ function plain(name: string, label: string, value: string) {
   if (name === "url_credentials") return false
   if (/^\d+$/.test(value)) return AMOUNT.test(label) && !/(?:pass(?:word|wd|code)|pwd|secret)["'`\s:=]*$/i.test(label)
   if (FORMAT.test(value) || /^(?:process|import|os|env)\./.test(value)) return true
+  if (name === "env_secret" && ABOUT.test(label) && !/[?@]|[A-Za-z0-9_-]{20,}/.test(value)) return true
   // In a settings file such a value is real: random keys can begin with a "/".
   if (!name.startsWith("typed")) return false
   if (/^https?:|^\.{1,2}[\\/]|^~[\\/]|^[A-Za-z]:[\\/]/.test(value)) return true
@@ -114,7 +117,7 @@ export namespace Secrets {
   }
 
   /** Whether a value is unusual enough to hide wherever it turns up. "postgres" would change all kinds of text. */
-  export const rare = (value: string) => value.length >= 16 || (value.length >= 6 && /[A-Za-z]/.test(value) && /[^A-Za-z_-]/.test(value))
+  export const rare = (value: string) => value.length >= 16 || /^\d{8,}$/.test(value) || (value.length >= 6 && /[A-Za-z]/.test(value) && /[^A-Za-z_-]/.test(value))
 
   /** Hides values that are already known, wherever they turn up. */
   export function cover(text: string, values: Map<string, string>) {

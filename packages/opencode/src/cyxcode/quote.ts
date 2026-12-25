@@ -42,6 +42,15 @@ function place(tree: Tree, hit: { start: number; end: number; value: string }) {
   return up(start)
 }
 
+const CODE = /^(?:(?:ba|z|da|k)?sh|cmd|powershell|pwsh|python[\d.]*|node|bun|deno|ruby|php)$/
+const base = (word: string) => word.replace(/^.*[\\/]/, "").replace(/\.exe$/i, "")
+
+/** Whether a command takes code from its input: `bash`, `sudo sh -s`, `ssh host`, but not `python app.py`. */
+function reads(words: string[]) {
+  const at = words.findIndex((word) => CODE.test(base(word)) || base(word) === "ssh")
+  return at >= 0 && (base(words[at]) === "ssh" || words.slice(at + 1).every((word) => word.startsWith("-")))
+}
+
 type Node = ReturnType<Tree["rootNode"]["descendantForIndex"]>
 
 /** Whether another program reads this text as code once more, with rules of its own. */
@@ -49,14 +58,22 @@ function nested(node: Node, at: number): boolean {
   if (!node) return false
   // Backticks are read twice.
   if (node.type === "command_substitution" && node.text.startsWith("`")) return true
+  // `echo ... | bash`, and `cat <<EOF | bash`, where the text comes after the command.
+  const next =
+    node.type === "pipeline"
+      ? node.descendantsOfType("command").filter((item) => item && item.startIndex > at)
+      : node.type === "heredoc_redirect"
+        ? node.descendantsOfType("command")
+        : []
+  if (next.some((item) => item && reads(item.children.flatMap((word) => (word ? [word.text] : []))))) return true
   const body = node.type === "redirected_statement" ? node.childForFieldName("body") : undefined
   const run = node.type === "command" ? node : body
   // Text that a program reads as its input: `bash <<EOF`.
   const fed = body ? at >= body.endIndex : !!run?.children.some((item) => item?.type === "herestring_redirect" && item.startIndex <= at)
   const words = (run?.children ?? []).flatMap((item) => (item && item.startIndex < at ? [item.text] : []))
-  const names = words.map((item) => item.replace(/^.*[\\/]/, "").replace(/\.exe$/i, ""))
+  const names = words.map(base)
   if (names.some((item) => /^(?:eval|ssh|sed|gsed|g?awk|perl)$/.test(item))) return true
-  const shell = names.some((item) => /^(?:(?:ba|z|da|k)?sh|cmd|powershell|pwsh|python[\d.]*|node|bun|deno|ruby|php)$/.test(item))
+  const shell = names.some((item) => CODE.test(item))
   const code = fed || words.some((item) => /^-[a-z]{0,3}[cer]$|^-Command$|^--eval$|^\/c$/i.test(item))
   return (shell && code) || nested(node.parent, at)
 }
