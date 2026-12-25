@@ -1,7 +1,7 @@
 ---
 import BaseLayout from "../components/BaseLayout.astro"
 import Film from "../components/Film.astro"
-import Session from "../components/Session.astro"
+import Zigzag from "../components/Zigzag.astro"
 import InstallCommand from "../components/InstallCommand.astro"
 import { docs, install, opencode, route } from "../data/site"
 import demo from "../../Cyxcode.mp4"
@@ -12,6 +12,28 @@ const views = [
   { id: "usage", label: "Usage", image: "/gallery/dashboard-tokens.png", text: "Tokens and cost per model, and the errors CyxCode already knew." },
 ]
 const vow = "You choose the model. Your rules decide what the agent may do. Your project keeps its own memory. And what you solve once, you keep."
+const steps = [
+  {
+    src: "/gallery/session-ask.webp",
+    title: "You ask",
+    said: "Our shop had a bad weekend. The notes are in docs/incident-2026-12-21.md. Please find what really caused each problem, fix it, and make sure it cannot come back.",
+    text: "All seven tests passed, yet the shop had oversold a lamp and refunded customers twice. CyxCode read the incident notes and traced four causes through the code and its history.",
+    alt: "CyxCode tracing three failures to Friday's release and planning tests that reproduce each one",
+  },
+  {
+    src: "/gallery/session-learn.webp",
+    title: "It learns",
+    text: "It fixed all four and added tests that catch them. Then it saved the one thing the next person would need to know. Nobody typed a command.",
+    alt: "CyxCode saving what it learned about refunds, then listing the four problems it fixed",
+  },
+  {
+    src: "/gallery/session-next.webp",
+    title: "Next time, it knows",
+    said: "We go live with the real card provider for refunds on Monday. What should I check first? Keep it short.",
+    text: "A new session, with none of the old chat. It remembers the weekend and answers in five seconds, without opening a single file.",
+    alt: "A new CyxCode session that starts its answer with what it remembers from the earlier work",
+  },
+]
 ---
 
 <BaseLayout
@@ -25,7 +47,8 @@ const vow = "You choose the model. Your rules decide what the agent may do. Your
       <h2 id="try-title">Just say what you need.</h2>
       <p>There are no commands to learn. You chat, CyxCode does the work, and it keeps what the work taught it.</p>
     </div>
-    <Session />
+    <Zigzag rows={steps} />
+    <p class="fine">A real session with a sample shop we built for this page, using GPT-6.2 Sol. Answers differ from run to run.</p>
   </section>
 
   <section class="block" aria-labelledby="see-title">

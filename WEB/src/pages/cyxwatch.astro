@@ -46,13 +46,13 @@ const policyDoc = doc("USAGE.md")
     </div>
   </section>
 
-  <section class="dashboard-shot reveal">
-    <figure class="panel">
+  <section class="dashboard-shot">
+    <figure class="panel" data-drift="left">
       <a href={route("/gallery/dashboard-security.png")} data-zoom>
-        <img src={route("/gallery/dashboard-security.png")} alt="The Watch page of the CyxCode dashboard, with sample data" loading="lazy" />
+        <img src={route("/gallery/dashboard-security.png")} width="1440" height="1200" alt="The Watch page of the CyxCode dashboard, with sample data" loading="lazy" />
       </a>
     </figure>
-    <div>
+    <div class="reveal">
       <h2>Runtime signals in one place.</h2>
       <p>See every file, command and web request the agent touched, what was sent to a model, and the rules that limit it.</p>
     </div>

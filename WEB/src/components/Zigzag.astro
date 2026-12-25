@@ -1,0 +1,111 @@
+---
+import { route } from "../data/site"
+
+interface Props {
+  rows: { title: string; text: string; src: string; alt: string; said?: string; size?: number[] }[]
+}
+const { rows } = Astro.props
+---
+
+<ol class="zigzag">
+  {
+    rows.map((row, i) => (
+      <li>
+        <div class="words" data-rise>
+          <h3>{row.title}</h3>
+          {row.said && <blockquote>{row.said}</blockquote>}
+          <p>{row.text}</p>
+        </div>
+        <div class="shot" data-drift={i % 2 ? "left" : "right"}>
+          <a href={route(row.src)} data-zoom aria-label={`${row.title}: enlarge the picture`}>
+            <img src={route(row.src)} alt={row.alt} width={row.size?.[0] ?? 1920} height={row.size?.[1] ?? 1440} loading="lazy" decoding="async" />
+          </a>
+        </div>
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  .zigzag {
+    /* How far a picture reaches past the text column. */
+    --reach: clamp(0px, (100vw - 1184px) / 4, 130px);
+    display: grid;
+    gap: clamp(72px, 10vw, 150px);
+    margin: 0;
+    padding: 0 0 36px;
+    list-style: none;
+  }
+  .zigzag li {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+    align-items: center;
+    gap: 32px clamp(32px, 5vw, 80px);
+  }
+  .shot {
+    margin-right: calc(-1 * var(--reach));
+  }
+  .zigzag li:nth-child(even) {
+    grid-template-columns: minmax(0, 8fr) minmax(0, 5fr);
+  }
+  .zigzag li:nth-child(even) .shot {
+    order: -1;
+    margin: 0 0 0 calc(-1 * var(--reach));
+  }
+  h3 {
+    font-size: clamp(1.7rem, 2.8vw, 2.5rem);
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+  }
+  blockquote {
+    margin: 24px 0 0;
+    padding: 18px 20px;
+    border-radius: 4px 20px 20px;
+    background: var(--bg-1);
+    color: var(--text);
+    font-size: 17px;
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+  .words p {
+    margin-top: 20px;
+    color: var(--muted);
+    font-size: 16px;
+    line-height: 1.65;
+    text-wrap: pretty;
+  }
+  a {
+    display: block;
+    overflow: hidden;
+    border-radius: 18px;
+    box-shadow: 0 24px 60px -24px #0b0b0c59;
+    transition: transform 400ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  a:hover {
+    transform: translateY(-4px);
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  @media (max-width: 800px) {
+    .zigzag {
+      --reach: 18px;
+    }
+    .zigzag li,
+    .zigzag li:nth-child(even) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .zigzag li:nth-child(even) .shot {
+      order: 0;
+    }
+    a {
+      border-radius: 10px 0 0 10px;
+    }
+    .zigzag li:nth-child(even) a {
+      border-radius: 0 10px 10px 0;
+    }
+  }
+</style>

@@ -2,6 +2,7 @@
 import BaseLayout from "../components/BaseLayout.astro"
 import Hero from "../components/Hero.astro"
 import SectionHeading from "../components/SectionHeading.astro"
+import Zigzag from "../components/Zigzag.astro"
 import { route } from "../data/site"
 
 const groups = [
@@ -113,49 +114,45 @@ const shots = [
     text: "It reads the notes, the code and the history before it changes anything.",
     src: "/gallery/session-ask.webp",
     alt: "CyxCode tracing failures to a release and planning tests",
-    kind: "terminal",
   },
   {
     title: "Learning by itself",
     text: "What the next session needs to know is saved without a command.",
     src: "/gallery/session-learn.webp",
     alt: "CyxCode saving what it learned about refunds",
-    kind: "terminal",
   },
   {
     title: "A plain account of the work",
     text: "Each cause, each fix, and what to check before you deploy.",
     src: "/gallery/session-result.webp",
     alt: "CyxCode summing up four fixes and the checks that passed",
-    kind: "terminal",
   },
   {
     title: "Remembering next time",
     text: "A new session starts with what the last one learned.",
     src: "/gallery/session-next.webp",
     alt: "A new CyxCode session answering from memory",
-    kind: "terminal",
   },
   {
     title: "Knowledge graph",
     text: "Explore how notes, docs, code and memories connect.",
     src: "/gallery/dashboard-graph.png",
+    size: [1440, 1200],
     alt: "The knowledge graph in the CyxCode dashboard",
-    kind: "wide",
   },
   {
     title: "Watch",
     text: "See what the agent touched, and what a rule stopped.",
     src: "/gallery/dashboard-security.png",
+    size: [1440, 1200],
     alt: "The Watch page of the CyxCode dashboard, with sample data",
-    kind: "dashboard",
   },
   {
     title: "Usage",
     text: "Track tokens and cost per model, and the errors CyxCode already knew.",
     src: "/gallery/dashboard-tokens.png",
+    size: [1440, 1200],
     alt: "The Usage page of the CyxCode dashboard, with sample data",
-    kind: "dashboard",
   },
 ]
 
@@ -215,28 +212,12 @@ const cmds = [
     ))
   }
 
-  <section class="content-band showcase">
+  <section class="content-band">
     <SectionHeading
       title="The workflow, shown for real"
       subtitle="Real CyxCode screens, from a sample project and sample data."
     />
-    <div class="gallery">
-      {
-        shots.map((shot) => (
-          <figure class:list={["reveal", `shot-${shot.kind}`]}>
-            <a class="shot-link" href={route(shot.src)} data-zoom>
-              <img src={route(shot.src)} alt={shot.alt} loading="lazy" />
-            </a>
-            <figcaption>
-              <>
-                <strong>{shot.title}</strong>
-                <span>{shot.text}</span>
-              </>
-            </figcaption>
-          </figure>
-        ))
-      }
-    </div>
+    <Zigzag rows={shots} />
   </section>
 
   <section class="content-band">
@@ -323,58 +304,6 @@ const cmds = [
   .group > .text-link {
     grid-column: 2;
   }
-  .showcase {
-    width: min(96vw, 100rem);
-    margin-left: 50%;
-    transform: translateX(-50%);
-  }
-  .showcase > :not(.gallery) {
-    width: min(calc(100% - 2rem), 80rem);
-    margin-inline: auto;
-  }
-  .showcase .gallery {
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: 1.25rem;
-  }
-  .showcase figure {
-    grid-column: span 6;
-    min-width: 0;
-  }
-  .showcase .shot-wide {
-    grid-column: 1 / -1;
-  }
-  .shot-link {
-    display: grid;
-    place-items: center;
-    width: 100%;
-    overflow: hidden;
-    background: var(--bg-1);
-  }
-  .shot-terminal .shot-link {
-    aspect-ratio: 4 / 3;
-  }
-  .shot-dashboard .shot-link,
-  .shot-wide .shot-link {
-    aspect-ratio: 6 / 5;
-  }
-  .showcase img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    transform: none;
-  }
-  .showcase figure:hover img {
-    transform: none;
-  }
-  .gallery figcaption {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-  }
-  .gallery figcaption strong {
-    color: var(--text);
-  }
   .commands {
     max-width: 860px;
     margin-inline: auto;
@@ -410,19 +339,6 @@ const cmds = [
     }
   }
   @media (max-width: 768px) {
-    .showcase {
-      width: calc(100vw - 1rem);
-    }
-    .showcase > :not(.gallery) {
-      width: calc(100% - 1rem);
-    }
-    .showcase .gallery {
-      gap: 0.85rem;
-    }
-    .showcase figure,
-    .showcase .shot-wide {
-      grid-column: 1 / -1;
-    }
     .closing-cta {
       padding: 1.75rem;
     }
