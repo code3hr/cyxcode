@@ -72,6 +72,12 @@ export namespace ProviderTransform {
               const metadata = part.providerOptions?.[model.providerID] ?? part.providerOptions?.bedrock
               return metadata?.signature != null || metadata?.redactedData != null
             }
+            // Thinking without text still counts: its signature carries it.
+            if (
+              part.type === "reasoning" &&
+              Object.values(part.providerOptions ?? {}).some((item) => item?.signature || item?.redactedData)
+            )
+              return true
             if (part.type === "text" || part.type === "reasoning") {
               return part.text !== ""
             }
@@ -412,10 +418,7 @@ export namespace ProviderTransform {
     }
 
     const id = model.id.toLowerCase()
-    const isAnthropicAdaptive = ["opus-4-6", "opus-4.6", "sonnet-4-6", "sonnet-4.6"].some((v) =>
-      model.api.id.includes(v),
-    )
-    const adaptiveEfforts = ["low", "medium", "high", "max"]
+    const claude = Reasoning.claude(model.api.id)
     if (
       id.includes("deepseek") ||
       id.includes("minimax") ||
@@ -454,9 +457,9 @@ export namespace ProviderTransform {
 
       case "@ai-sdk/gateway":
         if (model.api.id.includes("anthropic")) {
-          if (isAnthropicAdaptive) {
+          if (claude) {
             return Object.fromEntries(
-              adaptiveEfforts.map((effort) => [
+              claude.efforts.map((effort) => [
                 effort,
                 {
                   thinking: {
@@ -590,16 +593,11 @@ export namespace ProviderTransform {
       case "@ai-sdk/google-vertex/anthropic":
         // https://v5.ai-sdk.dev/providers/ai-sdk-providers/google-vertex#anthropic-provider
 
-        if (isAnthropicAdaptive) {
+        if (claude) {
           return Object.fromEntries(
-            adaptiveEfforts.map((effort) => [
+            claude.efforts.map((effort) => [
               effort,
-              {
-                thinking: {
-                  type: "adaptive",
-                },
-                effort,
-              },
+              { thinking: claude.thinking, effort },
             ]),
           )
         }
@@ -621,16 +619,11 @@ export namespace ProviderTransform {
 
       case "@ai-sdk/amazon-bedrock":
         // https://v5.ai-sdk.dev/providers/ai-sdk-providers/amazon-bedrock
-        if (isAnthropicAdaptive) {
+        if (claude) {
           return Object.fromEntries(
-            adaptiveEfforts.map((effort) => [
+            claude.efforts.map((effort) => [
               effort,
-              {
-                reasoningConfig: {
-                  type: "adaptive",
-                  maxReasoningEffort: effort,
-                },
-              },
+              Reasoning.bedrock(model.api.id, effort),
             ]),
           )
         }
@@ -697,9 +690,9 @@ export namespace ProviderTransform {
 
       case "@jerome-benoit/sap-ai-provider-v2":
         if (model.api.id.includes("anthropic")) {
-          if (isAnthropicAdaptive) {
+          if (claude) {
             return Object.fromEntries(
-              adaptiveEfforts.map((effort) => [
+              claude.efforts.map((effort) => [
                 effort,
                 {
                   thinking: {
@@ -803,6 +796,7 @@ export namespace ProviderTransform {
     ) {
       result["thinking"] = { type: "adaptive" }
     }
+    if (input.model.capabilities.reasoning) Object.assign(result, always(input.model))
     // Enable thinking by default for kimi-k2.5/k2p5 models using anthropic SDK
     if (
       (input.model.api.npm === "@ai-sdk/anthropic" || input.model.api.npm === "@ai-sdk/google-vertex/anthropic") &&
@@ -864,6 +858,10 @@ export namespace ProviderTransform {
       }
     }
 
+    // Shows the thinking. How much they think is up to the model or the chosen level.
+    if (["@ai-sdk/openai", "@ai-sdk/azure"].includes(input.model.api.npm) && /^gpt-(?:[6-9]|\d\d)(?!\d)/.test(modelId))
+      result["reasoningSummary"] = "auto"
+
     if (input.model.api.npm === "@ai-sdk/gateway") {
       result["gateway"] = {
         caching: "auto",
@@ -873,7 +871,18 @@ export namespace ProviderTransform {
     return result
   }
 
-  export function smallOptions(model: Provider.Model) {
+  /** Claude 5 and later think anyway: show it, and keep a changed chat from being refused. */
+  function always(model: Provider.Model, effort?: string) {
+    const claude = Reasoning.claude(model.api.id)
+    if (!claude?.always) return
+    if (["@ai-sdk/anthropic", "@ai-sdk/google-vertex/anthropic"].includes(model.api.npm))
+      return { thinking: claude.thinking, ...(effort && { effort }) }
+    if (model.api.npm === "@ai-sdk/amazon-bedrock") return Reasoning.bedrock(model.api.id, effort)
+  }
+
+  export function smallOptions(model: Provider.Model): Record<string, any> {
+    const claude = always(model, "low")
+    if (claude) return claude
     if (
       model.providerID === "openai" ||
       model.api.npm === "@ai-sdk/openai" ||

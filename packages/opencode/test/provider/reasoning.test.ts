@@ -47,7 +47,7 @@ test("catalog effort metadata overrides guesses and empty metadata disables auto
 })
 
 test.each([
-  ["@ai-sdk/openai", ["none", "minimal", "low", "medium", "high", "xhigh"]],
+  ["@ai-sdk/openai", ["none", "minimal", "low", "medium", "high", "xhigh", "max"]],
   ["@ai-sdk/azure", ["none", "minimal", "low", "medium", "high", "xhigh"]],
   ["@ai-sdk/anthropic", ["low", "medium", "high", "max"]],
   ["@ai-sdk/google-vertex/anthropic", ["low", "medium", "high", "max"]],

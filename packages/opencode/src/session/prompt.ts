@@ -16,6 +16,7 @@ import { SessionCompaction } from "./compaction"
 import { Instance } from "../project/instance"
 import { Bus } from "../bus"
 import { ProviderTransform } from "../provider/transform"
+import { Reasoning } from "../provider/reasoning"
 import { SystemPrompt } from "./system"
 import { InstructionPrompt } from "./instruction"
 import { Plugin } from "../plugin"
@@ -817,7 +818,8 @@ export namespace SessionPrompt {
           ...(isLastStep
             ? [
                 {
-                  role: "assistant" as const,
+                  // Newer Claude models refuse a chat that ends with their own words.
+                  role: Reasoning.claude(model.api.id) ? ("user" as const) : ("assistant" as const),
                   content: MAX_STEPS,
                 },
               ]
