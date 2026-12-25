@@ -50,9 +50,9 @@ jobs:
           - os: ubuntu-24.04-arm
             target: linux-arm64
             artifact: cyxcode-linux-arm64
-          # One Mac builds both packages, because GitHub often has no second one free.
+          # One Intel Mac builds and signs both packages: GitHub can be out of arm64 Macs for hours.
           # Run release-check.yml to start the published packages on real hardware.
-          - os: macos-15
+          - os: macos-15-intel
             target: darwin-arm64,darwin-x64
             artifact: cyxcode-darwin
           - os: windows-latest
