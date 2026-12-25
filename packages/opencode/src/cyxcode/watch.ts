@@ -14,6 +14,7 @@ import { Context } from "../util/context"
 import { Filesystem } from "../util/filesystem"
 import { Global } from "../global"
 import { CyxPaths } from "./paths"
+import { Secrets } from "./secrets"
 import { WatchPolicy } from "./watch/policy"
 import { prepare } from "./watch/dir"
 import { hostname } from "./watch/host"
@@ -605,7 +606,7 @@ function entry(
   if (input.permission === "bash" || input.permission === "sandbox") {
     return {
       kind: "shell.command",
-      cmd: str("command") ?? input.patterns[0],
+      cmd: Secrets.shown(str("command") ?? input.patterns[0]),
       risk: out.risk,
       flags: out.flags,
       decision: out.decision,
@@ -886,7 +887,7 @@ export namespace CyxWatch {
       messageID: scope?.messageID,
       prompt: scope?.prompt,
       path: input.path,
-      cmd: input.cmd,
+      cmd: input.cmd && Secrets.shown(input.cmd),
       bytes: input.bytes,
       risk: out.risk,
       flags: out.flags,

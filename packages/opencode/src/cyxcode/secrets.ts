@@ -1,16 +1,18 @@
 /**
  * Secret formats shared by everything that stores text or sends it to a model.
  * A detector with two groups keeps the first one, so the reader still sees which setting was hidden.
+ * Every open end has a limit: without one, a long text that nearly matches takes minutes. For the same reason they
+ * start at the telling word, not at what may stand before it.
  */
-const value = String.raw`(?!process\.|import\.|os\.|env\.)(?=[^\s"']*\d)[A-Za-z0-9._~+/=-]{16,}(?![A-Za-z0-9._~+/=(-])`
+const value = String.raw`(?!process\.|import\.|os\.|env\.)(?=[^\s"']{0,200}\d)[A-Za-z0-9._~+/=-]{16,4096}(?![A-Za-z0-9._~+/=(-])`
 
 const detectors: Array<[name: string, regex: RegExp]> = [
   [
     "private_key",
-    /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?-----END (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----/g,
+    /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----[\s\S]{0,20000}?-----END (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----/g,
   ],
   ["anthropic_key", /\bsk-ant-[A-Za-z0-9_-]{20,}/g],
-  ["api_key", /\bsk-(?=[A-Za-z_-]*\d)[A-Za-z0-9_-]{20,}/g],
+  ["api_key", /\bsk-(?=[A-Za-z_-]{0,200}\d)[A-Za-z0-9_-]{20,}/g],
   ["github_token", /\b(?:gh[pousr]_[A-Za-z0-9_]{30,}|github_pat_[A-Za-z0-9_]{40,})\b/g],
   ["gitlab_token", /\bglpat-[A-Za-z0-9_-]{20,}/g],
   ["google_key", /\bAIza[A-Za-z0-9_-]{35}/g],
@@ -20,9 +22,9 @@ const detectors: Array<[name: string, regex: RegExp]> = [
   ["npm_token", /\bnpm_[A-Za-z0-9]{36}/g],
   ["huggingface_token", /\bhf_[A-Za-z0-9]{30,}/g],
   ["aws_access_key", /\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/g],
-  ["jwt", /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g],
+  ["jwt", /\beyJ[A-Za-z0-9_-]{8,4000}\.[A-Za-z0-9_-]{8,8000}\.[A-Za-z0-9_-]{8,}/g],
   ["bearer_token", /\bBearer\s+[A-Za-z0-9._~+/=-]{24,}/g],
-  ["url_credentials", /(\b[a-z][a-z0-9+.-]*:\/\/[^\s:@/]+:)([^\s@/$<{[]+)(?=@)/gi],
+  ["url_credentials", /([a-z0-9]:\/\/[^\s:@/]{1,200}:)([^\s@/$<{[]{1,500})(?=@)/gi],
   // KEY=value lines, as in .env files, where even a short value is real. Tools add line numbers and diff signs.
   [
     "env_secret",
@@ -31,29 +33,85 @@ const detectors: Array<[name: string, regex: RegExp]> = [
   [
     "named_secret",
     new RegExp(
-      String.raw`((?<![A-Za-z0-9])[\w-]{0,40}(?:api[_-]?key|secret|token|password|passwd|access[_-]?key)["']?\s*[:=]\s*["']?)(${value})`,
+      String.raw`((?:api[_-]?key|secret|token|password|passwd|access[_-]?key)["']?\s*[:=]\s*["']?)(${value})`,
       "gi",
     ),
   ],
 ]
 
-// How people write one in a sentence: "my password is hunter2!". Needs a digit or a sign, so "the password is wrong"
-// and "token: string" stay as they are.
+// How people write one in a sentence: "my password for the shop is hunter2!". Needs a digit or a sign, so "the password
+// is wrong" and "token: string" stay as they are.
+const link = String.raw`["'\x60]?(?:\s{0,4}(?::|=>?|->)\s{0,4}|(?:\s{1,4}(?:for|of|on)(?:\s{1,4}[\w'./-]{1,40}){1,5}?)?\s{1,4}(?:is|was|to)\s{0,4}:?\s{1,4})`
+const word = String.raw`(?=\S{0,200}[A-Za-z])(?=\S{0,200}(?:\d|[!@#$%^&*+=?][^\s"'\x60,;.:!?)\]}]))`
+const end = String.raw`(?=["'\x60)\]},;.:]{0,4}(?:\s|$))`
+const pass = String.raw`(?:pass(?:word|wd|phrase|code)|pwd|secret)`
+const token = String.raw`(?:api[ _-]?key|access[ _-]?key|secret[ _-]?key|token)`
+// A quoted value ends at its quote, any other at a space, without the punctuation around it.
+const forms = (name: string, label: string, min: number): Array<[name: string, regex: RegExp]> => [
+  ...["\"", "'", "`"].map((mark): [string, RegExp] => [
+    name,
+    new RegExp(String.raw`(${label}${link}${mark})${word}([^\s${mark}]{${min},200})(?=${mark})`, "gi"),
+  ]),
+  [name, new RegExp(String.raw`(${label}${link})(?!["'\x60])${word}(\S{${min},200}?)${end}`, "gi")],
+]
 const said: Array<[name: string, regex: RegExp]> = [
+  ...forms("typed_secret", pass, 4),
+  ...forms("typed_key", token, 8),
+  ["typed_secret", new RegExp(String.raw`(${pass}${link}["'\x60]?)(\d{4,200})${end}`, "gi")],
+  // An answer to the AI's own question.
   [
     "typed_secret",
-    /(\b(?:pass(?:word|wd|phrase|code)|pwd|api[ _-]?key|access[ _-]?key|secret(?:[ _-]?key)?|token)["'`]?(?:\s*(?::|=>?|->)\s*|\s+(?:is|was|to)\s*:?\s+)["'`]?)(?!process\.|import\.|https?:|\.{0,2}\/|~\/)(?=\S*[A-Za-z])(?=\S*(?:\d|[!@#$%^&*+=?][^\s"'`,;.:!?]))([^\s"'`()[\]{}<>,;]{5,}[^\s"'`()[\]{}<>,;.:])(?=["'`,;.:]?(?:\s|$))/gi,
-  ],
-  [
-    "typed_secret",
-    /(\b(?:pass(?:word|wd|phrase|code)|pwd)["'`]?(?:\s*(?::|=)\s*|\s+(?:is|was|to)\s*:?\s+)["'`]?)(\d{4,})(?=["'`,;.:]?(?:\s|$))/gi,
+    new RegExp(
+      String.raw`("[^"\n]{0,300}\b(?:pass(?:word|wd|phrase|code)|pwd|api[ _-]?key|token|secret)\b[^"\n]{0,300}"=")(?=[^"\s]{0,200}[\d!@#$%^&*+=?])([^"\s]{4,200})(?=")`,
+      "gi",
+    ),
   ],
 ]
+
+const FORMAT =
+  /^(?:base(?:32|58|64)(?:url)?|sha-?\d+|md[45]|hmac(?:-?sha-?\d+)?|argon2(?:id|i|d)?|pbkdf2|oauth-?[12](?:\.0)?|utf-?8|aes-?\d+(?:-\w+)*|[rhep]s(?:256|384|512)|ed25519|x\.?509|v\d+(?:\.\d+)*)$/i
+
+/** What stands where a secret would, but is a variable, a path, code or the name of a format. */
+function plain(name: string, label: string, value: string) {
+  if (name === "url_credentials") return false
+  if (/^\d+$/.test(value)) return /TOKENS|MAX|MIN|LIMIT|COUNT|LENGTH|SIZE|TTL|EXPIR|TIMEOUT|BUDGET/i.test(label)
+  if (FORMAT.test(value)) return true
+  if (/^(?:process|import|os|env)\.|^https?:|^\.{0,2}[\\/]|^~[\\/]|^[A-Za-z]:[\\/]/.test(value)) return true
+  if (/^\$\{?[A-Z_][A-Z0-9_]*\}?$|^\$\(/.test(value)) return true
+  if (/^\$\{?\w*(?:pass|pwd|key|token|secret|env)\w*\}?$/i.test(value)) return true
+  if (name.startsWith("typed") && /^[[{(<]|^[\w$.]*\w\(|^[A-Z]\w*</.test(value)) return true
+  return name === "typed_key" && /^&|^[A-Za-z_$]+\d{0,2}(?:\.[A-Za-z_$]+\d{0,2})*$/.test(value)
+}
 
 /** Stands in for a hidden value and can be turned back into it, so it is never hidden a second time. */
 export const HELD = /\b(?:CONFIDENTIAL|SECRET)_[0-9a-f]{10}\b/g
 
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+
 export namespace Secrets {
+  /** The real value behind each stand-in. */
+  export const names = new Map<string, string>()
+
+  // A command with real values in it, and the same command as the model wrote it.
+  const written = new Map<string, string>()
+
+  export function wrote(real: string, text: string) {
+    if (real === text) return
+    written.set(real, text)
+    if (written.size > 200) written.delete(written.keys().next().value!)
+  }
+
+  /** A command as it may be written to a log. */
+  export const shown = (cmd: string) => written.get(cmd) ?? cmd
+
+  /** Hides values that are already known, wherever they turn up. Short ones would hit ordinary words. */
+  export function cover(text: string, values: Map<string, string>) {
+    const list = [...values.keys()].filter((item) => item.length >= 6 && text.includes(item))
+    if (list.length === 0) return text
+    const all = list.toSorted((a, b) => b.length - a.length).map(escape)
+    return text.replace(new RegExp(`(?<![A-Za-z0-9])(?:${all.join("|")})(?![A-Za-z0-9])`, "g"), (item) => values.get(item) ?? item)
+  }
+
   export function redact(
     text: string,
     label = (name: string, count: number, _value: string) => `[REDACTED:${name}:${count}]`,
@@ -66,6 +124,7 @@ export namespace Secrets {
           const pair = typeof rest[1] === "string" && typeof rest[0] === "string"
           const value = pair ? String(rest[1]) : match
           if (value.replace(HELD, "").length < value.length) return match
+          if (pair && plain(name, String(rest[0]), value)) return match
           const count = (found.get(name) ?? 0) + 1
           found.set(name, count)
           return (pair ? rest[0] : "") + label(name, count, value)

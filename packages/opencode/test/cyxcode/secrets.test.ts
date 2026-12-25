@@ -12,6 +12,22 @@ describe("secrets in a sentence", () => {
     ["use api key: 9f8e7d6c5b4a", "use api key: <9f8e7d6c5b4a>"],
     ["passcode is 482913", "passcode is <482913>"],
     ["Password = S3cret, user = bob", "Password = <S3cret>, user = bob"],
+    ["my password for the database is hunter2!", "my password for the database is <hunter2!>"],
+    ["(password: hunter2!)", "(password: <hunter2!>)"],
+    ['{"password": "hunter2!"}', '{"password": "<hunter2!>"}'],
+    ['password: "hunter2!",', 'password: "<hunter2!>",'],
+    ["DB_PASSWORD: hunter2!", "DB_PASSWORD: <hunter2!>"],
+    ["db_password=hunter2!", "db_password=<hunter2!>"],
+    ["PGPASSWORD=hunter2! psql", "PGPASSWORD=<hunter2!> psql"],
+    ["my password is abc12", "my password is <abc12>"],
+    ["my password is it's#1x.", "my password is <it's#1x>."],
+    ["my password is a`b\\c1", "my password is <a`b\\c1>"],
+    ["my password is a<b>1c", "my password is <a<b>1c>"],
+    ['{"password":"x1y2","user":"b"}', '{"password":"<x1y2>","user":"b"}'],
+    ["password='say\"1\"x'", "password='<say\"1\"x>'"],
+    ["my password is p@ss(word1", "my password is <p@ss(word1>"],
+    ["the secret is $ecret99", "the secret is <$ecret99>"],
+    ['"What is the database password?"="hunter2!"', '"What is the database password?"="<hunter2!>"'],
   ])("%s", (text, out) => expect(hide(text)).toBe(out))
 
   test.each([
@@ -27,10 +43,37 @@ describe("secrets in a sentence", () => {
     "a password has to be at least 8 characters",
     "add a password field to the login2 form",
     "the password is required!",
+    "the token is base64 encoded",
+    "the token is OAuth2",
+    "the password is sha256 hashed",
+    "MAX_TOKENS=100000",
+    "TOKEN_LIMIT=200000",
+    "the api key is $OPENAI_API_KEY",
+    "password=$DB_PASS",
+    "pwd is C:\\Users\\bob1\\proj",
+    "rename token to authToken2",
+    "let token = lexer.next2;",
+    "token: &Token,",
+    "password: hash(input2)",
+    '"Which password store?"="Vault"',
   ])("left alone: %s", (text) => expect(hide(text)).toBe(text))
 
   test("tool output is not read as sentences", () =>
     expect(Secrets.redact("password is hunter2!").content).toBe("password is hunter2!"))
+
+  test.each(["token=", "password:", "sk-", "a.", "eyJaaaaaaaa-", "password for a ", "-----BEGIN PRIVATE KEY-----", '"password'])(
+    "100 KB of %s takes little time",
+    (part) => {
+      const start = performance.now()
+      hide(part.repeat(100_000 / part.length))
+      expect(performance.now() - start).toBeLessThan(1500)
+    },
+  )
+
+  test("a known value is hidden wherever it stands on its own", () => {
+    const known = new Map([["hunter2!", "X"], ["ab1", "Y"]])
+    expect(Secrets.cover("bob / hunter2!, hunter2!x, ab1", known)).toBe("bob / X, hunter2!x, ab1")
+  })
 
   test("a long chat takes little time", () => {
     const text = 'const token = "x"; the password is wrong; api_key: string; https://a.b/c?d=e\n'.repeat(12_000)

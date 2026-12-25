@@ -5,6 +5,7 @@ import type { ModelMessage } from "ai"
 import { CyxMigration } from "../../src/cyxcode/migration"
 import { CyxPaths } from "../../src/cyxcode/paths"
 import { disable } from "../../src/cyxcode/recall/embedder"
+import { Secrets } from "../../src/cyxcode/secrets"
 import { CyxWatch } from "../../src/cyxcode/watch"
 import { Confidential } from "../../src/cyxcode/watch/confidential"
 import { WatchPolicy } from "../../src/cyxcode/watch/policy"
@@ -13,7 +14,7 @@ import { Provider } from "../../src/provider/provider"
 import { ModelID, ProviderID } from "../../src/provider/schema"
 import { Session } from "../../src/session"
 import { LLM } from "../../src/session/llm"
-import { MessageID } from "../../src/session/schema"
+import { MessageID, PartID } from "../../src/session/schema"
 import { BashTool } from "../../src/tool/bash"
 import { EditTool } from "../../src/tool/edit"
 import { GlobTool } from "../../src/tool/glob"
@@ -297,6 +298,83 @@ describe("tools", () => {
         { role: "user", content: "thanks" },
       ])
       expect(next).toContain(`API_KEY=${key}`)
+    }))
+
+  test("a typed password reaches a command unchanged, whatever signs it has", () =>
+    project(away, async (dir) => {
+      const ctx = await context((await Session.create({})).id, "outside")
+      const bash = await BashTool.init()
+      const run = async (command: string) => {
+        const out = await bash.execute({ command, description: "x" }, ctx)
+        const file = Bun.file(path.join(dir, "out.txt"))
+        const text = (await file.text()).trimEnd()
+        await file.delete()
+        return { text, output: out.output }
+      }
+      for (const pass of ["Tr0ub4dor&3", "pa$HOME99x", "pa$$word1", "a`b\\c1", "it's#1x", "x!y%z*9", "x$(date)7", 'say"1"x']) {
+        const gate = await Confidential.gate(await model("outside"), ctx.sessionID)
+        const body = JSON.stringify(gate.value([{ role: "user", content: `DB_PASSWORD: ${pass}` }]))
+        const id = body.match(/SECRET_[0-9a-f]{10}/)![0]
+        expect(body).not.toContain(JSON.stringify(pass).slice(1, -1))
+        expect((await run(`echo P=${id} > out.txt`)).text).toBe(`P=${pass}`)
+        expect((await run(`echo "P=${id} x" > out.txt`)).text).toBe(`P=${pass} x`)
+        expect((await run(`echo 'P=${id}' > out.txt`)).text).toBe(`P=${pass}`)
+        expect((await run(`echo "$(printf %s ${id})" > out.txt`)).text).toBe(pass)
+        expect((await run(`cat > out.txt <<EOF\nP=${id}\nEOF`)).text).toBe(`P=${pass}`)
+        expect((await run(`cat > out.txt <<'EOF'\nP=${id}\nEOF`)).text).toBe(`P=${pass}`)
+        expect((await run(`P=${id} && printf %s "$P" > out.txt`)).output).not.toContain("not found")
+      }
+      const log = await Bun.file(path.join(dir, ".cyxcode/cyxwatch/events.jsonl")).text()
+      expect(log).toContain("SECRET_")
+      expect(log).not.toContain("Tr0ub4dor")
+    }))
+
+  test("a typed password stays hidden when it is repeated, read back or given as an answer", () =>
+    project(away, async () => {
+      const ctx = await context((await Session.create({})).id, "outside")
+      const answer = (toolName: string, value: string): ModelMessage[] => [
+        { role: "assistant", content: [{ type: "tool-call", toolCallId: "a", toolName, input: {} }] },
+        { role: "tool", content: [{ type: "tool-result", toolCallId: "a", toolName, output: { type: "text", value } }] },
+      ]
+      const body = await send("outside", ctx.sessionID, [
+        { role: "user", content: "log in with bob / hunter2!" },
+        { role: "user", content: "my password is hunter2!, so again: hunter2!" },
+        ...answer("read", "1: password: hunter2!\n2: base64"),
+        ...answer("question", 'User has answered your questions: "What is the admin password?"="Zx9-kk!".'),
+        { role: "user", content: "use Zx9-kk! there" },
+      ])
+      expect(body).not.toContain("hunter2")
+      expect(body).not.toContain("Zx9-kk")
+      expect(body).toContain("base64")
+    }))
+
+  test("after a restart the real value is found again, or nothing is written", () =>
+    project(away, async (dir) => {
+      const session = await Session.create({})
+      const ctx = await context(session.id, "outside")
+      const id = MessageID.ascending()
+      await Session.updateMessage({
+        id,
+        sessionID: session.id,
+        role: "user",
+        time: { created: Date.now() },
+        agent: "test",
+        model: { providerID: ProviderID.make("outside"), modelID: ModelID.make("m") },
+      })
+      await Session.updatePart({ id: PartID.ascending(), sessionID: session.id, messageID: id, type: "text", text: "my password is n3wPass!x" })
+      const sent = async () => (await send("outside", session.id, [{ role: "user", content: "Summary: uses n3wPass!x" }])).match(/uses (SECRET_[0-9a-f]{10})/)![1]
+      const name = await sent()
+      Secrets.names.clear()
+      const write = await WriteTool.init()
+      const bash = await BashTool.init()
+      const file = path.join(dir, "a.txt")
+      await expect(write.execute({ filePath: file, content: `P=${name}` }, ctx)).rejects.toThrow("no longer knows")
+      await expect(bash.execute({ command: `echo ${name}`, description: "x" }, ctx)).rejects.toThrow("no longer knows")
+      expect(await Bun.file(file).exists()).toBe(false)
+      Confidential.forget()
+      expect(await sent()).toBe(name)
+      await write.execute({ filePath: file, content: `P=${name}` }, ctx)
+      expect(await Bun.file(file).text()).toBe("P=n3wPass!x")
     }))
 
   test("a request without secrets is not changed", () =>
