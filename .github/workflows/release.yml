@@ -50,14 +50,11 @@ jobs:
           - os: ubuntu-24.04-arm
             target: linux-arm64
             artifact: cyxcode-linux-arm64
-          - os: macos-15-intel
-            target: darwin-x64
-            artifact: cyxcode-darwin-x64
-          # Built on Intel because GitHub often has no free Apple Silicon runner.
-          # Run release-check.yml to start the published package on real hardware.
-          - os: macos-15-intel
-            target: darwin-arm64
-            artifact: cyxcode-darwin-arm64
+          # One Mac builds both packages, because GitHub often has no second one free.
+          # Run release-check.yml to start the published packages on real hardware.
+          - os: macos-15
+            target: darwin-arm64,darwin-x64
+            artifact: cyxcode-darwin
           - os: windows-latest
             target: windows-x64
             artifact: cyxcode-windows-x64
@@ -93,20 +90,20 @@ jobs:
         if: runner.os == 'macOS'
         working-directory: packages/opencode/dist
         run: |
-          bin=$(ls -d */ | head -1)bin/cyxcode
-          arch=${{ matrix.target == 'darwin-arm64' && 'arm64' || 'x86_64' }}
-          test "$(lipo -archs "$bin")" = "$arch"
-          codesign --verify --strict --verbose=2 "$bin"
+          for pair in arm64:arm64 x64:x86_64; do
+            bin=$(ls -d *-darwin-${pair%%:*})/bin/cyxcode
+            test "$(lipo -archs "$bin")" = "${pair##*:}"
+            codesign --verify --strict --verbose=2 "$bin"
+          done
 
       - name: Package Linux/macOS Binary
         if: runner.os != 'Windows'
         run: |
-          cd packages/opencode/dist
-          DIST_DIR=$(ls -d */ | head -1)
-          cd "$DIST_DIR/bin"
-          chmod +x cyxcode
-          tar -czvf ${{ matrix.artifact }}.tar.gz *
-          mv ${{ matrix.artifact }}.tar.gz $GITHUB_WORKSPACE/
+          for target in $(echo "${{ matrix.target }}" | tr ',' ' '); do
+            cd "$GITHUB_WORKSPACE"/packages/opencode/dist/*-"$target"/bin
+            chmod +x cyxcode
+            tar -czvf "$GITHUB_WORKSPACE/cyxcode-$target.tar.gz" *
+          done
 
       - name: Package Windows Binary
         if: runner.os == 'Windows'
@@ -123,8 +120,8 @@ jobs:
         with:
           name: ${{ matrix.artifact }}
           path: |
-            ${{ matrix.artifact }}.tar.gz
-            ${{ matrix.artifact }}.zip
+            cyxcode-*.tar.gz
+            cyxcode-*.zip
           if-no-files-found: error
 
   release:

@@ -163,8 +163,10 @@ function id(item: (typeof allTargets)[number]) {
     .join("-")
 }
 
+// One machine can build several, for example "darwin-x64,darwin-arm64".
+const wanted = target?.split(",") ?? []
 const targets = target
-  ? allTargets.filter((item) => id(item) === target)
+  ? allTargets.filter((item) => wanted.includes(id(item)))
   : singleFlag
   ? allTargets.filter((item) => {
       if (item.os !== process.platform || item.arch !== process.arch) {
@@ -186,7 +188,7 @@ const targets = target
     })
   : allTargets
 
-if (target && targets.length === 0) {
+if (targets.length < wanted.length) {
   console.error(`Unknown build target: ${target}`)
   process.exit(1)
 }
