@@ -2181,11 +2181,19 @@ function Skill(props: ToolProps<typeof SkillTool>) {
 }
 
 function Remember(props: ToolProps<typeof RememberTool>) {
+  const { theme } = useTheme()
   const label = () =>
     props.input.kind === "fix" ? "Learned fix" : props.input.kind === "rule" ? "New rule" : "Remembered"
   return (
-    <InlineTool icon="✦" pending="Remembering..." complete={props.output} part={props.part}>
-      {label()}: {props.input.text}
+    <InlineTool
+      icon="✦"
+      iconColor={theme.success}
+      pending="Remembering..."
+      complete={props.output}
+      part={props.part}
+      separate
+    >
+      <span style={{ fg: theme.success }}>{label()}</span> <span style={{ fg: theme.text }}>{props.input.text}</span>
       <Show when={props.input.command}> → {props.input.command}</Show>
     </InlineTool>
   )

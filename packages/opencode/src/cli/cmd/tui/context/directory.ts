@@ -6,7 +6,7 @@ export function useDirectory() {
   const sync = useSync()
   return createMemo(() => {
     const directory = sync.data.path.directory || process.cwd()
-    const result = directory.replace(Global.Path.home, "~")
+    const result = directory.replace(Global.Path.home, "~").replaceAll("\\", "/")
     if (sync.data.vcs?.branch) return result + ":" + sync.data.vcs.branch
     return result
   })
