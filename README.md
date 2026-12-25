@@ -58,12 +58,12 @@ Grab a prebuilt binary — Linux, macOS, or Windows (via WSL/Git Bash):
 curl -fsSL https://raw.githubusercontent.com/code3hr/cyxcode/HEAD/install | bash
 ```
 
-Latest release: [v3.1.0](https://github.com/code3hr/cyxcode/releases/tag/v3.1.0)
+Latest release: [v3.1.1](https://github.com/code3hr/cyxcode/releases/tag/v3.1.1)
 
 Pin a specific version:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/code3hr/cyxcode/HEAD/install | bash -s -- --version 3.1.0
+curl -fsSL https://raw.githubusercontent.com/code3hr/cyxcode/HEAD/install | bash -s -- --version 3.1.1
 ```
 
 The installer drops the `cyxcode` binary into `~/.opencode/bin` and adds it to `PATH`. Releases live at [github.com/code3hr/cyxcode/releases](https://github.com/code3hr/cyxcode/releases). Sponsor the project at [github.com/sponsors/CYXWIZ-Lab](https://github.com/sponsors/CYXWIZ-Lab).
@@ -113,7 +113,7 @@ Free models remain supported through other configured providers that permit acce
 
 A model on your own computer is free to use and keeps your code on your machine. Any OpenAI-compatible server works, including [LM Studio](https://lmstudio.ai) and [Ollama](https://ollama.com).
 
-> **v3.0.5 blocks these connections** with `CyxWatchBlockedError`. Upgrade to v3.1.0 or later.
+> **v3.0.5 blocks these connections** with `CyxWatchBlockedError`. Upgrade to v3.1.1 or later.
 
 1. Start the server and load a model. LM Studio listens on port 1234 and Ollama on port 11434.
 2. Add the provider to `opencode.json` in your project. Use the model name your server reports:
@@ -729,7 +729,7 @@ Available at `http://localhost:4096/dashboard` when running in web/server mode. 
 | 19 | Community patterns (Bun, Rust, Go, Ruby) | **Done** |
 | 20 | Auto-execute fixes (with approval) | **Done** |
 | 21 | Semantic recall layer — local MiniLM embeddings over memory + learned patterns | **Done** |
-| 22 | Confidential files and names kept away from untrusted models | **Done** (v3.1.0) |
+| 22 | Confidential files and names kept away from untrusted models | **Done** (v3.1.1) |
 
 ---
 

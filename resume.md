@@ -12,7 +12,7 @@ Updated: 2026-12-24 (Asia/Dubai).
 
 - Learned patterns reload when their file changes, so an approved pattern works at once. Learned, memory, and dream files are locked between CyxCode processes.
 
-## Checkpoint 2026-12-24: fixes, upstream, and CI (release v3.1.0)
+## Checkpoint 2026-12-24: fixes, upstream, and CI (release v3.1.1)
 
 - **Security, Windows:** a path on another drive counted as inside the project, so tools skipped the outside-the-project approval. Fixed in `Filesystem.contains`.
 - Config folders install the plugin package from a pinned, published version, so custom tools with dependencies work again.
@@ -26,11 +26,12 @@ Updated: 2026-12-24 (Asia/Dubai).
 - `src/cyxcode/ignore.ts` is the one place that lists generated files git should ignore.
 - In browser tests, close a project on the server before deleting its folder, and do not use `maxRetries` with Node's `fs.rm`: it retries at every folder level.
 - Browser tests that need a live model are skipped unless `CYXCODE_E2E_LIVE_MODEL` is set.
+- The `v3.1.0` tag has no release: GitHub had no free Apple Silicon runner. That package is now built on an Intel Mac, which cannot start it, so run the `release-check` workflow after each release.
 - CI: `test`, `typecheck`, `vulnscan`, and `nix-eval` asked for runners that belong to upstream, so they never ran. They now use GitHub's runners. Workflows such as `generate`, `publish`, and the scheduled jobs still ask for the old runners and are cancelled after a day; delete them or move them.
 
 ## Checkpoint 2026-12-15
 
-This work was released in v3.1.0. Where it conflicts with the older notes below, this section is right.
+This work was released in v3.1.1. Where it conflicts with the older notes below, this section is right.
 
 - `0ea5c4c933`: recall, memory capture, dream, and versioning belong to each open project. Before this, one project's search could return another project's notes.
 - `056e7671bf`: CyxWatch honors approvals and no longer blocks local model servers. In v3.0.5 every localhost model request failed with `CyxWatchBlockedError`.
@@ -43,7 +44,7 @@ Not verified: authenticated Zen access, and tool use with a local model beyond a
 
 Open items:
 
-1. Done 2026-12-24: merged to `dev` and released as v3.1.0.
+1. Done 2026-12-24: merged to `dev` and released as v3.1.1.
 2. Done 2026-12-24: `apply_patch` uses the `Filesystem` wrapper.
 3. Secrets a user types in a message are sent as typed.
 4. The dashboard can edit the `confidential` section only as JSON.
