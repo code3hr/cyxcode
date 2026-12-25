@@ -9,7 +9,7 @@ Updated: 2026-12-25 (Asia/Dubai).
 - Models: `src/plugin/entitled.ts` asks the signed-in ChatGPT or Copilot account which models it may use. The catalog refreshes hourly, on servers too.
 - `Filesystem.internal` is for CyxCode's own files. CyxWatch does not record those, but still records the agent opening the same file.
 - What CyxCode learns stays out of the change list and survives undo (`src/snapshot/index.ts`).
-- The website lives at https://cyxcode.cyxwiz.ai. Its session pictures are real recordings of a sample shop, its dashboard pictures use sample data.
+- The website lives at https://cyxcode.cyxwiz.ai. Its session pictures are real recordings of a sample shop, its dashboard pictures use sample data. The look is set by the colours at the top of `WEB/src/styles/globals.css`: a light page, black `.dark` stages, one orange `.loud` block and one accent.
 - The `/cyxcode` GitHub comment feature stays off until the owner adds a key as a repository secret and sets `CYXCODE_MODEL`.
 
 ## Checkpoint 2026-12-25: dashboard (release v3.2.0)
