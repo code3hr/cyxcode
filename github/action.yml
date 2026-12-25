@@ -41,7 +41,8 @@ runs:
       id: version
       shell: bash
       run: |
-        VERSION=$(curl -sf https://api.github.com/repos/code3hr/cyxcode/releases/latest | grep -o '"tag_name": *"[^"]*"' | cut -d'"' -f4)
+        # Not the API: it refuses after 60 requests an hour from one address, and runners share theirs.
+        VERSION=$(curl -fsSLI --retry 3 -o /dev/null -w '%{url_effective}' https://github.com/code3hr/cyxcode/releases/latest | sed -n 's#.*/releases/tag/##p')
         echo "version=${VERSION:-latest}" >> $GITHUB_OUTPUT
 
     - name: Cache CyxCode
