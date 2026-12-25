@@ -1,6 +1,15 @@
 # CyxCode session resume
 
-Updated: 2026-12-24 (Asia/Dubai).
+Updated: 2026-12-25 (Asia/Dubai).
+
+## Checkpoint 2026-12-25: dashboard (release v3.2.0)
+
+- The dashboard has five areas (Overview, Watch, Knowledge, Security, Usage) instead of eleven tabs. Old addresses redirect in `src/dashboard/src/App.tsx`. The pages share `ui.tsx` and one stylesheet; there is no Tailwind.
+- It shows the project in `?directory=`, kept per browser tab. The web app's Knowledge button uses this, and the app's own knowledge page is gone.
+- `Findings.record` updates a known finding on a rescan and `Findings.unique` hides old copies. Use `record`, not `create`, in scanners that run repeatedly.
+- `note()` in `watch.ts` skips CyxCode's own storage files when no chat is active, and may return nothing.
+- Active monitors do not start with CyxCode: nothing calls `Scheduler.initialize()`. Starting them would run overdue scans at once, so this waits for the owner's decision.
+- The website's dashboard pictures use sample data. Never publish pictures of a real project.
 
 ## Checkpoint 2026-12-24: pattern engine
 
@@ -26,7 +35,7 @@ Updated: 2026-12-24 (Asia/Dubai).
 - `src/cyxcode/ignore.ts` is the one place that lists generated files git should ignore.
 - In browser tests, close a project on the server before deleting its folder, and do not use `maxRetries` with Node's `fs.rm`: it retries at every folder level.
 - Browser tests that need a live model are skipped unless `CYXCODE_E2E_LIVE_MODEL` is set.
-- Sharing was removed on 2026-12-25 because its service is gone; see `d320177aa4` in `docs/UPSTREAM-AUDIT.md`. Not released yet.
+- Sharing was removed on 2026-12-25 because its service is gone; see `d320177aa4` in `docs/UPSTREAM-AUDIT.md`. Released in v3.2.0.
 - The `v3.1.0` tag has no release: GitHub had no free Apple Silicon runner. That package is now built on an Intel Mac, which cannot start it, so run the `release-check` workflow after each release.
 - CI: `test`, `typecheck`, `vulnscan`, and `nix-eval` asked for runners that belong to upstream, so they never ran. They now use GitHub's runners. `publish`, `generate`, and the scheduled jobs that asked for the old runners were deleted on 2026-12-25 (with `script/release`, which only started `publish`). Others, such as `containers`, `storybook`, and `triage`, still ask for them when their trigger fires.
 
