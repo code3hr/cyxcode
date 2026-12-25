@@ -135,9 +135,10 @@ else
 
     if [ -z "$requested_version" ]; then
         url="https://github.com/code3hr/cyxcode/releases/latest/download/$filename"
-        specific_version=$(curl -s https://api.github.com/repos/code3hr/cyxcode/releases/latest | sed -n 's/.*"tag_name": *"v\([^"]*\)".*/\1/p')
+        # The address this leads to ends in the version. The API would refuse after 60 requests an hour from one network.
+        specific_version=$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/code3hr/cyxcode/releases/latest | sed -n 's#.*/releases/tag/v##p')
 
-        if [[ $? -ne 0 || -z "$specific_version" ]]; then
+        if [[ -z "$specific_version" ]]; then
             echo -e "${RED}Failed to fetch version information${NC}"
             exit 1
         fi
