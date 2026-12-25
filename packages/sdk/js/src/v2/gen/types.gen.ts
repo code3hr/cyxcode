@@ -1562,6 +1562,7 @@ export type PermissionConfig =
       bash?: PermissionRuleConfig
       task?: PermissionRuleConfig
       external_directory?: PermissionRuleConfig
+      sandbox?: PermissionRuleConfig
       todowrite?: PermissionActionConfig
       todoread?: PermissionActionConfig
       wikiwrite?: PermissionActionConfig
@@ -2094,6 +2095,33 @@ export type Config = {
       include_args?: boolean
     }
   }
+  /**
+   * Run the AI's shell commands where they can only change the project. Works on Linux and macOS, and only in your own settings, not in a project's.
+   */
+  sandbox?:
+    | boolean
+    | {
+        /**
+         * Switch the sandbox on or off (default: on)
+         */
+        enabled?: boolean
+        /**
+         * More folders that commands can change
+         */
+        write?: Array<string>
+        /**
+         * Hidden files or folders that commands can read after all
+         */
+        read?: Array<string>
+        /**
+         * More files or folders that commands cannot see
+         */
+        hide?: Array<string>
+        /**
+         * Let commands use the network (default: true)
+         */
+        network?: boolean
+      }
   experimental?: {
     disable_paste_summary?: boolean
     /**

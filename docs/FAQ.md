@@ -195,7 +195,7 @@ If OpenCode adds these capabilities natively, CyxCode becomes unnecessary. That'
 
 If your Docker-based workflow produces `npm ERR! 404`, CyxCode matches it the same way. The fix suggestion might be `npm install X` — you'd run that inside your container.
 
-The patterns don't know or care where commands execute. They're regex against error output. Your sandbox config controls what actually runs.
+The patterns don't know or care where commands execute. They're regex against error output. The [`sandbox` setting](https://cyxcode.cyxwiz.ai/docs/rules) controls what a command can reach.
 
 ---
 

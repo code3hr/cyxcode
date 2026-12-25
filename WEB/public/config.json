@@ -537,6 +537,36 @@
                         }
                       ]
                     },
+                    "sandbox": {
+                      "ref": "PermissionRuleConfig",
+                      "anyOf": [
+                        {
+                          "ref": "PermissionActionConfig",
+                          "type": "string",
+                          "enum": [
+                            "ask",
+                            "allow",
+                            "deny"
+                          ]
+                        },
+                        {
+                          "ref": "PermissionObjectConfig",
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "ref": "PermissionActionConfig",
+                            "type": "string",
+                            "enum": [
+                              "ask",
+                              "allow",
+                              "deny"
+                            ]
+                          }
+                        }
+                      ]
+                    },
                     "todowrite": {
                       "ref": "PermissionActionConfig",
                       "type": "string",
@@ -1067,6 +1097,36 @@
                       ]
                     },
                     "external_directory": {
+                      "ref": "PermissionRuleConfig",
+                      "anyOf": [
+                        {
+                          "ref": "PermissionActionConfig",
+                          "type": "string",
+                          "enum": [
+                            "ask",
+                            "allow",
+                            "deny"
+                          ]
+                        },
+                        {
+                          "ref": "PermissionObjectConfig",
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "ref": "PermissionActionConfig",
+                            "type": "string",
+                            "enum": [
+                              "ask",
+                              "allow",
+                              "deny"
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    "sandbox": {
                       "ref": "PermissionRuleConfig",
                       "anyOf": [
                         {
@@ -1627,6 +1687,36 @@
                     ]
                   },
                   "external_directory": {
+                    "ref": "PermissionRuleConfig",
+                    "anyOf": [
+                      {
+                        "ref": "PermissionActionConfig",
+                        "type": "string",
+                        "enum": [
+                          "ask",
+                          "allow",
+                          "deny"
+                        ]
+                      },
+                      {
+                        "ref": "PermissionObjectConfig",
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "ref": "PermissionActionConfig",
+                          "type": "string",
+                          "enum": [
+                            "ask",
+                            "allow",
+                            "deny"
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "sandbox": {
                     "ref": "PermissionRuleConfig",
                     "anyOf": [
                       {
@@ -2220,6 +2310,36 @@
                         }
                       ]
                     },
+                    "sandbox": {
+                      "ref": "PermissionRuleConfig",
+                      "anyOf": [
+                        {
+                          "ref": "PermissionActionConfig",
+                          "type": "string",
+                          "enum": [
+                            "ask",
+                            "allow",
+                            "deny"
+                          ]
+                        },
+                        {
+                          "ref": "PermissionObjectConfig",
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "ref": "PermissionActionConfig",
+                            "type": "string",
+                            "enum": [
+                              "ask",
+                              "allow",
+                              "deny"
+                            ]
+                          }
+                        }
+                      ]
+                    },
                     "todowrite": {
                       "ref": "PermissionActionConfig",
                       "type": "string",
@@ -2750,6 +2870,36 @@
                       ]
                     },
                     "external_directory": {
+                      "ref": "PermissionRuleConfig",
+                      "anyOf": [
+                        {
+                          "ref": "PermissionActionConfig",
+                          "type": "string",
+                          "enum": [
+                            "ask",
+                            "allow",
+                            "deny"
+                          ]
+                        },
+                        {
+                          "ref": "PermissionObjectConfig",
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "ref": "PermissionActionConfig",
+                            "type": "string",
+                            "enum": [
+                              "ask",
+                              "allow",
+                              "deny"
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    "sandbox": {
                       "ref": "PermissionRuleConfig",
                       "anyOf": [
                         {
@@ -3338,6 +3488,36 @@
                         }
                       ]
                     },
+                    "sandbox": {
+                      "ref": "PermissionRuleConfig",
+                      "anyOf": [
+                        {
+                          "ref": "PermissionActionConfig",
+                          "type": "string",
+                          "enum": [
+                            "ask",
+                            "allow",
+                            "deny"
+                          ]
+                        },
+                        {
+                          "ref": "PermissionObjectConfig",
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "ref": "PermissionActionConfig",
+                            "type": "string",
+                            "enum": [
+                              "ask",
+                              "allow",
+                              "deny"
+                            ]
+                          }
+                        }
+                      ]
+                    },
                     "todowrite": {
                       "ref": "PermissionActionConfig",
                       "type": "string",
@@ -3868,6 +4048,36 @@
                       ]
                     },
                     "external_directory": {
+                      "ref": "PermissionRuleConfig",
+                      "anyOf": [
+                        {
+                          "ref": "PermissionActionConfig",
+                          "type": "string",
+                          "enum": [
+                            "ask",
+                            "allow",
+                            "deny"
+                          ]
+                        },
+                        {
+                          "ref": "PermissionObjectConfig",
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "ref": "PermissionActionConfig",
+                            "type": "string",
+                            "enum": [
+                              "ask",
+                              "allow",
+                              "deny"
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    "sandbox": {
                       "ref": "PermissionRuleConfig",
                       "anyOf": [
                         {
@@ -4456,6 +4666,36 @@
                         }
                       ]
                     },
+                    "sandbox": {
+                      "ref": "PermissionRuleConfig",
+                      "anyOf": [
+                        {
+                          "ref": "PermissionActionConfig",
+                          "type": "string",
+                          "enum": [
+                            "ask",
+                            "allow",
+                            "deny"
+                          ]
+                        },
+                        {
+                          "ref": "PermissionObjectConfig",
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "ref": "PermissionActionConfig",
+                            "type": "string",
+                            "enum": [
+                              "ask",
+                              "allow",
+                              "deny"
+                            ]
+                          }
+                        }
+                      ]
+                    },
                     "todowrite": {
                       "ref": "PermissionActionConfig",
                       "type": "string",
@@ -4986,6 +5226,36 @@
                       ]
                     },
                     "external_directory": {
+                      "ref": "PermissionRuleConfig",
+                      "anyOf": [
+                        {
+                          "ref": "PermissionActionConfig",
+                          "type": "string",
+                          "enum": [
+                            "ask",
+                            "allow",
+                            "deny"
+                          ]
+                        },
+                        {
+                          "ref": "PermissionObjectConfig",
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "ref": "PermissionActionConfig",
+                            "type": "string",
+                            "enum": [
+                              "ask",
+                              "allow",
+                              "deny"
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    "sandbox": {
                       "ref": "PermissionRuleConfig",
                       "anyOf": [
                         {
@@ -5574,6 +5844,36 @@
                         }
                       ]
                     },
+                    "sandbox": {
+                      "ref": "PermissionRuleConfig",
+                      "anyOf": [
+                        {
+                          "ref": "PermissionActionConfig",
+                          "type": "string",
+                          "enum": [
+                            "ask",
+                            "allow",
+                            "deny"
+                          ]
+                        },
+                        {
+                          "ref": "PermissionObjectConfig",
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "ref": "PermissionActionConfig",
+                            "type": "string",
+                            "enum": [
+                              "ask",
+                              "allow",
+                              "deny"
+                            ]
+                          }
+                        }
+                      ]
+                    },
                     "todowrite": {
                       "ref": "PermissionActionConfig",
                       "type": "string",
@@ -6105,6 +6405,36 @@
                     ]
                   },
                   "external_directory": {
+                    "ref": "PermissionRuleConfig",
+                    "anyOf": [
+                      {
+                        "ref": "PermissionActionConfig",
+                        "type": "string",
+                        "enum": [
+                          "ask",
+                          "allow",
+                          "deny"
+                        ]
+                      },
+                      {
+                        "ref": "PermissionObjectConfig",
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "ref": "PermissionActionConfig",
+                          "type": "string",
+                          "enum": [
+                            "ask",
+                            "allow",
+                            "deny"
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "sandbox": {
                     "ref": "PermissionRuleConfig",
                     "anyOf": [
                       {
@@ -7266,6 +7596,36 @@
                 }
               ]
             },
+            "sandbox": {
+              "ref": "PermissionRuleConfig",
+              "anyOf": [
+                {
+                  "ref": "PermissionActionConfig",
+                  "type": "string",
+                  "enum": [
+                    "ask",
+                    "allow",
+                    "deny"
+                  ]
+                },
+                {
+                  "ref": "PermissionObjectConfig",
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "ref": "PermissionActionConfig",
+                    "type": "string",
+                    "enum": [
+                      "ask",
+                      "allow",
+                      "deny"
+                    ]
+                  }
+                }
+              ]
+            },
             "todowrite": {
               "ref": "PermissionActionConfig",
               "type": "string",
@@ -7672,6 +8032,49 @@
         }
       },
       "additionalProperties": false
+    },
+    "sandbox": {
+      "description": "Run the AI's shell commands where they can only change the project. Works on Linux and macOS, and only in your own settings, not in a project's.",
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "description": "Switch the sandbox on or off (default: on)",
+              "type": "boolean"
+            },
+            "write": {
+              "description": "More folders that commands can change",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "read": {
+              "description": "Hidden files or folders that commands can read after all",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "hide": {
+              "description": "More files or folders that commands cannot see",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "network": {
+              "description": "Let commands use the network (default: true)",
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
     },
     "experimental": {
       "type": "object",

@@ -19,6 +19,11 @@ export function SessionPermissionDock(props: {
     return value
   }
 
+  const reason = () => {
+    const value = props.request.metadata?.reason
+    return props.request.permission === "sandbox" && typeof value === "string" ? value : ""
+  }
+
   return (
     <DockPrompt
       kind="permission"
@@ -56,6 +61,13 @@ export function SessionPermissionDock(props: {
         <div data-slot="permission-row">
           <span data-slot="permission-spacer" aria-hidden="true" />
           <div data-slot="permission-hint">{toolDescription()}</div>
+        </div>
+      </Show>
+
+      <Show when={reason()}>
+        <div data-slot="permission-row">
+          <span data-slot="permission-spacer" aria-hidden="true" />
+          <div data-slot="permission-hint">{reason()}</div>
         </div>
       </Show>
 

@@ -897,6 +897,8 @@ export const dict = {
   "settings.permissions.tool.codesearch.description": "Search code on the web",
   "settings.permissions.tool.external_directory.title": "External Directory",
   "settings.permissions.tool.external_directory.description": "Access files outside the project directory",
+  "settings.permissions.tool.sandbox.title": "Outside the sandbox",
+  "settings.permissions.tool.sandbox.description": "Run this command outside the sandbox, with access to everything you can access",
   "settings.permissions.tool.doom_loop.title": "Doom Loop",
   "settings.permissions.tool.doom_loop.description": "Detect repeated tool calls with identical input",
 

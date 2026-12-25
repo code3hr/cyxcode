@@ -33,6 +33,7 @@ Start the file with this line and most editors will suggest and check settings a
 | `enabled_providers` | Use only these providers |
 | `disabled_providers` | Hide these providers |
 | `permission` | What to allow, ask or deny |
+| `sandbox` | `true` keeps the AI's commands [inside the project](/docs/rules) |
 | `autoupdate` | `true`, `false` or `"notify"` |
 | `snapshot` | `false` turns off the copies that `/undo` needs |
 | `server` | Port, address, name and password of the web version |
