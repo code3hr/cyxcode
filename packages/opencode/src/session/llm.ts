@@ -151,6 +151,7 @@ export namespace LLM {
     // Some providers take the system prompt outside the messages, so it is cleaned here as well.
     system.splice(0, system.length, ...system.map(gate.text))
     if (gate.active) system.push(Confidential.NOTICE)
+    if (gate.holds(input.messages)) system.push(Confidential.SECRETS)
 
     const variant =
       !input.small && input.model.variants && input.user.variant ? input.model.variants[input.user.variant] : {}

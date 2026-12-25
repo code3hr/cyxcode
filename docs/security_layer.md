@@ -519,6 +519,11 @@ Known limits:
   are not detected, and imports are ignored on purpose.
 - Files larger than 20 MB are protected by path only.
 - Ideas typed by the user are sent unless they contain a protected name.
+- Passwords and keys typed by the user are replaced with `SECRET_<id>` for every
+  model that is not trusted (without a `confidential` section: not on this
+  computer), and put back in file changes and shell commands. Only known formats
+  and sentences such as "my password is ..." are recognized (`secrets.ts`). A
+  command that is given the real value can pass it on.
 - File names can be visible in shell output.
 - What a provider does with the text it receives is governed by its terms.
 - MCP servers and web tools can be given text by a trusted model.

@@ -4,7 +4,7 @@
  * Tools refuse protected paths, and everything sent to a model passes through `gate`, which also
  * catches text that arrived another way: shell output, attachments, memory, or an earlier model.
  */
-import { createHmac } from "crypto"
+import { createHmac, randomBytes } from "crypto"
 import fs from "fs/promises"
 import fss from "fs"
 import path from "path"
@@ -17,6 +17,7 @@ import { Process } from "../../util/process"
 import { Wildcard } from "../../util/wildcard"
 import { MemoryCrypto } from "../memory/crypto"
 import { CyxPaths } from "../paths"
+import { HELD, Secrets } from "../secrets"
 import { CyxWatch } from "../watch"
 import { prepare } from "./dir"
 import { hostname } from "./host"
@@ -28,13 +29,14 @@ type File = { stamp: string; rows: bigint[]; hash: string }
 const MAX = 20 * 1024 * 1024
 const removed = /\[confidential: \d+ lines? removed\]/
 const masked = /\[REDACTED:\w+:\d+\]/g
-const token = /CONFIDENTIAL_[0-9a-f]{10}/g
 const writes = ["write", "edit", "multiedit", "apply_patch"]
 const network = ["webfetch", "websearch", "codesearch", "task"]
 
 const files = new Map<string, File>()
 const names = new Map<string, string>()
 const seen = new Set<string>()
+// For a project folder that cannot be written to: the stand-ins then change when CyxCode restarts.
+const spare = randomBytes(32).toString("base64url")
 
 export class ConfidentialError extends Error {
   constructor(message: string) {
@@ -150,6 +152,13 @@ export namespace Confidential {
     "Copy those names exactly where you need them, and do not try to recover what they hide.",
   ].join(" ")
 
+  export const SECRETS = [
+    "Passwords and keys that the user typed are withheld from you. Text such as SECRET_0123456789 stands in for each one.",
+    "In files you write and commands you run, use that text exactly: CyxCode puts the real value there.",
+    "It does not work in web requests, subagents or other tools. Do not try to find out or print the real value.",
+    'When you talk to the user, say "your password" or "your key" instead.',
+  ].join(" ")
+
   /** Local means this computer. Ollama also serves cloud models through its local address. */
   export async function local(model: Ref) {
     const { Provider } = await import("../../provider/provider")
@@ -240,9 +249,8 @@ export namespace Confidential {
           )
       }),
     )
-    if (!cfg) return args
-    if (!network.includes(tool)) args = walk(args, (text) => text.replace(token, (id) => names.get(id) ?? id)) as T
-    if (!cfg.paths.length) return args
+    if (!network.includes(tool)) args = walk(args, (text) => text.replace(HELD, (id) => names.get(id) ?? id)) as T
+    if (!cfg?.paths.length) return args
 
     const dir = str("workdir")[0]
     const base = ctx.cwd()
@@ -285,14 +293,45 @@ export namespace Confidential {
   export async function gate(model: Ref, sessionID?: string) {
     const cfg = WatchPolicy.confidential()
     const name = `${model.providerID}/${model.id}`
-    const plain = { active: false, text: (text: string) => text, value: <T>(value: T) => value }
-    if (!cfg) return plain
-    if (cfg.models && !(await listed(model, cfg.models)))
+    const plain = {
+      active: false,
+      text: (text: string) => text,
+      value: <T>(value: T) => value,
+      holds: (_messages: unknown) => false,
+    }
+    if (cfg?.models && !(await listed(model, cfg.models)))
       throw new ConfidentialError(
         `This project does not allow ${name}. Allowed models: ${cfg.models.join(", ") || "none"} (CyxWatch policy).`,
       )
-    if (cfg.paths.length === 0 && cfg.terms.length === 0) return plain
-    const trusted = await listed(model, cfg.trusted)
+    const key = await MemoryCrypto.secret().catch(() => spare)
+    const hold = (kind: string, value: string) => {
+      const id = `${kind}_${createHmac("sha256", key).update(value).digest("hex").slice(0, 10)}`
+      names.set(id, value)
+      return id
+    }
+    // A model on this computer sends nothing away, so it gets what the user typed.
+    const open = cfg ? await listed(model, cfg.trusted) : await local(model)
+    const clean = (input: string, typed = false) => {
+      if (open) return input
+      const out = Secrets.redact(input, (_name, _count, value) => hold("SECRET", value), typed)
+      const count = Array.from(out.found.values()).reduce((sum, item) => sum + item, 0)
+      const id = `${sessionID}:${name}:secret:${count}`
+      if (count === 0 || seen.has(id)) return out.content
+      seen.add(id)
+      void CyxWatch.secret({ source: `model:${name}`, detectors: Array.from(out.found.keys()), count }).catch(() => {})
+      return out.content
+    }
+    /** What the user typed is also read for sentences such as "my password is ...". */
+    const chat = <T>(value: T, text: (text: string, typed?: boolean) => string, attachment?: Attach) => {
+      if (!Array.isArray(value)) return walk(value, text, attachment) as T
+      return value.map((item) =>
+        walk(item, item?.role === "user" ? (part) => text(part, true) : (part) => text(part), attachment),
+      ) as T
+    }
+    const holds = (messages: unknown) => !open && /\bSECRET_[0-9a-f]{10}\b/.test(JSON.stringify(chat(messages, clean)))
+    if (!cfg || (cfg.paths.length === 0 && cfg.terms.length === 0))
+      return { active: false, text: (text: string) => clean(text), value: <T>(value: T) => chat(value, clean, (part) => part), holds }
+    const trusted = open
     if (!trusted && sessionID && (await marked(sessionID)))
       throw new ConfidentialError(
         `This session contains confidential material seen by a trusted model, so it cannot continue with ${name}. Start a new session, or switch back.`,
@@ -301,7 +340,6 @@ export namespace Confidential {
     const data = await index(cfg.paths)
     const match = matcher(cfg.paths)
     const terms = spelling(cfg.terms)
-    const key = terms ? await MemoryCrypto.secret() : ""
     const found = (count: number) => {
       if (trusted) {
         if (sessionID) mark(sessionID)
@@ -313,19 +351,14 @@ export namespace Confidential {
       void CyxWatch.secret({ source: `model:${name}`, detectors: ["confidential"], count }).catch(() => {})
     }
 
-    const text = (input: string) => {
+    const text = (input: string, typed = false) => {
       const lines = cfg.paths.length ? strip(input, data.rows, match) : { text: input, count: 0 }
       if (lines.count) found(lines.count)
       // A trusted model gets the original, but the session must not move to another model later.
       if (trusted) return input
-      const out = terms
-        ? lines.text.replace(terms, (word) => {
-            const id = `CONFIDENTIAL_${createHmac("sha256", key).update(word).digest("hex").slice(0, 10)}`
-            names.set(id, word)
-            return id
-          })
-        : lines.text
-      if (out !== lines.text) found(1)
+      const base = clean(lines.text, typed)
+      const out = terms ? base.replace(terms, (word) => hold("CONFIDENTIAL", word)) : base
+      if (out !== base) found(1)
       return out
     }
     const attachment = (part: Record<string, unknown>) => {
@@ -340,15 +373,13 @@ export namespace Confidential {
       found(1)
       return trusted ? part : { type: "text", text: "[confidential: attachment removed]" }
     }
-    return { active: !trusted, text, value: <T>(value: T) => walk(value, text, attachment) as T }
+    return { active: !trusted, text: (input: string) => text(input), value: <T>(value: T) => chat(value, text, attachment), holds }
   }
 }
 
-function walk(
-  value: unknown,
-  text: (text: string) => string,
-  attachment?: (part: Record<string, unknown>) => Record<string, unknown>,
-): unknown {
+type Attach = (part: Record<string, unknown>) => Record<string, unknown>
+
+function walk(value: unknown, text: (text: string) => string, attachment?: Attach): unknown {
   if (typeof value === "string") return text(value)
   if (Array.isArray(value)) return value.map((item) => walk(item, text, attachment))
   if (!value || typeof value !== "object" || Object.getPrototypeOf(value) !== Object.prototype) return value

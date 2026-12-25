@@ -79,7 +79,13 @@ To allow only certain models in a project:
 cyxcode watch protect --allow "anthropic/*"
 ```
 
-> **What you type yourself is sent.** Only the names on your list are replaced in your own messages. Do not paste a password or a key into the chat.
+## Passwords and keys in the chat
+
+*From version 3.3.0.* When you type a password or a key, an online model does not get it. It sees a stand-in such as `SECRET_1a2b3c4d5e`. If the model writes that into a file or a command, CyxCode puts the real value there, so "put this key in `.env`" still works. You need no setting for this. Models on your own computer get what you typed.
+
+CyxCode recognises the usual key formats, `NAME_TOKEN=...` lines, and sentences such as "my password is ...". It cannot recognise everything: a password of plain letters, or one without a word like "password" before it, is sent. A command that uses the real value can also pass it on.
+
+> **Your ideas are sent.** What you describe in a message goes to the model. Only the names on your list are replaced.
 
 ## What this is not
 

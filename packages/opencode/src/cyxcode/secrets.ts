@@ -37,15 +37,38 @@ const detectors: Array<[name: string, regex: RegExp]> = [
   ],
 ]
 
+// How people write one in a sentence: "my password is hunter2!". Needs a digit or a sign, so "the password is wrong"
+// and "token: string" stay as they are.
+const said: Array<[name: string, regex: RegExp]> = [
+  [
+    "typed_secret",
+    /(\b(?:pass(?:word|wd|phrase|code)|pwd|api[ _-]?key|access[ _-]?key|secret(?:[ _-]?key)?|token)["'`]?(?:\s*(?::|=>?|->)\s*|\s+(?:is|was|to)\s*:?\s+)["'`]?)(?!process\.|import\.|https?:|\.{0,2}\/|~\/)(?=\S*[A-Za-z])(?=\S*(?:\d|[!@#$%^&*+=?][^\s"'`,;.:!?]))([^\s"'`()[\]{}<>,;]{5,}[^\s"'`()[\]{}<>,;.:])(?=["'`,;.:]?(?:\s|$))/gi,
+  ],
+  [
+    "typed_secret",
+    /(\b(?:pass(?:word|wd|phrase|code)|pwd)["'`]?(?:\s*(?::|=)\s*|\s+(?:is|was|to)\s*:?\s+)["'`]?)(\d{4,})(?=["'`,;.:]?(?:\s|$))/gi,
+  ],
+]
+
+/** Stands in for a hidden value and can be turned back into it, so it is never hidden a second time. */
+export const HELD = /\b(?:CONFIDENTIAL|SECRET)_[0-9a-f]{10}\b/g
+
 export namespace Secrets {
-  export function redact(text: string, label = (name: string, count: number) => `[REDACTED:${name}:${count}]`) {
+  export function redact(
+    text: string,
+    label = (name: string, count: number, _value: string) => `[REDACTED:${name}:${count}]`,
+    typed = false,
+  ) {
     const found = new Map<string, number>()
-    const content = detectors.reduce(
+    const content = [...detectors, ...(typed ? said : [])].reduce(
       (out, [name, regex]) =>
-        out.replace(regex, (_match, ...rest: unknown[]) => {
+        out.replace(regex, (match: string, ...rest: unknown[]) => {
+          const pair = typeof rest[1] === "string" && typeof rest[0] === "string"
+          const value = pair ? String(rest[1]) : match
+          if (value.replace(HELD, "").length < value.length) return match
           const count = (found.get(name) ?? 0) + 1
           found.set(name, count)
-          return (typeof rest[1] === "string" && typeof rest[0] === "string" ? rest[0] : "") + label(name, count)
+          return (pair ? rest[0] : "") + label(name, count, value)
         }),
       text,
     )

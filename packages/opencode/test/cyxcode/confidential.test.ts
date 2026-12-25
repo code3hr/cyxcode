@@ -81,6 +81,8 @@ async function project(confidential: object | undefined, fn: (dir: string) => Pr
 }
 
 const rules = { paths: ["src/engine/**"], terms: ["Project Falcon"], trusted: ["house/*"] }
+// The test server is on this computer, so without this its models would count as local.
+const away = { paths: [], terms: [], trusted: ["house/*"] }
 const model = (id: string, name = "m") => Provider.getModel(ProviderID.make(id), ModelID.make(name))
 
 async function send(id: string, sessionID: string, messages: ModelMessage[]) {
@@ -270,6 +272,47 @@ describe("tools", () => {
         write.execute({ filePath: path.join(dir, "b.ts"), content: "a\n[confidential: 3 lines removed]\n" }, ctx),
       ).rejects.toThrow("would overwrite")
       expect(await fs.exists(path.join(dir, "b.ts"))).toBe(false)
+    }))
+
+  test("a typed password or key stays here, and still ends up in the file", () =>
+    project(away, async (dir) => {
+      const ctx = await context((await Session.create({})).id, "outside")
+      const text = `Put my key sk-ant-${"a1".repeat(20)} in .env. The database password is hunter2!, ok?`
+      const body = await send("outside", ctx.sessionID, [{ role: "user", content: text }])
+      expect(body).not.toContain("a1a1a1")
+      expect(body).not.toContain("hunter2")
+      expect(body).toContain("Passwords and keys that the user typed")
+      const [key, pass] = body.match(/Put my key (SECRET_[0-9a-f]{10}).*password is (SECRET_[0-9a-f]{10}), ok/)!.slice(1)
+      const file = path.join(dir, "notes.txt")
+      const write = await WriteTool.init()
+      await write.execute({ filePath: file, content: `K=${key}\nP=${pass}\n` }, ctx)
+      expect(await Bun.file(file).text()).toBe(`K=sk-ant-${"a1".repeat(20)}\nP=hunter2!\n`)
+      const bash = await BashTool.init()
+      await bash.execute({ command: `echo ${key} > copy.txt`, description: "copy" }, ctx)
+      expect((await Bun.file(path.join(dir, "copy.txt")).text()).trim()).toBe(`sk-ant-${"a1".repeat(20)}`)
+      // What the model wrote itself comes back in the next request, and is not hidden twice.
+      const next = await send("outside", ctx.sessionID, [
+        { role: "user", content: text },
+        { role: "assistant", content: `API_KEY=${key}` },
+        { role: "user", content: "thanks" },
+      ])
+      expect(next).toContain(`API_KEY=${key}`)
+    }))
+
+  test("a request without secrets is not changed", () =>
+    project(away, async () => {
+      const ctx = await context((await Session.create({})).id, "outside")
+      const text = "The password is wrong, the token is missing, password: string; api key is in src/a.ts, token to use2"
+      const body = await send("outside", ctx.sessionID, [{ role: "user", content: text.replace(", token to use2", "") }])
+      expect(body).toContain("The password is wrong, the token is missing, password: string; api key is in src/a.ts")
+      expect(body).not.toContain("Passwords and keys that the user typed")
+    }))
+
+  test("a model on this computer gets what the user typed", () =>
+    project({ ...rules, terms: [], trusted: ["house/*"] }, async () => {
+      const ctx = await context((await Session.create({})).id, "house")
+      expect(await send("house", ctx.sessionID, [{ role: "user", content: "my password is hunter2!" }])).toContain("hunter2!")
+      expect(await send("outside", ctx.sessionID, [{ role: "user", content: "my password is hunter2!" }])).not.toContain("hunter2")
     }))
 
   test("a hidden secret is not overwritten by its placeholder", () =>
