@@ -24,6 +24,10 @@ export type WikiPage = {
   title: string
   summary: string
   tags: string[]
+  /** Tags written in the note itself; `tags` holds words from its title and summary. */
+  topics?: string[]
+  /** Privacy written in the note itself. It keeps the note out of the chat; `privacy` also decides about encryption. */
+  asked?: Privacy
   links: string[]
   backlinks: string[]
   hash: string
@@ -351,6 +355,9 @@ async function read(file: string, prev?: WikiPage): Promise<WikiPage | null> {
     accessCount: prev?.accessCount ?? 0,
     privacy: prev?.privacy ?? "private",
   }
+  const written: unknown = md.data?.tags
+  page.topics = Array.isArray(written) ? written.filter((tag): tag is string => typeof tag === "string" && !!tag.trim()) : []
+  page.asked = md.data?.privacy === undefined ? undefined : MemoryPrivacy.norm(md.data.privacy)
   page.tags = tags(page)
   page.privacy = MemoryPrivacy.classify(page)
   return page

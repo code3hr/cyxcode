@@ -207,4 +207,88 @@ describe("Graph", () => {
       ]),
     )
   })
+
+  const says = (text: string) => Graph.relevant([{ info: { role: "user" }, parts: [{ type: "text", text }] }] as any).then((list) => list.join("\n"))
+  const remember = async (summary: string, privacy: string) => {
+    await fs.mkdir(CyxPaths.memoryDir(), { recursive: true })
+    await fs.writeFile(
+      path.join(CyxPaths.memoryDir(), "index.json"),
+      JSON.stringify({
+        version: 1,
+        entries: [{ id: "m1", file: "m1.md", tags: ["pilot"], summary, privacy, created: "2026-01-01", accessed: "2026-01-01", accessCount: 0 }],
+      }),
+    )
+  }
+
+  for (const privacy of ["sensitive", "never_send"]) {
+    test(`keeps a ${privacy} memory out of the chat`, async () => {
+      await remember("Pilot customers are ACME", privacy)
+      expect(await says("tell me about the pilot customers")).toBe("")
+      expect((await Graph.build()).nodes.some((node) => node.id === "m1")).toBe(true)
+    })
+  }
+
+  test("does not answer one project with another's graph", async () => {
+    const other = await fs.mkdtemp(path.join(os.tmpdir(), "cyxgraph-other-"))
+    await fs.mkdir(path.join(other, ".opencode"))
+    await fs.mkdir(path.join(other, ".git"))
+    await remember("Pilot customers are ACME", "public")
+    expect(await says("tell me about the pilot customers")).toContain("ACME")
+    process.chdir(other)
+    CyxPaths.invalidateCache()
+    expect(await says("tell me about the pilot customers")).toBe("")
+    process.chdir(dir)
+    CyxPaths.invalidateCache()
+    await fs.rm(other, { recursive: true, force: true }).catch(() => {})
+  })
+
+  test("offers code that fits the question, and nothing for small talk", async () => {
+    await fs.mkdir(path.join(dir, "src", "orders"))
+    await fs.writeFile(path.join(dir, "src", "orders", "total.ts"), "export function addTotals() {}\nexport function works() {}\n")
+    await fs.writeFile(path.join(dir, "src", "mail.ts"), "export function sendMail() {}\n")
+    await Codegraph.rebuild()
+    const out = await says("the orders total is one cent off")
+    expect(out).toContain("src/orders/total.ts")
+    expect(out).not.toContain("mail")
+    expect(await says("look at sendMail")).toContain("src/mail.ts")
+    expect(await says("thanks, that works")).toBe("")
+  })
+
+  test("links notes that share a written tag, and no file when a name is ambiguous", async () => {
+    await fs.mkdir(path.join(dir, "src", "a"))
+    await fs.mkdir(path.join(dir, "src", "b"))
+    await fs.writeFile(path.join(dir, "src", "a", "index.ts"), "export const one = 1\n")
+    await fs.writeFile(path.join(dir, "src", "b", "index.ts"), "export const two = 2\n")
+    await Codegraph.rebuild()
+    await Wiki.create({ title: "Refunds", body: "See `index.ts` and `src/b/index.ts`.", tags: ["money", "alone"] })
+    await Wiki.create({ title: "Invoices", body: "Sent monthly.", tags: ["money"] })
+    Graph.forget()
+    const graph = await Graph.build()
+    const from = (id: string) => graph.edges.filter((edge) => edge.from === id)
+    expect(from("wiki/refunds")).toContainEqual({ from: "wiki/refunds", to: "concept:money", type: "tag" })
+    expect(from("wiki/invoices")).toContainEqual({ from: "wiki/invoices", to: "concept:money", type: "tag" })
+    expect(graph.nodes.some((node) => node.id === "concept:alone")).toBe(false)
+    expect(from("wiki/refunds").filter((edge) => edge.type === "references").map((edge) => edge.to)).toEqual(["src/b/index"])
+  })
+
+  test("begins at the best connected note", async () => {
+    await Wiki.create({ title: "Alone", body: "Nothing here." })
+    await Wiki.create({ title: "Hub", body: "[[left]] and [[right]]" })
+    await Wiki.create({ title: "Left", body: "One." })
+    await Wiki.create({ title: "Right", body: "Two." })
+    const view = Graph.focus(await Graph.build(), { hop: 1 })
+    expect(view.nodes.map((node) => node.id).toSorted()).toEqual(["wiki/hub", "wiki/left", "wiki/right"])
+  })
+
+  test("keeps a note out of the chat when its header or a tag asks for it", async () => {
+    const wiki = path.join(CyxPaths.projectDir(), "wiki")
+    await fs.mkdir(wiki, { recursive: true })
+    const notes = ["---\ntitle: Falcon launch\nprivacy: sensitive\n---\nFalcon launch in May.\n", "---\ntitle: Falcon launch codes\ntags: [token]\n---\nFalcon launch.\n"]
+    await Promise.all(notes.map((text, i) => fs.writeFile(path.join(wiki, `n${i}.md`), text)))
+    await Wiki.rebuild()
+    expect((await Graph.build()).nodes.filter((node) => node.kind === "wiki").length).toBe(2)
+    expect(await says("when is the falcon launch")).toBe("")
+    // Only an explicit choice encrypts a note, so the files stay as written.
+    expect(await Promise.all(notes.map((_, i) => fs.readFile(path.join(wiki, `n${i}.md`), "utf-8")))).toEqual(notes)
+  })
 })

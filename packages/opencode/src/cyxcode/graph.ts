@@ -4,6 +4,7 @@ import type { MessageV2 } from "@/session/message-v2"
 import { Codegraph } from "./codegraph"
 import { LearnedPatterns } from "./learned"
 import { Memory } from "./memory"
+import { MemoryPrivacy } from "./memory/privacy"
 import { Wiki } from "./wiki"
 import { CyxPaths } from "./paths"
 import { listFacts } from "./recall/facts"
@@ -51,8 +52,9 @@ export type FocusOpts = {
   limit?: number
 }
 
-type Alias = Map<string, string>
-type Rank = { node: GraphNode; score: number }
+/** Names that lead to a node. `sure` holds ids, paths and titles. `loose` holds file names, which are dropped when two nodes share one. */
+type Alias = { sure: Map<string, string>; loose: Map<string, string | undefined>; nodes: Map<string, GraphNode> }
+type Rank = { node: GraphNode; score: number; sure: boolean }
 type Link = {
   edge: GraphEdge
   node: GraphNode
@@ -75,7 +77,11 @@ type Cache = {
 }
 
 const ttl = 30_000
+/** How often an open project looks for changed code files. */
+const pause = 120_000
+/** Graphs by project: one server can have several open. */
 const cache = new Map<string, Cache>()
+const looked = new Map<string, number>()
 
 function norm(text: string): string {
   return text
@@ -90,19 +96,9 @@ function base(text: string): string {
   return path.basename(text, path.extname(text)).toLowerCase()
 }
 
-function key(text: string): string[] {
-  const out = new Set<string>()
-  const clean = norm(text)
-  if (!clean) return []
-  out.add(clean)
-  out.add(clean.replaceAll("/", " "))
-  out.add(clean.replaceAll("/", "-"))
-  out.add(clean.replaceAll("/", "_"))
-  out.add(base(clean))
-  return [...out].filter(Boolean)
-}
-
 function add(alias: Alias, item: Item, out: GraphNode[]): GraphNode {
+  const had = alias.nodes.get(item.id)
+  if (had) return had
   const node: GraphNode = {
     id: item.id,
     kind: item.kind,
@@ -114,22 +110,36 @@ function add(alias: Alias, item: Item, out: GraphNode[]): GraphNode {
   }
 
   out.push(node)
-  for (const value of [item.id, item.path, item.title, item.summary, ...(item.tags ?? [])]) {
-    if (!value) continue
-    for (const k of key(value)) {
-      if (!alias.has(k)) alias.set(k, node.id)
+  alias.nodes.set(node.id, node)
+  if (node.kind === "cyxwatch") return node
+  for (const value of [node.id, node.path, node.title]) {
+    const name = value && norm(value)
+    // A function called "test" is not what a note tagged "test" is about.
+    if (!name || (value === node.title && (node.kind === "symbol" || node.kind === "code"))) continue
+    if (!alias.sure.has(name)) alias.sure.set(name, node.id)
+  }
+  if (node.path && node.kind !== "symbol") {
+    const file = norm(path.basename(node.path))
+    for (const name of new Set([file, base(file)])) {
+      if (!alias.loose.has(name)) alias.loose.set(name, node.id)
+      else if (alias.loose.get(name) !== node.id) alias.loose.set(name, undefined)
     }
   }
-
   return node
 }
 
+/** The node a text names, or nothing when it could be several. */
 function by(alias: Alias, text: string): string | undefined {
-  for (const k of key(text)) {
-    const hit = alias.get(k)
-    if (hit) return hit
-  }
-  return undefined
+  const name = norm(text)
+  if (!name) return undefined
+  return alias.sure.get(name) ?? alias.sure.get(name.replace(/^\//, "")) ?? (name.includes("/") ? undefined : alias.loose.get(name))
+}
+
+/** What a tag stands for: a note or document with that name, otherwise a topic. */
+function topic(alias: Alias, text: string, nodes: GraphNode[]): string {
+  const hit = alias.sure.get(norm(text))
+  if (hit && alias.nodes.get(hit)?.kind === "wiki") return hit
+  return addConcept(text, alias, nodes)
 }
 
 function aliasify(text: string): string {
@@ -157,13 +167,6 @@ function concept(text: string): Item {
 
 function join(nodes: Item[], alias: Alias, out: GraphNode[]) {
   for (const item of nodes) add(alias, item, out)
-}
-
-async function body(page: { kind: "doc" | "wiki"; path: string }): Promise<string> {
-  const file = page.kind === "wiki"
-    ? path.join(Wiki.basePath(), page.path)
-    : path.join(CyxPaths.projectRoot(), page.path)
-  return await fs.readFile(file, "utf-8").catch(() => "")
 }
 
 function refs(text: string): string[] {
@@ -195,10 +198,10 @@ function extract(msgs: MessageV2.WithParts[]): string[] {
     for (const part of msg.parts) {
       if (part.type === "text" && !part.synthetic) {
         for (const word of part.text.split(/[\s,;:(){}[\]'"]+/)) {
-          const clean = word.toLowerCase().trim()
+          const clean = word.trim().replace(/[.!?]+$/, "")
           if (clean.length <= 2 || clean.length >= 50) continue
           if (!/^[a-zA-Z]/.test(clean)) continue
-          if (stop.has(clean)) continue
+          if (stop.has(clean.toLowerCase())) continue
           out.add(clean)
         }
       }
@@ -207,10 +210,9 @@ function extract(msgs: MessageV2.WithParts[]): string[] {
       const input = part.state.input
       if (input?.filePath ?? input?.file_path) {
         const fp = String(input.filePath ?? input.file_path)
-        out.add(path.basename(fp).toLowerCase())
-        out.add(path.basename(fp, path.extname(fp)).toLowerCase())
+        out.add(path.basename(fp))
       }
-      if (input?.pattern) out.add(String(input.pattern).toLowerCase())
+      if (input?.pattern) out.add(String(input.pattern))
       if (input?.command) {
         for (const bit of String(input.command).split(/\s+/).slice(0, 3)) {
           const clean = bit.toLowerCase().trim()
@@ -223,23 +225,90 @@ function extract(msgs: MessageV2.WithParts[]): string[] {
   return [...out].filter(Boolean)
 }
 
-function score(node: GraphNode, key: string): number {
-  const low = key.toLowerCase()
-  let out = 0
-  const hit = (text?: string) => !!text && text.toLowerCase().includes(low)
-  if (hit(node.id)) out += 6
-  if (hit(node.title)) out += 5
-  if (hit(node.path)) out += 4
-  if (hit(node.summary)) out += 3
-  for (const tag of node.tags ?? []) if (tag.toLowerCase().includes(low)) out += 2
-  return out
+/** Words of a name or sentence: "openSession" and "open-session" are the same two. */
+function words(text: string): string[] {
+  return text
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .map((item) => (item.length > 4 ? item.replace(/(?<!s)s$/, "") : item))
+    .filter((item) => item.length > 2)
 }
 
-function rank(nodes: GraphNode[], keys: string[]): Rank[] {
-  return nodes
-    .map((node) => ({ node, score: keys.reduce((n, key) => n + score(node, key), 0) }))
-    .filter((item) => item.score > 0)
+type Terms = Map<string, Map<string, number>>
+type Near = Map<string, Link[]>
+const extra = new WeakMap<GraphData, { terms?: Terms; near?: Near }>()
+
+function lazy<K extends "terms" | "near">(data: GraphData, name: K, make: () => NonNullable<{ terms?: Terms; near?: Near }[K]>) {
+  const item = extra.get(data) ?? {}
+  extra.set(data, item)
+  return (item[name] ??= make()) as NonNullable<{ terms?: Terms; near?: Near }[K]>
+}
+
+/** For each word, the nodes it appears in and how much that says about them. */
+function terms(data: GraphData): Terms {
+  return lazy(data, "terms", () => {
+    const out: Terms = new Map()
+    for (const node of data.nodes) {
+      // Matching all of a short name says more than one word out of a long one.
+      const put = (text: string | undefined, value: number) => {
+        const list = new Set(words(text ?? ""))
+        for (const word of list) {
+          const hits = out.get(word) ?? new Map<string, number>()
+          hits.set(node.id, Math.max(hits.get(node.id) ?? 0, value / Math.sqrt(list.size)))
+          out.set(word, hits)
+        }
+      }
+      put(node.title, 5)
+      // A function counts for its file, below, instead of repeating the file's path.
+      if (node.kind !== "symbol") put(node.path, 5)
+      if (node.kind !== "code") put(node.tags?.join(" "), 4)
+      if (node.kind !== "learned" && node.kind !== "symbol") put(node.summary, 4)
+    }
+    return out
+  })
+}
+
+/** Nodes for these words. A rare word says a lot; one that is everywhere says nothing and is skipped. */
+function rank(data: GraphData, keys: string[]): Rank[] {
+  const all = terms(data)
+  const nodes = new Map(data.nodes.map((node) => [node.id, node]))
+  const common = Math.max(20, data.nodes.length / 100)
+  // Someone who writes "auth.ts" or "openSession" means that name. Plain words have to agree with each other.
+  const named = new Set(keys.filter((key) => /[a-z][A-Z]|\w[._/\\-]\w/.test(key)).flatMap(words))
+  const total = new Map<string, { score: number; words: Set<string> }>()
+  for (const word of new Set(keys.flatMap(words))) {
+    const list = all.get(word)
+    if (!list || list.size > common) continue
+    const rare = Math.log(1 + data.nodes.length / list.size)
+    for (const [id, value] of list) {
+      const item = total.get(id) ?? { score: 0, words: new Set<string>() }
+      item.score += value * rare
+      item.words.add(word)
+      total.set(id, item)
+    }
+  }
+  return [...total]
+    .map(([id, item]) => {
+      const node = nodes.get(id)!
+      const file = node.kind === "symbol" ? total.get(String(node.meta?.fileId)) : undefined
+      const seen = new Set([...item.words, ...(file?.words ?? [])])
+      return { node, score: item.score + (file?.score ?? 0) / 2, sure: seen.size > 1 || [...seen].some((word) => named.has(word)) }
+    })
     .sort((a, b) => b.score - a.score || a.node.kind.localeCompare(b.node.kind) || a.node.title.localeCompare(b.node.title))
+}
+
+/** Nodes that contain the text as typed, for the search box: half a word is enough there. */
+function find(nodes: GraphNode[], text: string): string[] {
+  const has = (value?: string) => !!value?.toLowerCase().includes(text)
+  return nodes
+    .map((node) => ({
+      node,
+      score: (has(node.title) ? 5 : 0) + (has(node.path) ? 4 : 0) + (has(node.summary) ? 3 : 0) + (node.tags?.some(has) ? 2 : 0),
+    }))
+    .filter((item) => item.score > 0)
+    .sort((a, b) => b.score - a.score || a.node.title.localeCompare(b.node.title))
+    .map((item) => item.node.id)
 }
 
 function uniq(edges: GraphEdge[]) {
@@ -267,33 +336,29 @@ function title(entry: WatchEntry) {
 }
 
 function target(raw: string, alias: Alias, nodes: GraphNode[], kind: string) {
-  for (const k of key(raw)) {
-    const hit = alias.get(k)
-    if (hit && nodes.find((node) => node.id === hit)?.kind !== "cyxwatch") return hit
+  if (kind === "path") {
+    // Events hold full paths; the graph knows files by their place in the project.
+    const inside = path.relative(CyxPaths.projectRoot(), raw)
+    const hit = path.isAbsolute(raw) ? alias.sure.get(norm(inside)) : by(alias, raw)
+    if (hit) return hit
   }
-  const id = `cyxwatch:${kind}:${digest(raw)}`
-  if (!nodes.some((node) => node.id === id)) {
-    add(alias, {
-      id,
+  return add(
+    alias,
+    {
+      id: `cyxwatch:${kind}:${digest(raw)}`,
       kind: "cyxwatch",
       title: kind === "path" ? path.basename(raw) || label(raw) : label(raw),
       path: kind === "path" ? raw : undefined,
       summary: raw,
       tags: [kind],
       meta: { kind },
-    }, nodes)
-  }
-  return id
+    },
+    nodes,
+  ).id
 }
 
 function watch(events: WatchEntry[], alerts: WatchAlert[], alias: Alias, nodes: GraphNode[], edges: GraphEdge[]) {
-  const seen = new Set(nodes.map((node) => node.id))
-  const put = (item: Item) => {
-    if (seen.has(item.id)) return item.id
-    seen.add(item.id)
-    add(alias, item, nodes)
-    return item.id
-  }
+  const put = (item: Item) => add(alias, item, nodes).id
 
   for (const entry of events) {
     const id = put({
@@ -378,34 +443,69 @@ function watch(events: WatchEntry[], alerts: WatchAlert[], alias: Alias, nodes: 
 }
 
 function links(data: GraphData, id: string): Link[] {
-  const ref = new Map(data.nodes.map((node) => [node.id, node] as const))
-  const out: Link[] = []
-  for (const edge of data.edges) {
-    if (edge.from !== id && edge.to !== id) continue
-    const other = edge.from === id ? ref.get(edge.to) : ref.get(edge.from)
-    if (!other) continue
-    out.push({ edge, node: other })
-  }
-  return out
+  const near = lazy(data, "near", () => {
+    const nodes = new Map(data.nodes.map((node) => [node.id, node]))
+    const out: Near = new Map()
+    for (const edge of data.edges) {
+      for (const [at, to] of [
+        [edge.from, edge.to],
+        [edge.to, edge.from],
+      ] as const) {
+        const node = nodes.get(to)
+        if (node) out.set(at, [...(out.get(at) ?? []), { edge, node }])
+      }
+    }
+    return out
+  })
+  return near.get(id) ?? []
+}
+
+function held(privacy: unknown) {
+  return privacy === "sensitive" || privacy === "never_send"
+}
+
+/** What a model may see: no events or bare topics, and only notes whose owner did not hold them back. */
+function open(node: GraphNode) {
+  if (node.kind === "cyxwatch" || node.kind === "concept") return false
+  if (node.kind !== "wiki" && node.kind !== "memory") return true
+  return !held(MemoryPrivacy.classify({ ...node, privacy: node.meta?.privacy }))
 }
 
 export namespace Graph {
   export async function build(opts: GraphOpts = {}): Promise<GraphData> {
-    const key = opts.symbols === false ? "nosymbols" : "symbols"
+    const root = CyxPaths.projectDir()
+    const key = `${root}|${opts.symbols === false ? "nosymbols" : "symbols"}`
     const now = Date.now()
+    if (now - (looked.get(root) ?? 0) > pause) {
+      looked.set(root, now)
+      // The graph is answered from what is known now; changed files show up in the next one.
+      void Codegraph.refresh().then((stats) => {
+        if (stats?.changed) forget(root)
+      })
+    }
     const hit = cache.get(key)
     if (hit?.data && now - hit.at < ttl) return hit.data
     if (hit?.task) return hit.task
 
-    const task = buildFresh(opts).then((data) => {
-      cache.set(key, { at: Date.now(), data })
-      return data
-    }).finally(() => {
-      const item = cache.get(key)
-      if (item?.task) cache.set(key, { at: item.at, data: item.data })
-    })
-    cache.set(key, { at: now, data: hit?.data, task })
+    const task = buildFresh(opts).then(
+      (data) => {
+        // Forgotten while it was being built: hand it out once, but do not keep it.
+        if (cache.get(key)?.task === task) cache.set(key, { at: Date.now(), data })
+        return data
+      },
+      (err) => {
+        if (cache.get(key)?.task === task) cache.delete(key)
+        throw err
+      },
+    )
+    for (const [old, item] of cache) if (!item.task && now - item.at > ttl) cache.delete(old)
+    cache.set(key, { at: now, task })
     return task
+  }
+
+  /** Build the project's graph again when it is next asked for. */
+  export function forget(root = CyxPaths.projectDir()) {
+    for (const key of cache.keys()) if (key.startsWith(`${root}|`)) cache.delete(key)
   }
 
   async function buildFresh(opts: GraphOpts = {}): Promise<GraphData> {
@@ -419,7 +519,8 @@ export namespace Graph {
       CyxWatch.alerts(120),
     ])
 
-    const alias: Alias = new Map()
+    const alias: Alias = { sure: new Map(), loose: new Map(), nodes: new Map() }
+    const files = new Map(ci.files.map((file) => [file.id, file]))
     const nodes: GraphNode[] = []
     const edges: GraphEdge[] = []
 
@@ -430,10 +531,11 @@ export namespace Graph {
         title: page.title,
         path: page.path,
         summary: page.summary,
-        tags: page.tags,
+        tags: [...new Set([...(page.topics ?? []), ...page.tags])],
         meta: {
           links: page.links.length,
           backlinks: page.backlinks.length,
+          privacy: held(page.asked) ? page.asked : page.privacy,
         },
       })),
       alias,
@@ -464,7 +566,7 @@ export namespace Graph {
           id: sym.id,
           kind: "symbol" as const,
           title: sym.name,
-          path: ci.files.find((file) => file.id === sym.fileId)?.path,
+          path: files.get(sym.fileId)?.path,
           summary: sym.kind,
           meta: {
             fileId: sym.fileId,
@@ -485,6 +587,7 @@ export namespace Graph {
         tags: item.tags,
         meta: {
           file: item.file,
+          privacy: item.privacy,
           accessed: item.accessed,
           accessCount: item.accessCount,
         },
@@ -529,10 +632,18 @@ export namespace Graph {
       }
     }
 
+    // A topic ties things together, so a tag that only one note carries is left out.
+    const carried = new Map<string, number>()
+    for (const tag of [...wi.pages.flatMap((page) => page.topics ?? []), ...mi.entries.flatMap((item) => item.tags)])
+      carried.set(norm(tag), (carried.get(norm(tag)) ?? 0) + 1)
+    for (const page of wi.pages) {
+      for (const tag of page.topics ?? [])
+        if (alias.sure.has(norm(tag)) || carried.get(norm(tag))! > 1) edges.push({ from: page.id, to: topic(alias, tag, nodes), type: "tag" })
+    }
+
     for (const item of mi.entries) {
       for (const tag of item.tags) {
-        const id = by(alias, tag) ?? addConcept(tag, alias, nodes)
-        edges.push({ from: item.id, to: id, type: "tag" })
+        edges.push({ from: item.id, to: topic(alias, tag, nodes), type: "tag" })
       }
     }
 
@@ -553,14 +664,14 @@ export namespace Graph {
     watch(ev, wa, alias, nodes, edges)
 
     const ref = await Promise.all(wi.pages.map(async (page) => {
-      const text = await body(page)
+      const text = await fs.readFile(Wiki.file(page), "utf-8").catch(() => "")
       if (!text) return []
       const seen = new Set<string>()
       const out: GraphEdge[] = []
 
       for (const raw of refs(text)) {
         const hit = by(alias, raw)
-        if (!hit || hit === page.id || seen.has(hit)) continue
+        if (!hit || hit === page.id || seen.has(hit) || !["wiki", "code", "symbol"].includes(alias.nodes.get(hit)!.kind)) continue
         seen.add(hit)
         out.push({ from: page.id, to: hit, type: "references" })
       }
@@ -570,7 +681,7 @@ export namespace Graph {
 
     return {
       nodes,
-      edges: uniq(edges),
+      edges: uniq(edges.filter((edge) => edge.from !== edge.to && alias.nodes.has(edge.from) && alias.nodes.has(edge.to))),
       stats: {
         wiki: wi.pages.length,
         code: ci.files.length,
@@ -587,12 +698,7 @@ export namespace Graph {
     const hop = Math.max(1, Math.min(opts.hop ?? 2, 4))
     const ref = new Map(data.nodes.map((node) => [node.id, node]))
     const q = opts.q?.trim().toLowerCase() ?? ""
-    const hits = q ? rank(data.nodes, [q]).map((item) => item.node.id) : []
-    const act = opts.id && ref.has(opts.id)
-      ? opts.id
-      : hits[0] ?? data.nodes.find((node) => node.kind === "wiki")?.id ?? data.nodes[0]?.id ?? ""
-    if (!act) return { ...data, nodes: [], edges: [] }
-
+    const hits = q ? find(data.nodes, q) : []
     const adj = new Map<string, Set<string>>()
     const degree = new Map<string, number>()
     for (const edge of data.edges) {
@@ -607,6 +713,12 @@ export namespace Graph {
       adj.set(edge.to, b)
       degree.set(edge.to, (degree.get(edge.to) ?? 0) + 1)
     }
+
+    // With nothing asked for, begin at the best connected note: it shows the most of the project.
+    const top = (list: GraphNode[]) => list.toSorted((a, b) => (adj.get(b.id)?.size ?? 0) - (adj.get(a.id)?.size ?? 0))[0]?.id
+    const act =
+      opts.id && ref.has(opts.id) ? opts.id : (hits[0] ?? top(data.nodes.filter((node) => node.kind === "wiki")) ?? top(data.nodes) ?? "")
+    if (!act) return { ...data, nodes: [], edges: [] }
 
     const dist = new Map<string, number>([[act, 0]])
     const queue = [act]
@@ -646,7 +758,7 @@ export namespace Graph {
 
   export function query(data: GraphData, keys: string[]): GraphNode[] {
     if (keys.length === 0) return []
-    return rank(data.nodes, keys).map((item) => item.node)
+    return rank(data, keys).map((item) => item.node)
   }
 
   export async function relevant(msgs: MessageV2.WithParts[]): Promise<string[]> {
@@ -656,13 +768,23 @@ export namespace Graph {
     const data = await build()
     if (data.nodes.length === 0) return []
 
-    const nodes = rank(data.nodes, keys).slice(0, 4)
+    const files = new Set<string>()
+    const nodes = rank(data, keys)
+      .filter((item) => {
+        if (!item.sure || !open(item.node)) return false
+        // One place per file, so four functions of one file do not crowd out the rest.
+        const file = item.node.path ?? item.node.id
+        return files.has(file) ? false : !!files.add(file)
+      })
+      .slice(0, 4)
     if (nodes.length === 0) return []
 
     const out: string[] = []
 
     for (const item of nodes) {
-      const edge = links(data, item.node.id).slice(0, 6)
+      const edge = links(data, item.node.id)
+        .filter((link) => open(link.node))
+        .slice(0, 6)
       const rel = edge.map((item) => {
         const label = item.node.title || item.node.id
         return `${item.edge.type}: ${label}`
@@ -687,10 +809,5 @@ export namespace Graph {
 }
 
 function addConcept(text: string, alias: Alias, nodes: GraphNode[]): string {
-  const id = concept(text).id
-  if (!alias.has(norm(text))) {
-    const node = concept(text)
-    add(alias, node, nodes)
-  }
-  return id
+  return add(alias, concept(text), nodes).id
 }

@@ -3,6 +3,7 @@ import path from "path"
 import { Log } from "@/util/log"
 import { Memory } from "../memory"
 import { LearnedPatterns } from "../learned"
+import { Codegraph } from "../codegraph"
 import { Wiki } from "../wiki"
 import { redactSecrets } from "../audit"
 import { RECALL_MODEL, type ReindexStats } from "./types"
@@ -179,6 +180,7 @@ async function runReconcile(opts: { force?: boolean }): Promise<ReindexStats> {
   const state = RecallState.get()
 
   await indexWiki(stats, !!opts.force)
+  await Codegraph.refresh()
   if (state.closed) return stats
 
   if (isDisabled()) {

@@ -1,12 +1,22 @@
+/**
+ * The project's code files, what they declare and which of them use each other.
+ *
+ * `refresh` reads only the files that changed since the last time, so it can run whenever a project opens.
+ * Imports are resolved against the list of known files instead of asking the disk for every candidate.
+ */
 import fs from "fs/promises"
-import type { Stats } from "fs"
 import path from "path"
+import { parse as jsonc } from "jsonc-parser"
+import { Ripgrep } from "@/file/ripgrep"
 import { Hash } from "@/util/hash"
+import { Log } from "@/util/log"
 import { CyxPaths } from "./paths"
 
-const ext = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"])
+const log = Log.create({ service: "cyxcode-codegraph" })
+const ext = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"]
 const dir = new Set([".git", "node_modules", "dist", "build", "coverage", ".next", "target", "vendor"])
-const alias = "@/"
+/** Larger files are generated: bundles, snapshots, data. */
+const MAX = 1024 * 1024
 
 export type CodeKind = "file" | "symbol"
 
@@ -21,6 +31,7 @@ export type CodeFile = {
   exports: string[]
   symbols: string[]
   modified: number
+  size?: number
 }
 
 export type CodeSymbol = {
@@ -50,31 +61,22 @@ export type CodeGraph = {
 }
 
 export type CodeIndex = {
-  version: 1
+  version: 2
   files: CodeFile[]
   symbols: CodeSymbol[]
+  /** What each file imports as written, by path: another file's change can alter where it leads. */
+  parts?: Record<string, Part[]>
 }
 
-type Item = {
-  file: string
-  id: string
-  text: string
-  stat: Stats
-  imports: Array<{ source: string; names: string[]; def: boolean }>
-  locals: Array<{ name: string; kind: string }>
-  exports: Set<string>
-  default: boolean
-}
+export type CodeStats = { files: number; symbols: number; imports: number; edges: number; errors: number; changed: number }
 
-const g = globalThis as { __cyxcode_codegraph_write?: Promise<void> }
-if (!g.__cyxcode_codegraph_write) g.__cyxcode_codegraph_write = Promise.resolve()
-let lock = g.__cyxcode_codegraph_write
+type Part = { source: string; names: string[]; def: boolean }
+type Local = { name: string; kind: string; exported: boolean }
+type Item = { path: string; modified: number; size: number; hash: string; parts: Part[]; locals: Local[]; exports: string[] }
 
-function sync(next: Promise<void>): Promise<void> {
-  g.__cyxcode_codegraph_write = next
-  lock = next
-  return next
-}
+// Bun can load this module twice under --conditions=browser.
+const state = globalThis as { __cyxcode_codegraph_runs?: Map<string, Promise<CodeStats>> }
+const runs = (state.__cyxcode_codegraph_runs ??= new Map<string, Promise<CodeStats>>())
 
 function root(): string {
   return CyxPaths.projectRoot()
@@ -84,206 +86,300 @@ function base(): string {
   return CyxPaths.codegraphDir()
 }
 
-function file(): string {
-  return path.join(base(), "index.json")
-}
+const posix = (file: string) => file.replaceAll("\\", "/")
+const bare = (file: string) => file.replace(/\.[^./]+$/, "")
 
-function id(file: string): string {
-  return path.relative(root(), file).replaceAll("\\", "/").replace(/\.[^.]+$/i, "")
-}
-
-function name(file: string): string {
-  const stem = path.basename(file, path.extname(file))
+function title(file: string): string {
+  const stem = path.posix.basename(bare(file))
   return stem.replace(/[-_]+/g, " ").trim() || stem
 }
 
-function clean(text: string): string {
-  return text
-    .replace(/(?:api[_-]?key|token|secret|password)\s*[=:]\s*["']?([^\s"']+)/gi, "$1=[REDACTED]")
-    .replace(/sk-[a-zA-Z0-9]{32,}/g, "[REDACTED]")
-    .slice(0, 5000)
-}
-
 function code(file: string): boolean {
-  return ext.has(path.extname(file).toLowerCase())
+  if (!ext.includes(path.extname(file).toLowerCase())) return false
+  return !posix(file)
+    .split("/")
+    .some((part) => dir.has(part) || (part.startsWith(".") && part.length > 1))
 }
 
-function skip(file: string): boolean {
-  const rel = path.relative(root(), file).replaceAll("\\", "/")
-  const parts = rel.split("/")
-  return parts.some((part) => dir.has(part) || (part.startsWith(".") && part.length > 1))
-}
+const word = "([A-Za-z_$][\\w$]*)"
+const before = "(export\\s+(?:default\\s+)?)?(?:declare\\s+)?"
+/** What a file declares at its own level or exports from a namespace. Variables inside functions are not structure. */
+const rules = [
+  ["function", `(?:async\\s+)?function\\s*\\*?\\s*${word}`],
+  ["class", `(?:abstract\\s+)?class\\s+${word}`],
+  ["interface", `interface\\s+${word}`],
+  ["type", `type\\s+${word}(?=\\s*[<=])`],
+  ["enum", `(?:const\\s+)?enum\\s+${word}`],
+  ["namespace", `namespace\\s+${word}`],
+  ["function", `(?:const|let|var)\\s+${word}\\s*=\\s*(?:async\\s*)?(?:function\\b|\\(|[\\w$]+\\s*=>)`],
+  ["const", `(?:const|let|var)\\s+(?!enum\\b)${word}`],
+].map(([kind, rule]) => ({ kind: kind!, rx: new RegExp(`^([ \\t]*)${before}${rule}`, "gm") }))
 
-function top(text: string): Array<{ name: string; kind: string }> {
-  const out: Array<{ name: string; kind: string }> = []
-  const seen = new Set<string>()
-  const add = (name: string, kind: string) => {
-    const key = `${kind}:${name}`
-    if (!name || seen.has(key)) return
-    seen.add(key)
-    out.push({ name, kind })
-  }
-
-  const re = [
-    [/^\s*(?:export\s+)?(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\b/gm, "function"],
-    [/^\s*(?:export\s+)?class\s+([A-Za-z_$][\w$]*)\b/gm, "class"],
-    [/^\s*(?:export\s+)?interface\s+([A-Za-z_$][\w$]*)\b/gm, "interface"],
-    [/^\s*(?:export\s+)?type\s+([A-Za-z_$][\w$]*)\b/gm, "type"],
-    [/^\s*(?:export\s+)?enum\s+([A-Za-z_$][\w$]*)\b/gm, "enum"],
-    [/^\s*(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][\w$]*)\b/gm, "const"],
-  ] as const
-
-  for (const [rx, kind] of re) {
-    for (const m of text.matchAll(rx)) {
-      add(m[1] ?? "", kind)
+function top(text: string): Local[] {
+  const out = new Map<string, Local>()
+  for (const rule of rules) {
+    for (const hit of text.matchAll(rule.rx)) {
+      const exported = !!hit[2]
+      if (!exported && (hit[1] || rule.kind === "const")) continue
+      const prev = out.get(hit[3]!)
+      out.set(hit[3]!, { name: hit[3]!, kind: prev?.kind ?? rule.kind, exported: exported || !!prev?.exported })
     }
   }
+  return [...out.values()]
+}
 
+function parts(text: string): Part[] {
+  const out: Part[] = []
+  // The text between the keyword and "from" can only be names, so an unrelated `export` does not run on to a later import.
+  for (const hit of text.matchAll(/^[ \t]*(?:import|export)\s+(?:type\s+)?([\w$*{},\s]+?)\s*\bfrom\s*['"]([^'"]+)['"]/gm)) {
+    const head = hit[1]!
+    const open = head.indexOf("{")
+    const lead = (open < 0 ? head : head.slice(0, open)).replace(/,\s*$/, "").trim()
+    out.push({
+      source: hit[2]!,
+      names:
+        open < 0
+          ? []
+          : head
+              .slice(open + 1, head.lastIndexOf("}"))
+              .split(",")
+              .map((bit) => bit.trim().replace(/^type\s+/, "").split(/\s+as\s+/)[0]!)
+              .filter(Boolean),
+      def: !!lead && !lead.startsWith("*"),
+    })
+  }
+  for (const hit of text.matchAll(/^[ \t]*import\s*['"]([^'"]+)['"]|\b(?:import|require)\(\s*['"]([^'"]+)['"]\s*\)/gm))
+    out.push({ source: hit[1] ?? hit[2]!, names: [], def: false })
   return out
 }
 
-function parts(text: string): Array<{ source: string; names: string[]; def: boolean }> {
-  const out: Array<{ source: string; names: string[]; def: boolean }> = []
-  const re = /^\s*(import|export)\s+([\s\S]*?)\s+from\s+['"]([^'"]+)['"]/gm
+function exported(text: string, local: Local[]): string[] {
+  const listed = [...text.matchAll(/^[ \t]*export\s+(?:type\s+)?\{([^}]*)\}/gm)]
+    .flatMap((hit) => hit[1]!.split(","))
+    .map((bit) => bit.trim().replace(/^type\s+/, "").split(/\s+as\s+/).at(-1)!)
+    .filter(Boolean)
+  return [
+    ...new Set([
+      ...local.filter((item) => item.exported).map((item) => item.name),
+      ...listed,
+      ...(/^[ \t]*export\s+default\b/m.test(text) ? ["default"] : []),
+    ]),
+  ]
+}
 
-  for (const m of text.matchAll(re)) {
-    const raw = (m[2] ?? "").trim()
-    const head = raw.startsWith("type ") ? raw.slice(5).trim() : raw
-    const source = m[3] ?? ""
-    const names: string[] = []
-    let def = false
-
-    if (head.startsWith("*")) {
-      out.push({ source, names, def })
-      continue
-    }
-
-    const body = head.startsWith("{") ? head.slice(1, head.lastIndexOf("}")) : head
-    const bits = body.split(",").map((item) => item.trim()).filter(Boolean)
-    for (const bit of bits) {
-      const [left, right] = bit.split(/\s+as\s+/i).map((item) => item.trim())
-      if (left) names.push(left)
-      if (!head.startsWith("{") && left && !right) def = true
-    }
-
-    if (!head.startsWith("{")) {
-      def = !head.includes("{")
-      if (head.includes("{")) def = true
-    }
-
-    out.push({ source, names, def })
+async function load(at: string): Promise<CodeIndex> {
+  const none: CodeIndex = { version: 2, files: [], symbols: [] }
+  const text = await fs.readFile(path.join(at, "index.json"), "utf-8").catch(() => "")
+  if (!text) return none
+  try {
+    const data = JSON.parse(text)
+    // Version 1 counted every local variable. It is replaced by the next refresh.
+    return data.version === 2 ? data : none
+  } catch {
+    return none
   }
+}
 
+async function walk(root: string, at: string, out: string[]): Promise<void> {
+  for (const item of await fs.readdir(path.join(root, at), { withFileTypes: true }).catch(() => [])) {
+    const next = at ? `${at}/${item.name}` : item.name
+    if (item.isDirectory() && !dir.has(item.name) && !item.name.startsWith(".")) await walk(root, next, out)
+    if (item.isFile() && code(next)) out.push(next)
+  }
+}
+
+/** Code files, without what git ignores and what the owner keeps confidential: names from here reach the model. */
+async function scan(root: string): Promise<string[]> {
+  const found = await Array.fromAsync(Ripgrep.files({ cwd: root, hidden: false, glob: ext.map((item) => `*${item}`) })).catch(async () => {
+    const out: string[] = []
+    await walk(root, "", out)
+    return out
+  })
+  const { Confidential } = await import("./watch/confidential")
+  const held = await Confidential.hidden()
+  return found
+    .map(posix)
+    .filter((file) => code(file) && !held.test(file))
+    .toSorted()
+}
+
+/** Runs `fn` over the list, a few at a time: opening thousands of files at once stalls the rest of the app. */
+async function pool<A, B>(list: A[], fn: (item: A) => Promise<B>): Promise<B[]> {
+  const out: B[] = []
+  for (let i = 0; i < list.length; i += 32) out.push(...(await Promise.all(list.slice(i, i + 32).map(fn))))
   return out
 }
 
-function exported(text: string, local: Array<{ name: string; kind: string }>): Set<string> {
-  const out = new Set<string>()
-  const add = (name: string) => {
-    if (name) out.add(name)
+/** Finds the file an import leads to among the known files. */
+async function resolver(root: string, known: Set<string>) {
+  const tried = new Map<string, Promise<Array<[string, string]>>>()
+  const probe = (at: string) => {
+    const file = path.posix.normalize(at)
+    // TypeScript sources are imported under the name they get when compiled.
+    const stems = [file, file.replace(/\.([mc]?)jsx?$/, ".$1ts"), file.replace(/\.jsx?$/, ".tsx")]
+    return [...stems, ...ext.flatMap((item) => [file + item, `${file}/index${item}`])].find((item) => known.has(item))
+  }
+  /** The `paths` of a tsconfig, as [prefix, folder] pairs. */
+  const paths = (at: string) => {
+    const hit = tried.get(at)
+    if (hit) return hit
+    const next = fs.readFile(path.join(root, at, "tsconfig.json"), "utf-8").then(
+      (text) => {
+        const opts = jsonc(text)?.compilerOptions
+        return Object.entries<unknown>(opts?.paths ?? {}).flatMap(([key, to]) =>
+          Array.isArray(to) && typeof to[0] === "string"
+            ? [[key.replace(/\*$/, ""), path.posix.join(at, opts.baseUrl ?? ".", to[0].replace(/\*$/, ""))] as [string, string]]
+            : [],
+        )
+      },
+      () => [],
+    )
+    tried.set(at, next)
+    return next
   }
 
-  if (/^\s*export\s+default\b/m.test(text)) add("default")
-
-  for (const m of text.matchAll(/^\s*export\s*\{([\s\S]*?)\}/gm)) {
-    const body = m[1] ?? ""
-    for (const bit of body.split(",").map((item) => item.trim()).filter(Boolean)) {
-      const [left] = bit.split(/\s+as\s+/i).map((item) => item.trim())
-      add(left ?? "")
+  return async (spec: string, file: string) => {
+    const from = path.posix.dirname(file)
+    if (spec.startsWith(".")) return probe(path.posix.join(from, spec))
+    if (spec.startsWith("/")) return probe(spec.slice(1))
+    for (let at = from; ; at = path.posix.dirname(at)) {
+      for (const [key, to] of await paths(at)) {
+        const hit = spec.startsWith(key) ? probe(path.posix.join(to, spec.slice(key.length))) : undefined
+        if (hit) return hit
+      }
+      const hit = spec.startsWith("@/") ? probe(path.posix.join(at, "src", spec.slice(2))) : undefined
+      if (hit) return hit
+      if (at === ".") return undefined
     }
   }
+}
 
-  for (const item of local) {
-    if (new RegExp(`^\\s*export\\s+.*\\b${item.name}\\b`, "m").test(text)) {
-      add(item.name)
-      continue
+/** `root` and `at` are fixed at the start: the current project can change while this runs. */
+async function update(root: string, at: string, force: boolean): Promise<CodeStats> {
+  const prev = await load(at)
+  const old = new Map(prev.files.map((file) => [file.path, file]))
+  const syms = Map.groupBy(prev.symbols, (item) => item.fileId)
+  const files = await scan(root)
+  let errors = 0
+  let changed = 0
+
+  const items = (
+    await pool(files, async (file): Promise<Item | undefined> => {
+      const full = path.join(root, file)
+      const stat = await fs.stat(full).catch(() => undefined)
+      const was = old.get(file)
+      if (stat && !force && was?.modified === stat.mtimeMs && was.size === stat.size && prev.parts?.[file])
+        return {
+          path: file,
+          modified: was.modified,
+          size: stat.size,
+          hash: was.hash,
+          parts: prev.parts[file],
+          locals: syms.get(was.id)?.filter((item) => item.kind !== "symbol") ?? [],
+          exports: was.exports,
+        }
+      if (stat && stat.size > MAX) return undefined
+      const text = stat && (await fs.readFile(full, "utf-8").catch(() => undefined))
+      if (text === undefined) {
+        errors++
+        return undefined
+      }
+      changed++
+      const locals = top(text)
+      return {
+        path: file,
+        modified: stat!.mtimeMs,
+        size: stat!.size,
+        hash: Hash.fast(text),
+        parts: parts(text),
+        locals,
+        exports: exported(text, locals),
+      }
+    })
+  ).filter((item) => item !== undefined)
+
+  if (!force && prev.parts && changed === 0 && items.length === prev.files.length)
+    return {
+      files: prev.files.length,
+      symbols: prev.symbols.length,
+      imports: prev.files.reduce((sum, file) => sum + file.imports.length, 0),
+      edges: prev.files.reduce((sum, file) => sum + file.imports.length + file.uses.length, 0),
+      errors,
+      changed,
     }
-    if (new RegExp(`^\\s*export\\s*\\{[\\s\\S]*\\b${item.name}\\b`, "m").test(text)) add(item.name)
+
+  // `a.ts` is known as `a`, unless `a.js` exists too.
+  const names = Map.groupBy(items, (item) => bare(item.path))
+  const ids = new Map(items.map((item) => [item.path, names.get(bare(item.path))!.length > 1 ? item.path : bare(item.path)]))
+  const exps = new Map(items.map((item) => [ids.get(item.path)!, new Set(item.exports)]))
+  const find = await resolver(root, new Set(ids.keys()))
+  const symbols = new Map<string, CodeSymbol>()
+  const mark = (fileId: string, name: string, kind: string, exported: boolean) => {
+    const id = `${fileId}#${name}`
+    if (!symbols.has(id)) symbols.set(id, { id, fileId, name, kind, exported })
+    return id
   }
-
-  return out
-}
-
-function title(file: string): string {
-  return name(file)
-}
-
-async function rootFile(spec: string, file: string): Promise<string | null> {
-  if (spec.startsWith(alias)) {
-    return await probe(path.join(root(), "src", spec.slice(alias.length)))
-  }
-  if (spec.startsWith("/")) {
-    return await probe(path.join(root(), spec.slice(1)))
-  }
-  if (!spec.startsWith(".")) return null
-  return await probe(path.resolve(path.dirname(file), spec))
-}
-
-async function probe(base: string): Promise<string | null> {
-  const list = new Set<string>([base])
-  if (!path.extname(base)) {
-    for (const item of ext) {
-      list.add(base + item)
-      list.add(path.join(base, "index" + item))
-    }
-  }
-
-  for (const item of list) {
-    const stat = await fs.stat(item).catch(() => null)
-    if (!stat || !stat.isFile()) continue
-    if (skip(item) || !code(item)) continue
-    return path.relative(root(), item).replaceAll("\\", "/")
-  }
-
-  return null
-}
-
-async function walk(dir: string, out: string[]): Promise<void> {
-  const items = await fs.readdir(dir, { withFileTypes: true }).catch(() => [])
   for (const item of items) {
-    const full = path.join(dir, item.name)
-    if (item.isDirectory()) {
-      if (skip(full)) continue
-      await walk(full, out)
-      continue
-    }
-    if (item.isFile() && code(full) && !skip(full)) out.push(full)
+    const id = ids.get(item.path)!
+    for (const local of item.locals) mark(id, local.name, local.kind, exps.get(id)!.has(local.name))
+    if (exps.get(id)!.has("default")) mark(id, "default", "symbol", true)
   }
-}
 
-async function scan(): Promise<string[]> {
-  const out: string[] = []
-  await walk(root(), out)
-  return out
-}
-
-async function read(file: string): Promise<Item | null> {
-  const stat = await fs.stat(file).catch(() => null)
-  if (!stat || !stat.isFile()) return null
-
-  const text = await fs.readFile(file, "utf-8").catch(() => "")
-  if (!text) return null
-
-  const local = top(text)
-  return {
-    file,
-    id: id(file),
-    text: clean(text),
-    stat,
-    imports: parts(text),
-    locals: local,
-    exports: exported(text, local),
-    default: /^\s*export\s+default\b/m.test(text),
-  }
-}
-
-async function write(data: CodeIndex): Promise<void> {
-  await sync(
-    lock.then(async () => {
-      await fs.mkdir(base(), { recursive: true })
-      await fs.writeFile(file(), JSON.stringify(data, null, 2))
-    }).catch((err) => console.warn("Failed to write codegraph index", err)),
+  const list = await Promise.all(
+    items.map(async (item): Promise<CodeFile> => {
+      const id = ids.get(item.path)!
+      const imports = new Set<string>()
+      const uses = new Set<string>()
+      for (const part of item.parts) {
+        const to = ids.get((await find(part.source, item.path)) ?? "")
+        if (!to || to === id) continue
+        imports.add(to)
+        for (const name of part.names) if (exps.get(to)!.has(name)) uses.add(mark(to, name, "symbol", true))
+        if (part.def) uses.add(mark(to, "default", "symbol", true))
+      }
+      return {
+        id,
+        path: item.path,
+        kind: "file",
+        title: title(item.path),
+        hash: item.hash,
+        imports: [...imports],
+        uses: [...uses],
+        exports: item.exports,
+        symbols: item.locals.map((local) => local.name),
+        modified: item.modified,
+        size: item.size,
+      }
+    }),
   )
+
+  const data: CodeIndex = {
+    version: 2,
+    files: list.toSorted((a, b) => a.title.localeCompare(b.title) || a.path.localeCompare(b.path)),
+    symbols: [...symbols.values()].toSorted((a, b) => a.fileId.localeCompare(b.fileId) || a.name.localeCompare(b.name)),
+    parts: Object.fromEntries(items.map((item) => [item.path, item.parts])),
+  }
+  await fs.mkdir(at, { recursive: true })
+  // Generated, so it stays out of the project's changes.
+  await fs.writeFile(path.join(at, ".gitignore"), "*\n")
+  // A reader never sees a half-written index.
+  const file = path.join(at, "index.json")
+  const temp = `${file}.${process.pid}.tmp`
+  await fs.writeFile(temp, JSON.stringify(data))
+  await fs.rename(temp, file)
+
+  const imports = list.reduce((sum, item) => sum + item.imports.length, 0)
+  return { files: list.length, symbols: symbols.size, imports, edges: imports + list.reduce((sum, item) => sum + item.uses.length, 0), errors, changed }
+}
+
+/** One update per project at a time. */
+function start(force: boolean) {
+  const at = base()
+  const run = runs.get(at)
+  if (run) return run
+  const next = update(root(), at, force).finally(() => runs.delete(at))
+  runs.set(at, next)
+  return next
 }
 
 function score(file: CodeFile, key: string): number {
@@ -305,13 +401,7 @@ function density(file: CodeFile): number {
 
 export namespace Codegraph {
   export async function readIndex(): Promise<CodeIndex> {
-    const text = await fs.readFile(file(), "utf-8").catch(() => "")
-    if (!text) return { version: 1, files: [], symbols: [] }
-    try {
-      return JSON.parse(text) as CodeIndex
-    } catch {
-      return { version: 1, files: [], symbols: [] }
-    }
+    return load(base())
   }
 
   export function basePath(): string {
@@ -328,9 +418,9 @@ export namespace Codegraph {
       for (const to of file.uses) edges.push({ from: file.id, to, type: "uses" })
     }
 
+    const files = new Map(idx.files.map((file) => [file.id, file]))
     for (const sym of idx.symbols) {
-      const file = idx.files.find((item) => item.id === sym.fileId)
-      nodes.push({ id: sym.id, path: file?.path ?? sym.fileId, kind: "symbol", title: sym.name })
+      nodes.push({ id: sym.id, path: files.get(sym.fileId)?.path ?? sym.fileId, kind: "symbol", title: sym.name })
       edges.push({ from: sym.fileId, to: sym.id, type: "declares" })
     }
 
@@ -352,135 +442,18 @@ export namespace Codegraph {
       .slice(0, limit)
   }
 
-  export async function rebuild(): Promise<{ files: number; symbols: number; imports: number; edges: number; errors: number }> {
-    const files = await scan()
-    const list: CodeFile[] = []
-    const sym = new Map<string, CodeSymbol>()
-    const seen = new Set<string>()
-    let errors = 0
-    let imports = 0
-    let edges = 0
+  /** Reads every file again. */
+  export async function rebuild(): Promise<CodeStats> {
+    return start(true)
+  }
 
-    const items = new Map<string, Item>()
-    for (const item of await Promise.all(files.map((file) => read(file)))) {
-      if (!item) {
-        errors++
-        continue
-      }
-      items.set(item.id, item)
-      list.push({
-        id: item.id,
-        path: path.relative(root(), item.file).replaceAll("\\", "/"),
-        kind: "file",
-        title: title(item.file),
-        hash: Hash.fast(item.text),
-        imports: [],
-        uses: [],
-        exports: [...item.exports],
-        symbols: item.locals.map((local) => local.name),
-        modified: item.stat.mtimeMs,
-      })
-    }
-
-    const ref = new Map<string, string>()
-    for (const item of list) {
-      ref.set(item.id, item.id)
-      ref.set(item.path, item.id)
-      ref.set(path.basename(item.path, path.extname(item.path)).toLowerCase(), item.id)
-    }
-
-    const exp = new Map<string, Set<string>>()
-    for (const item of items.values()) exp.set(item.id, item.exports)
-
-    for (const item of items.values()) {
-      const file = list.find((entry) => entry.id === item.id)
-      if (!file) continue
-      if (item.default && !file.exports.includes("default")) file.exports.push("default")
-      if (item.default) {
-        const id = `${item.id}#default`
-        if (!sym.has(id)) {
-          sym.set(id, {
-            id,
-            fileId: item.id,
-            name: "default",
-            kind: "symbol",
-            exported: true,
-          })
-        }
-      }
-
-      for (const local of item.locals) {
-        const symbol = {
-          id: `${item.id}#${local.name}`,
-          fileId: item.id,
-          name: local.name,
-          kind: local.kind,
-          exported: item.exports.has(local.name) || item.default && local.name === "default",
-        }
-        sym.set(symbol.id, symbol)
-      }
-
-      for (const part of item.imports) {
-        const to = await rootFile(part.source, item.file)
-        if (!to) continue
-        const target = ref.get(to)
-        if (!target) continue
-        if (!file.imports.includes(target) && target !== file.id) file.imports.push(target)
-        imports++
-        edges++
-
-        for (const name of part.names) {
-          if (!exp.get(target)?.has(name)) continue
-          const id = `${target}#${name}`
-          if (!seen.has(id)) {
-            seen.add(id)
-            if (!sym.has(id)) {
-              sym.set(id, {
-                id,
-                fileId: target,
-                name,
-                kind: "symbol",
-                exported: true,
-              })
-            }
-          }
-          if (!file.uses.includes(id)) file.uses.push(id)
-          edges++
-        }
-
-        if (part.def) {
-          const id = `${target}#default`
-          if (!seen.has(id)) {
-            seen.add(id)
-            if (!sym.has(id)) {
-              sym.set(id, {
-                id,
-                fileId: target,
-                name: "default",
-                kind: "symbol",
-                exported: true,
-              })
-            }
-          }
-          if (!file.uses.includes(id)) file.uses.push(id)
-          edges++
-        }
-      }
-    }
-
-    await write({
-      version: 1,
-      files: list.sort((a, b) => a.title.localeCompare(b.title) || a.path.localeCompare(b.path)),
-      symbols: [...sym.values()].sort((a, b) => a.fileId.localeCompare(b.fileId) || a.name.localeCompare(b.name)),
+  /** Reads what changed. A project without saved state is left alone, so nothing appears in it unasked. */
+  export async function refresh(): Promise<CodeStats | undefined> {
+    if (!(await fs.stat(CyxPaths.projectDir()).catch(() => undefined))) return undefined
+    return start(false).catch((err) => {
+      log.warn("could not refresh the code index", { error: err })
+      return undefined
     })
-
-    return {
-      files: list.length,
-      symbols: sym.size,
-      imports,
-      edges,
-      errors,
-    }
   }
 
   export async function get(id: string): Promise<CodeFile | undefined> {

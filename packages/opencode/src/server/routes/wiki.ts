@@ -6,6 +6,8 @@ import { Instance } from "../../project/instance"
 import { Filesystem } from "../../util/filesystem"
 import { errors } from "../error"
 import { lazy } from "../../util/lazy"
+import { Codegraph } from "../../cyxcode/codegraph"
+import { Graph } from "../../cyxcode/graph"
 import { Wiki } from "../../cyxcode/wiki"
 
 const page = z.object({
@@ -180,7 +182,9 @@ export const WikiRoutes = lazy(() =>
       ),
       async (c) => {
         const body = c.req.valid("json") ?? {}
-        const stats = await Wiki.rebuild({ force: body.force ?? false })
+        // "Read files again" means the code too: the graph shows both.
+        const [stats] = await Promise.all([Wiki.rebuild({ force: body.force ?? false }), Codegraph.refresh()])
+        Graph.forget()
         return c.json(stats)
       },
     )

@@ -252,7 +252,7 @@ function Canvas(props: { view: ReturnType<typeof pickNodes>; data: GraphData; go
               classes: edge.from === view.root || edge.to === view.root ? "act" : "",
             })),
           ])
-          cy.layout({
+          const layout = cy.layout({
             name: "cose",
             animate: still ? false : "end",
             animationDuration: 550,
@@ -265,7 +265,10 @@ function Canvas(props: { view: ReturnType<typeof pickNodes>; data: GraphData; go
             componentSpacing: 90,
             gravity: 0.25,
             numIter: view.nodes.length > 100 ? 300 : 600,
-          } as unknown as cytoscape.LayoutOptions).run()
+          } as unknown as cytoscape.LayoutOptions)
+          // The box can change size while the nodes are still moving.
+          layout.one("layoutstop", () => cy?.animate({ fit: { eles: cy.elements(), padding: 50 }, duration: still ? 0 : 250 }))
+          layout.run()
         })
       },
     ),

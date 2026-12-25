@@ -263,6 +263,8 @@ CyxCode also scans project source files into a lightweight code graph.
 - file-to-symbol links for named and default imports
 - top-level symbols declared in each code file
 
+It reads JavaScript and TypeScript files, and skips what git ignores and what is marked confidential.
+
 ### Where it lives
 
 The code graph index is stored in:
@@ -279,7 +281,7 @@ The code graph index is stored in:
 
 ### Usage
 
-1. Let CyxCode scan the repo, or call `POST /experimental/codegraph/rebuild`.
+1. Open the project: CyxCode reads the files that changed since last time. `POST /experimental/codegraph/rebuild` reads all of them again.
 2. Open the dashboard or query the API to inspect files and relationships.
 3. Use the graph to see which files import which modules and symbols.
 
