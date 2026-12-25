@@ -109,16 +109,17 @@ else
         ;;
     esac
 
-    archive_ext=".zip"
-    if [ "$os" = "linux" ]; then
-      archive_ext=".tar.gz"
+    # Only the Windows package is a ZIP.
+    archive_ext=".tar.gz"
+    if [ "$os" = "windows" ]; then
+      archive_ext=".zip"
     fi
 
     target="$os-$arch"
     filename="$APP-$target$archive_ext"
 
 
-    if [ "$os" = "linux" ]; then
+    if [ "$archive_ext" = ".tar.gz" ]; then
         if ! command -v tar >/dev/null 2>&1; then
              echo -e "${RED}Error: 'tar' is required but not installed.${NC}"
              exit 1
@@ -237,7 +238,7 @@ download_with_progress() {
     trap "trap - RETURN; rm -f \"$tracefile\"; printf '\033[?25h' >&4; exec 4>&-" RETURN
 
     (
-        curl --trace-ascii "$tracefile" -s -L -o "$output" "$url"
+        curl --trace-ascii "$tracefile" -s -fL -o "$output" "$url"
     ) &
     local curl_pid=$!
 
@@ -281,10 +282,10 @@ download_and_install() {
 
     if [[ "$os" == "windows" ]] || ! [ -t 2 ] || ! download_with_progress "$url" "$tmp_dir/$filename"; then
         # Fallback to standard curl on Windows, non-TTY environments, or if custom progress fails
-        curl -# -L -o "$tmp_dir/$filename" "$url"
+        curl -# -fL -o "$tmp_dir/$filename" "$url"
     fi
 
-    if [ "$os" = "linux" ]; then
+    if [ "$archive_ext" = ".tar.gz" ]; then
         tar -xzf "$tmp_dir/$filename" -C "$tmp_dir"
     else
         unzip -q "$tmp_dir/$filename" -d "$tmp_dir"

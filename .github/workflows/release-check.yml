@@ -43,6 +43,15 @@ jobs:
       FILE: ${{ matrix.file }}
 
     steps:
+      - uses: actions/checkout@v7
+
+      - name: Install with the public command
+        run: |
+          export HOME="$RUNNER_TEMP/home"
+          mkdir -p "$HOME"
+          bash ./install --version "$TAG" --no-modify-path
+          test "$("$HOME/.opencode/bin/cyxcode" --version | tr -d '\r')" = "${TAG#v}"
+
       - name: Download and verify
         run: |
           gh release download "$TAG" -p "$FILE" -p checksums.sha256
