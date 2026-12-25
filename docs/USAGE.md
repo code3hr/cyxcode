@@ -658,7 +658,7 @@ The dashboard has five areas:
 | Watch | `/dashboard/watch` | Everything the agent touched, alerts, what was sent to models, and the rules |
 | Knowledge | `/dashboard/notes` | Notes and docs, project memory with its privacy, and the graph |
 | Security | `/dashboard/findings` | Findings, scans and repeating scans (monitors) |
-| Usage | `/dashboard/usage` | Tokens and cost per model, and errors solved without a model |
+| Usage | `/dashboard/usage` | Tokens and cost per model, and the errors CyxCode already knew |
 
 It shows the folder CyxCode was started in. The Knowledge button in the web app
 opens it for the project you are working in; for any other project, add

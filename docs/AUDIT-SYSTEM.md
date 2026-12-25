@@ -351,7 +351,7 @@ $ cyxcode report --last 7d
 
 ## Dashboard
 
-The numbers this page describes are shown at `/dashboard/usage`, under "Solved without a model".
+The numbers this page describes are shown at `/dashboard/usage`, under "Errors CyxCode already knew".
 
 ---
 

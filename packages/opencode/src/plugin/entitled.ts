@@ -73,7 +73,7 @@ export namespace Entitled {
     // Read each time, not from Flag, so a test can switch it on.
     if (process.env.CYXCODE_DISABLE_MODELS_FETCH || process.env.CYXCODE_MODELS_PATH) return
     const file = path.join(Global.Path.cache, `account-models-${Hash.fast(input.url + input.account)}.json`)
-    const last = await Filesystem.readJson<{ time: number; list: List }>(file).catch(() => undefined)
+    const last = await Filesystem.internal(() => Filesystem.readJson<{ time: number; list: List }>(file)).catch(() => undefined)
     if (last?.list && Date.now() - last.time < fresh) return last.list
 
     const load = Http.fetch(input.url, { headers: input.headers, signal: AbortSignal.timeout(5000) })
@@ -83,7 +83,7 @@ export namespace Entitled {
           log.warn("no model list", { url: input.url, status: res.status })
           return
         }
-        await Filesystem.write(file, JSON.stringify({ time: Date.now(), list }))
+        await Filesystem.internal(() => Filesystem.write(file, JSON.stringify({ time: Date.now(), list })))
         return list
       })
       .catch((error) => {

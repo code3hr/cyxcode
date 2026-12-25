@@ -12,7 +12,7 @@ export default function Usage() {
 
   return (
     <div class="page">
-      <Head title="Usage" lead="What this project's chats cost, and what CyxCode saved by recognising errors itself.">
+      <Head title="Usage" lead="What this project's chats cost, and what CyxCode saved by recognising errors.">
         <Segment label="Period" value={period()} items={periods} pick={setPeriod} />
       </Head>
 
@@ -66,7 +66,7 @@ export default function Usage() {
         }}
       </Load>
 
-      <Panel title="Solved without a model" note="When a command fails in a way CyxCode knows, it gives the fix itself and no tokens are spent.">
+      <Panel title="Errors CyxCode already knew" note="When a command fails in a way CyxCode knows, it supplies the fix, so the model does not spend tokens working it out.">
         <Load of={report} rows={2}>
           {(data) => {
             const out = () => data().report

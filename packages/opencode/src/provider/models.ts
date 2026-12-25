@@ -101,7 +101,7 @@ export namespace ModelsDev {
   }
 
   export const Data = lazy(async () => {
-    const result = await Filesystem.readJson(Flag.CYXCODE_MODELS_PATH ?? filepath).catch(() => {})
+    const result = await Filesystem.internal(() => Filesystem.readJson(Flag.CYXCODE_MODELS_PATH ?? filepath)).catch(() => {})
     if (result) return result
     // @ts-ignore
     const snapshot = await import("./models-snapshot.js")
@@ -130,7 +130,8 @@ export namespace ModelsDev {
       })
     })
     if (result && result.ok) {
-      await Filesystem.write(filepath, await result.text())
+      const text = await result.text()
+      await Filesystem.internal(() => Filesystem.write(filepath, text))
       ModelsDev.Data.reset()
     }
   }

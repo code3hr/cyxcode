@@ -191,7 +191,7 @@ export namespace Storage {
   }
 
   async function withErrorHandling<T>(body: () => Promise<T>) {
-    return body().catch((e) => {
+    return Filesystem.internal(body).catch((e) => {
       if (!(e instanceof Error)) throw e
       const errnoException = e as NodeJS.ErrnoException
       if (errnoException.code === "ENOENT") {

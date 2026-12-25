@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "async_hooks"
 import { chmod, mkdir, readFile, writeFile } from "fs/promises"
 import { createWriteStream, existsSync, statSync } from "fs"
 import { lookup } from "mime-types"
@@ -7,7 +8,10 @@ import { Readable } from "stream"
 import { pipeline } from "stream/promises"
 import { Glob } from "./glob"
 
+const own = new AsyncLocalStorage<true>()
+
 async function note(input: { kind: "file.read" | "file.write"; path: string; bytes?: number }) {
+  if (own.getStore()) return
   const { CyxWatch } = await import("@/cyxcode/watch")
   return CyxWatch.note(input)
 }
@@ -18,6 +22,11 @@ async function enforce(input: { permission: string; patterns: string[]; metadata
 }
 
 export namespace Filesystem {
+  /** For files CyxCode keeps for itself, such as its caches: CyxWatch records what the agent touches, not these. */
+  export function internal<T>(fn: () => Promise<T>) {
+    return own.run(true, fn)
+  }
+
   // Fast sync version for metadata checks
   export async function exists(p: string): Promise<boolean> {
     return existsSync(p)

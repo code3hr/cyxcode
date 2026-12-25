@@ -34,7 +34,7 @@ export default function Overview() {
       out.push({
         icon: "shield",
         text: `${plural(open, "serious finding")} still open`,
-        more: "Rated critical or high in a security scan",
+        more: "Rated critical or high in security scans, across all your projects",
         href: "/findings",
       })
     for (const item of monitors.data()?.monitors ?? []) {

@@ -59,7 +59,7 @@ export namespace Auth {
       const all = Effect.fn("Auth.all")(() =>
         Effect.tryPromise({
           try: async () => {
-            const data = await Filesystem.readJson<Record<string, unknown>>(file).catch(() => ({}))
+            const data = await Filesystem.internal(() => Filesystem.readJson<Record<string, unknown>>(file)).catch(() => ({}))
             return Record.filterMap(data, (value) => Result.fromOption(decode(value), () => undefined))
           },
           catch: fail("Failed to read auth data"),
@@ -76,7 +76,7 @@ export namespace Auth {
         if (norm !== key) delete data[key]
         delete data[norm + "/"]
         yield* Effect.tryPromise({
-          try: () => Filesystem.writeJson(file, { ...data, [norm]: info }, 0o600),
+          try: () => Filesystem.internal(() => Filesystem.writeJson(file, { ...data, [norm]: info }, 0o600)),
           catch: fail("Failed to write auth data"),
         })
       })
@@ -87,7 +87,7 @@ export namespace Auth {
         delete data[key]
         delete data[norm]
         yield* Effect.tryPromise({
-          try: () => Filesystem.writeJson(file, data, 0o600),
+          try: () => Filesystem.internal(() => Filesystem.writeJson(file, data, 0o600)),
           catch: fail("Failed to write auth data"),
         })
       })

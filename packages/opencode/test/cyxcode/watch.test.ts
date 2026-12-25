@@ -21,6 +21,7 @@ import { MessageID, SessionID } from "../../src/session/schema"
 import { LLM } from "../../src/session/llm"
 import { WatchPolicy } from "../../src/cyxcode/watch/policy"
 import { createWatchRoutes } from "../../src/server/watch"
+import { Storage } from "../../src/storage/storage"
 import { Global } from "../../src/global"
 import { close as closeRecall } from "../../src/cyxcode/recall/db"
 import { disable as disableRecall } from "../../src/cyxcode/recall/embedder"
@@ -602,6 +603,24 @@ describe("CyxWatch", () => {
     expect((await list("")).some((item) => item.path === file)).toBe(true)
     expect((await list("?active=true")).some((item) => item.path === file)).toBe(false)
     expect((await list("?text=outside")).map((item) => item.path)).toEqual([file])
+  })
+
+  test("CyxCode's housekeeping in a chat is not logged, but the agent opening the same file is", async () => {
+    const file = path.join(Global.Path.cache, "housekeeping.json")
+    await CyxWatch.scope({
+      sessionID: "ses_house",
+      messageID: "msg_house",
+      prompt: "house",
+      fn: async () => {
+        await Filesystem.internal(() => Filesystem.write(file, "{}"))
+        await Filesystem.internal(() => Filesystem.readJson(file))
+        await Storage.write(["session_diff", "ses_house"], [])
+        await Filesystem.readText(file)
+      },
+    })
+    await Bun.sleep(200)
+    const rows = await CyxWatch.query({ sessionID: "ses_house" })
+    expect(rows.map((item) => [item.kind, item.path])).toEqual([["file.read", file]])
   })
 
   test("report counts events over time", async () => {
