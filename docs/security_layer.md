@@ -523,7 +523,13 @@ Known limits:
   model that is not trusted (without a `confidential` section: not on this
   computer), and put back in file changes and shell commands. Only known formats
   and sentences such as "my password is ..." are recognized (`secrets.ts`). A
-  command that is given the real value can pass it on.
+  command that is given the real value can pass it on. Known values are also
+  hidden in CyxCode's own logs, but the session itself keeps what you typed.
+- The sandbox (`sandbox.ts`) covers shell commands, not MCP servers or plugins.
+  With the network on, a command reaches programs that listen on this computer,
+  including an X11 display that needs no key. On Linux, sockets outside `/tmp`,
+  `/run` and the hidden folders can be reached, and a git file that did not exist
+  before (`.git/commondir`) is removed within about 0.1 seconds, not prevented.
 - File names can be visible in shell output.
 - What a provider does with the text it receives is governed by its terms.
 - MCP servers and web tools can be given text by a trusted model.

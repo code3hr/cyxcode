@@ -1,4 +1,5 @@
 import type { Tree } from "web-tree-sitter"
+import { Secrets } from "./secrets"
 
 /**
  * Puts real values into a bash command. The model only sees a stand-in, so it cannot know that a password has a `$`
@@ -7,10 +8,11 @@ import type { Tree } from "web-tree-sitter"
 export function quote(tree: Tree, command: string, ids: RegExp, find: (id: string) => string | undefined) {
   const hits = [...command.matchAll(ids)].flatMap((hit) => {
     const value = find(hit[0])
-    return value === undefined ? [] : [{ start: hit.index, end: hit.index + hit[0].length, value }]
+    return value === undefined ? [] : [{ id: hit[0], start: hit.index, end: hit.index + hit[0].length, value }]
   })
   const parts = hits.map((hit) => ({ ...hit, text: place(tree, hit) }))
   if (parts.some((part) => part.text === undefined)) return
+  parts.forEach((part) => Secrets.place(part.id, part.text!))
   return parts.reduceRight((out, part) => out.slice(0, part.start) + part.text + out.slice(part.end), command)
 }
 

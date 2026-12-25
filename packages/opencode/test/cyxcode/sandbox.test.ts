@@ -297,7 +297,8 @@ describe.skipIf(!works)("sandbox at work", () => {
       const evil = path.join(project, "evil")
       await fs.mkdir(evil, { recursive: true })
       const out = await run("echo ../evil > .git/commondir; sleep 1; cat .git/commondir")
-      expect(out.output).toContain("blocked")
+      // Linux sets the file aside, macOS does not let it be made.
+      expect(out.output).toMatch(/blocked|not permitted/)
       expect(await Bun.file(path.join(project, ".git", "commondir")).exists()).toBe(false)
       await run("mkdir -p .git/modules/a; echo x > .git/config.worktree")
       expect(await Bun.file(path.join(project, ".git", "config.worktree")).exists()).toBe(false)

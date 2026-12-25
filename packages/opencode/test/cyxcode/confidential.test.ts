@@ -327,6 +327,8 @@ describe("tools", () => {
       const log = await Bun.file(path.join(dir, ".cyxcode/cyxwatch/events.jsonl")).text()
       expect(log).toContain("SECRET_")
       expect(log).not.toContain("Tr0ub4dor")
+      await CyxWatch.turn({ text: "my password is Qq77&zz" })
+      expect(await Bun.file(path.join(dir, ".cyxcode/cyxwatch/events.jsonl")).text()).not.toContain("Qq77")
     }))
 
   test("a typed password stays hidden when it is repeated, read back or given as an answer", () =>

@@ -277,9 +277,7 @@ export namespace Confidential {
       args = walk(args, (text) => text.replace(HELD, (id) => Secrets.names.get(id) ?? id)) as T
     const ready = async () => {
       if (tool !== "bash" || command === undefined || str("command")[0] === command) return args
-      const real = await fill(command)
-      Secrets.wrote(real, command)
-      return { ...args, command: real }
+      return { ...args, command: await fill(command) }
     }
     if (!cfg?.paths.length) return ready()
 

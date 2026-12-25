@@ -609,7 +609,7 @@ function entry(
   if (input.permission === "bash" || input.permission === "sandbox") {
     return {
       kind: "shell.command",
-      cmd: Secrets.shown(str("command") ?? input.patterns[0]),
+      cmd: str("command") ?? input.patterns[0],
       risk: out.risk,
       flags: out.flags,
       decision: out.decision,
@@ -651,7 +651,14 @@ function entry(
   }
 }
 
-function persistSync(entry: WatchEntry) {
+/** The log is a file like any other: what the user typed as a password stays out of it. */
+function veil(entry: WatchEntry): WatchEntry {
+  const text = (value?: string) => value && Secrets.veil(value)
+  return { ...entry, prompt: text(entry.prompt), text: text(entry.text), cmd: text(entry.cmd), path: text(entry.path) }
+}
+
+function persistSync(raw: WatchEntry) {
+  const entry = veil(raw)
   buf.push(entry)
   if (buf.length > 1000) buf.shift()
 
@@ -726,7 +733,8 @@ async function persist(entry: WatchEntry) {
   })
 }
 
-async function store(entry: WatchEntry) {
+async function store(raw: WatchEntry) {
+  const entry = veil(raw)
   buf.push(entry)
   if (buf.length > 1000) buf.shift()
 
@@ -890,7 +898,7 @@ export namespace CyxWatch {
       messageID: scope?.messageID,
       prompt: scope?.prompt,
       path: input.path,
-      cmd: input.cmd && Secrets.shown(input.cmd),
+      cmd: input.cmd,
       bytes: input.bytes,
       risk: out.risk,
       flags: out.flags,

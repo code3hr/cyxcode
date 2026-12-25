@@ -70,6 +70,15 @@ describe("secrets in a sentence", () => {
     },
   )
 
+  test("a log line has no typed password, also as it was written into a command", () => {
+    Secrets.names.set("SECRET_00000000aa", 'pa"$x9')
+    Secrets.place("SECRET_00000000aa", 'pa\\"\\$x9')
+    const line = `args=${JSON.stringify(["my password is hunter2!"])} pattern=echo "pa\\"\\$x9" real=pa"$x9 json=${JSON.stringify('pa"$x9')}`
+    expect(Secrets.veil(line)).not.toMatch(/hunter2|x9/)
+    expect(Secrets.veil("service=bus type=session.updated publishing")).toBe("service=bus type=session.updated publishing")
+    Secrets.names.delete("SECRET_00000000aa")
+  })
+
   test("a known value is hidden wherever it stands on its own", () => {
     const known = new Map([["hunter2!", "X"], ["ab1", "Y"]])
     expect(Secrets.cover("bob / hunter2!, hunter2!x, ab1", known)).toBe("bob / X, hunter2!x, ab1")

@@ -30,25 +30,26 @@ With the sandbox on, the system itself stops a command that the AI runs from cha
 
 | A command | In the sandbox |
 | --- | --- |
-| The project, temporary files, package downloads | Can be changed |
+| The project, its own temporary folder, package downloads | Can be changed |
 | Everything else on your computer | Can be read, not changed |
-| SSH and cloud keys, GitHub sign-in, browser data, CyxCode's own data | Not visible |
+| The usual places for SSH and cloud keys, GitHub and npm sign-ins and browser data; CyxCode's own data | Not visible |
 | Variables with names like `..._TOKEN` or `..._API_KEY` | Not visible |
-| Git hooks, git settings, CyxCode's settings in the project | Cannot be changed |
+| The project's git hooks and git settings, CyxCode's settings in it | Cannot be changed |
 
-Some commands need more, such as `git push`. The AI then asks you, with a reason, and you decide. To stop being asked for one kind of command, or to open a folder:
+Some commands need more, such as `git push`. The AI then asks you, with a reason, and you decide. To stop being asked for one kind of command, to open a folder, to show a hidden file, or to hide one more:
 
 ```json
 {
-  "sandbox": { "write": ["~/shared"], "network": true },
+  "sandbox": { "write": ["~/shared"], "read": ["~/.npmrc"], "hide": ["~/private"] },
   "permission": { "sandbox": { "*": "ask", "git push *": "allow" } }
 }
 ```
 
 - **Linux** needs the package `bubblewrap`. Some systems, such as Ubuntu 24.04, can block it until you allow it in AppArmor. CyxCode then asks before every command.
 - **Windows** has no sandbox yet. If you switch it on there, CyxCode asks before every command instead.
+- **CyxCode's server** (`cyxcode serve` and `cyxcode web`) needs a password in `CYXCODE_SERVER_PASSWORD`. Without one, a command could use the server to get out, so CyxCode asks before every command.
 - Only your own settings count here. A project you download cannot switch the sandbox off or let commands out.
-- It covers the commands the AI runs, not the ones you type yourself, and not MCP servers or plugins. Commands can still use the network unless you set `network` to `false`, and files in the project itself can be changed or sent.
+- It covers the commands the AI runs, not the ones you type yourself, and not MCP servers or plugins. Commands can still use the network unless you set `network` to `false`. They can then reach other programs that listen on your computer, and files in the project can be changed or sent.
 
 ## Add your own rule
 
@@ -83,7 +84,9 @@ cyxcode watch protect --allow "anthropic/*"
 
 *From version 3.3.0.* When you type a password or a key, an online model does not get it. It sees a stand-in such as `SECRET_1a2b3c4d5e`. If the model writes that into a file or a command, CyxCode puts the real value there, so "put this key in `.env`" still works. You need no setting for this. Models on your own computer get what you typed.
 
-CyxCode recognises the usual key formats, `NAME_TOKEN=...` lines, and sentences such as "my password is ...". It cannot recognise everything: a password of plain letters, or one without a word like "password" before it, is sent. A command that uses the real value can also pass it on.
+Once CyxCode knows a password, it hides it everywhere in that chat, also when the model reads it back from a file. If the real value can no longer be found, nothing is written and you are asked to type it again.
+
+CyxCode recognises the usual key formats, `NAME_TOKEN=...` lines, and sentences such as "my password is ...". It cannot recognise everything: a password of plain letters, or one without a word like "password" near it, is sent. Passwords under six characters are only hidden in the sentence that names them. A command that uses the real value can also pass it on.
 
 > **Your ideas are sent.** What you describe in a message goes to the model. Only the names on your list are replaced.
 

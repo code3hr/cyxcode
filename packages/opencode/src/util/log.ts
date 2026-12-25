@@ -4,6 +4,7 @@ import { createWriteStream } from "fs"
 import { Global } from "../global"
 import z from "zod"
 import { Glob } from "./glob"
+import { Secrets } from "../cyxcode/secrets"
 
 export namespace Log {
   export const Level = z.enum(["DEBUG", "INFO", "WARN", "ERROR"]).meta({ ref: "LogLevel", description: "Log level" })
@@ -124,7 +125,8 @@ export namespace Log {
       const next = new Date()
       const diff = next.getTime() - last
       last = next.getTime()
-      return [next.toISOString().split(".")[0], "+" + diff + "ms", prefix, message].filter(Boolean).join(" ") + "\n"
+      const line = [next.toISOString().split(".")[0], "+" + diff + "ms", prefix, message].filter(Boolean).join(" ")
+      return Secrets.veil(line) + "\n"
     }
     const result: Logger = {
       debug(message?: any, extra?: Record<string, any>) {

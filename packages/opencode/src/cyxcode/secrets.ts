@@ -92,17 +92,20 @@ export namespace Secrets {
   /** The real value behind each stand-in. */
   export const names = new Map<string, string>()
 
-  // A command with real values in it, and the same command as the model wrote it.
-  const written = new Map<string, string>()
+  // How a value was written into a command, for example with a sign escaped.
+  const placed = new Map<string, string>()
 
-  export function wrote(real: string, text: string) {
-    if (real === text) return
-    written.set(real, text)
-    if (written.size > 200) written.delete(written.keys().next().value!)
+  export function place(id: string, text: string) {
+    if (id.startsWith("SECRET_")) placed.set(text, id)
   }
 
-  /** A command as it may be written to a log. */
-  export const shown = (cmd: string) => written.get(cmd) ?? cmd
+  /** Text for a log on this computer: without what the user typed as a password or key. */
+  export function veil(text: string) {
+    const known = [...names].filter(([id]) => id.startsWith("SECRET_")).map(([id, value]): [string, string] => [value, id])
+    const all = [...known, ...placed]
+    const json = all.map(([value, id]): [string, string] => [JSON.stringify(value).slice(1, -1), id])
+    return redact(cover(text, new Map([...json, ...all])), () => "[hidden]", true).content
+  }
 
   /** Hides values that are already known, wherever they turn up. Short ones would hit ordinary words. */
   export function cover(text: string, values: Map<string, string>) {
