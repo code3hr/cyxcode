@@ -24,7 +24,7 @@ jobs:
             file: cyxcode-linux-arm64.tar.gz
           - os: macos-15-intel
             file: cyxcode-darwin-x64.tar.gz
-          - os: macos-15
+          - os: macos-26
             file: cyxcode-darwin-arm64.tar.gz
           - os: windows-latest
             file: cyxcode-windows-x64.zip
