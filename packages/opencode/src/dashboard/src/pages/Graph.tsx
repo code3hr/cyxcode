@@ -1,1027 +1,313 @@
 import cytoscape from "cytoscape"
-import { Component, For, Show, createEffect, createMemo, createSignal, onCleanup } from "solid-js"
+import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from "solid-js"
 import { A, useSearchParams } from "@solidjs/router"
-import { graphApi, type GraphData, type GraphEdge, type GraphNode } from "../api/client"
+import { graphApi, type GraphData, type GraphNode } from "../api/client"
+import { Empty, Icon, Load, num, plural, Search, Segment, useQuery } from "../ui"
 
-type Pos = {
-  id: string
-  r: number
-  act: boolean
-  hit: boolean
-  kind: GraphNode["kind"]
-  title: string
-  path?: string
-  deg: number
-  hop: number
-}
-
-type Ed = GraphEdge & {
-  on: boolean
-}
-
-type View = {
-  nodes: Pos[]
-  edges: Ed[]
-  act: string
-}
-
-type Scope = "local" | "global"
-type Labels = "all" | "focus" | "none"
-type Density = "tight" | "balanced" | "wide"
+type Kind = GraphNode["kind"]
 
 const max = 180
-const scan = max * 3
-const kinds: GraphNode["kind"][] = ["wiki", "code", "symbol", "memory", "learned", "concept", "cyxwatch"]
-const base = kinds.filter((kind) => kind !== "symbol")
-const empty: GraphData = { nodes: [], edges: [], stats: { wiki: 0, code: 0, memory: 0, learned: 0, facts: 0, cyxwatch: 0 } }
 
-let cache: GraphData | undefined
-let token = 0
-
-const colors: Record<GraphNode["kind"], { fill: string; stroke: string; glow: string }> = {
-  wiki: { fill: "#1d4ed8", stroke: "#60a5fa", glow: "rgba(37,99,235,0.18)" },
-  code: { fill: "#0f766e", stroke: "#5eead4", glow: "rgba(15,118,110,0.16)" },
-  symbol: { fill: "#4c1d95", stroke: "#c084fc", glow: "rgba(76,29,149,0.16)" },
-  memory: { fill: "#92400e", stroke: "#fbbf24", glow: "rgba(146,64,14,0.16)" },
-  learned: { fill: "#7c2d12", stroke: "#fb7185", glow: "rgba(124,45,18,0.16)" },
-  concept: { fill: "#334155", stroke: "#64748b", glow: "rgba(51,65,85,0.16)" },
-  cyxwatch: { fill: "#991b1b", stroke: "#f87171", glow: "rgba(153,27,27,0.16)" },
+/** Three hues that stay apart for colour-blind readers, and a shape for each kind. */
+const looks: Record<Kind, { label: string; color: string; shape: string; mark: string }> = {
+  wiki: { label: "Notes and docs", color: "#3fae74", shape: "ellipse", mark: "M7 1a6 6 0 1 0 0 12A6 6 0 0 0 7 1Z" },
+  code: { label: "Code files", color: "#3987e5", shape: "round-rectangle", mark: "M2 2h10v10H2z" },
+  symbol: { label: "Functions and classes", color: "#3987e5", shape: "diamond", mark: "m7 0 7 7-7 7-7-7z" },
+  memory: { label: "Memories", color: "#d08a1c", shape: "hexagon", mark: "M3.5 1h7L14 7l-3.5 6h-7L0 7z" },
+  learned: { label: "Learned patterns", color: "#d08a1c", shape: "triangle", mark: "m7 1 7 12H0z" },
+  concept: { label: "Topics", color: "#8d9c90", shape: "ellipse", mark: "M7 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z" },
+  cyxwatch: { label: "Watch events", color: "#d5ddd5", shape: "octagon", mark: "M4 0h6l4 4v6l-4 4H4l-4-4V4z" },
 }
+const kinds = Object.keys(looks) as Kind[]
 
-const types = [
-  { id: "wiki", label: "Wiki" },
-  { id: "code", label: "Code" },
-  { id: "symbol", label: "Symbols" },
-  { id: "memory", label: "Memory" },
-  { id: "learned", label: "Learned" },
-  { id: "concept", label: "Concepts" },
-  { id: "cyxwatch", label: "Watch" },
-] satisfies Array<{ id: GraphNode["kind"]; label: string }>
+const has = (node: GraphNode, text: string) =>
+  [node.title, node.path, node.summary, ...(node.tags ?? [])].some((item) => item?.toLowerCase().includes(text))
 
-function has(node: GraphNode, q: string) {
-  if (!q) return false
-  const meta = node.meta ? JSON.stringify(node.meta) : ""
-  return (
-    node.title.toLowerCase().includes(q) ||
-    node.id.toLowerCase().includes(q) ||
-    (node.path ?? "").toLowerCase().includes(q) ||
-    (node.summary ?? "").toLowerCase().includes(q) ||
-    (node.tags ?? []).some((tag) => tag.toLowerCase().includes(q)) ||
-    meta.toLowerCase().includes(q)
-  )
-}
-
-function layout(data: GraphData, sel: string, q: string, allow: Set<GraphNode["kind"]>, hop: number, scope: Scope): View {
-  const nodes = data.nodes.filter((node) => allow.has(node.kind))
-  const map = new Map(nodes.map((node) => [node.id, node]))
-  const low = q.toLowerCase()
-  const hit = low ? new Set(nodes.filter((node) => has(node, low)).map((node) => node.id)) : new Set<string>()
-
-  const adj = new Map<string, Set<string>>()
-  const degree = new Map<string, number>()
+/** The selected node and what surrounds it, or the best connected nodes of the whole project. */
+function pickNodes(data: GraphData, act: string, off: Set<Kind>, hops: number, text: string) {
+  const nodes = new Map(data.nodes.filter((node) => !off.has(node.kind)).map((node) => [node.id, node]))
+  const near = new Map<string, Set<string>>()
   for (const edge of data.edges) {
-    if (!map.has(edge.from) || !map.has(edge.to)) continue
-    const a = adj.get(edge.from) ?? new Set<string>()
-    a.add(edge.to)
-    adj.set(edge.from, a)
-    degree.set(edge.from, (degree.get(edge.from) ?? 0) + 1)
-
-    const b = adj.get(edge.to) ?? new Set<string>()
-    b.add(edge.from)
-    adj.set(edge.to, b)
-    degree.set(edge.to, (degree.get(edge.to) ?? 0) + 1)
+    if (!nodes.has(edge.from) || !nodes.has(edge.to)) continue
+    near.set(edge.from, (near.get(edge.from) ?? new Set()).add(edge.to))
+    near.set(edge.to, (near.get(edge.to) ?? new Set()).add(edge.from))
   }
+  const rank = (a: string, b: string) => (near.get(b)?.size ?? 0) - (near.get(a)?.size ?? 0)
+  const hits = text ? [...nodes.values()].filter((node) => has(node, text)).map((node) => node.id) : []
+  const root = nodes.has(act) ? act : (hits.toSorted(rank)[0] ?? [...nodes.keys()].toSorted(rank)[0] ?? "")
 
-  const ids = nodes.map((node) => node.id)
-  const act = sel && map.has(sel) ? sel : ids.find((id) => hit.has(id)) ?? ids[0] ?? ""
-
-  const dist = new Map<string, number>()
-  if (act) {
-    dist.set(act, 0)
-    const queue = [act]
-    for (let i = 0; i < queue.length; i++) {
-      if (dist.size >= scan) break
-      const id = queue[i]!
-      const step = dist.get(id) ?? 0
-      if (step >= hop) continue
-      for (const next of adj.get(id) ?? []) {
-        if (!map.has(next) || dist.has(next)) continue
-        dist.set(next, step + 1)
-        queue.push(next)
-        if (dist.size >= scan) break
-      }
+  const out = new Set(root ? [root] : [])
+  if (hops === 0) for (const id of [...hits, ...[...nodes.keys()].toSorted(rank)].slice(0, max)) out.add(id)
+  let edge = [...out]
+  for (let i = 0; i < hops && out.size < max; i++) {
+    edge = edge.flatMap((id) => [...(near.get(id) ?? [])].toSorted(rank)).filter((id) => !out.has(id))
+    for (const id of edge) {
+      if (out.size >= max) break
+      out.add(id)
     }
   }
-
-  const shown = scope === "global"
-    ? nodes.map((node) => node.id)
-    : Array.from(new Set([...dist.keys(), ...hit].filter((id) => map.has(id))))
-
-  const raw = shown
-    .map((id) => {
-      const node = map.get(id)!
-      const step = dist.get(id) ?? hop + 1
-      const n = degree.get(id) ?? 0
-      return {
-        id,
-        r: id === act ? 18 : node.kind === "wiki" ? 12 : Math.min(11, 7 + Math.sqrt(n) * 0.2),
-        act: id === act,
-        hit: hit.has(id),
-        kind: node.kind,
-        title: node.title,
-        path: node.path,
-        deg: n,
-        hop: step,
-      }
-    })
-    .sort((a, b) => {
-      if (a.id === act) return -1
-      if (b.id === act) return 1
-      if (scope === "global") return Number(b.hit) - Number(a.hit) || b.deg - a.deg || a.title.localeCompare(b.title)
-      return a.hop - b.hop || Number(b.hit) - Number(a.hit) || b.deg - a.deg || a.title.localeCompare(b.title)
-    })
-    .slice(0, max)
-
-  const keep = new Set(raw.map((node) => node.id))
-  const linked = data.edges.filter((edge) => keep.has(edge.from) && keep.has(edge.to))
-  const pos = new Map(raw.map((node) => [node.id, node]))
-  const edges = linked.map((edge) => ({
-    ...edge,
-    on: edge.from === act || edge.to === act || !!pos.get(edge.from)?.hit || !!pos.get(edge.to)?.hit,
-  }))
-
-  return { nodes: raw, edges, act }
+  return {
+    root,
+    hits: new Set(hits),
+    degree: (id: string) => near.get(id)?.size ?? 0,
+    nodes: [...out].map((id) => nodes.get(id)!),
+    edges: data.edges.filter((item) => out.has(item.from) && out.has(item.to)),
+  }
 }
 
-const Graph: Component = () => {
-  const [search, setSearch] = useSearchParams()
-  const [data, setData] = createSignal<GraphData>(cache ?? empty)
-  const [sel, setSel] = createSignal(Array.isArray(search.id) ? search.id[0] ?? "" : search.id || "")
+export default function Graph() {
+  const [search, setSearch] = useSearchParams<{ id?: string }>()
   const [term, setTerm] = createSignal("")
-  const [load, setLoad] = createSignal(!cache)
-  const [err, setErr] = createSignal<string | null>(null)
-  const [allow, setAllow] = createSignal<Set<GraphNode["kind"]>>(new Set(base))
-  const [hop, setHop] = createSignal(2)
-  const [fit, setFit] = createSignal(0)
-  const [full, setFull] = createSignal(false)
-  const [scope, setScope] = createSignal<Scope>("local")
-  const [labels, setLabels] = createSignal<Labels>("all")
-  const [density, setDensity] = createSignal<Density>("balanced")
-  const [arrows, setArrows] = createSignal(true)
-  const [panel, setPanel] = createSignal(true)
-
-  onCleanup(() => {
-    token++
-  })
-
-  const fetchGraph = async (force = false) => {
-    const id = ++token
-    if (force || data().nodes.length === 0) setLoad(true)
-    setErr(null)
-    const res = await graphApi.get({
-      id: sel(),
-      q: term().trim(),
-      hop: hop(),
-      limit: max,
-      symbols: allow().has("symbol"),
-    })
-    if (id !== token) return
-    if (res.error) {
-      setErr(res.error)
-      setLoad(false)
-      return
-    }
-    if (res.data) {
-      cache = res.data
-      setData(res.data)
-    }
-    setLoad(false)
-  }
-
-  createEffect(() => {
-    const id = sel()
-    const q = term().trim()
-    const depth = hop()
-    const symbols = allow().has("symbol")
-    const timer = window.setTimeout(() => {
-      id
-      q
-      depth
-      symbols
-      void fetchGraph()
-    }, q ? 180 : 0)
-    onCleanup(() => window.clearTimeout(timer))
-  })
-
-  const visible = createMemo(() => {
-    const q = term().trim().toLowerCase()
-    return data().nodes.filter((node) => {
-      if (!allow().has(node.kind)) return false
-      if (!q) return true
-      const meta = node.meta ? JSON.stringify(node.meta) : ""
-      return (
-        node.title.toLowerCase().includes(q) ||
-        node.id.toLowerCase().includes(q) ||
-        (node.path ?? "").toLowerCase().includes(q) ||
-        (node.summary ?? "").toLowerCase().includes(q) ||
-        (node.tags ?? []).some((tag) => tag.toLowerCase().includes(q)) ||
-        meta.toLowerCase().includes(q)
-      )
-    })
-  })
-
-  createEffect(() => {
-    const ids = visible().map((node) => node.id)
-    if (ids.length === 0) return
-    const id = Array.isArray(search.id) ? search.id[0] ?? "" : search.id || ""
-    if (id && ids.includes(id) && id !== sel()) {
-      setSel(id)
-      return
-    }
-    if (!sel() || !ids.includes(sel())) setSel(ids[0]!)
-  })
-
-  const view = createMemo(() => layout(data(), sel(), term().trim(), allow(), hop(), scope()))
-  const cur = createMemo(() => data().nodes.find((node) => node.id === view().act) ?? null)
-  const outs = createMemo(() => data().edges.filter((edge) => edge.from === cur()?.id))
-  const ins = createMemo(() => data().edges.filter((edge) => edge.to === cur()?.id))
-  const deg = createMemo(() => ins().length + outs().length)
-  const mix = createMemo(() =>
-    kinds
-      .map((kind) => ({ kind, total: view().nodes.filter((node) => node.kind === kind).length }))
-      .filter((item) => item.total > 0)
+  const [off, setOff] = createSignal(new Set<Kind>(["symbol", "cyxwatch"]))
+  const [hops, setHops] = createSignal<"1" | "2" | "3" | "0">("2")
+  const graph = useQuery(() =>
+    graphApi.get({ id: search.id, q: term() || undefined, hop: Number(hops()) || 2, limit: max, symbols: !off().has("symbol") }),
   )
-  const links = createMemo(() => {
-    const out = new Map<string, number>()
-    for (const edge of view().edges) out.set(edge.type, (out.get(edge.type) ?? 0) + 1)
-    return Array.from(out.entries())
-      .map(([type, total]) => ({ type, total }))
-      .sort((a, b) => b.total - a.total || a.type.localeCompare(b.type))
-      .slice(0, 6)
+  const view = createMemo(() => {
+    const data = graph.data()
+    return data ? pickNodes(data, search.id ?? "", off(), Number(hops()), term().toLowerCase()) : undefined
   })
-
-  createEffect(() => {
-    const id = sel()
-    if (!id) return
-    setSearch({ id })
-  })
-
-  const toggle = (kind: GraphNode["kind"]) => {
-    const next = new Set(allow())
-    if (next.has(kind) && next.size > 1) next.delete(kind)
-    else next.add(kind)
-    setAllow(next)
-  }
-
-  const pick = (id: string) => setSel(id)
-
-  const toggleFull = () => {
-    setFull((value) => !value)
-    setFit((n) => n + 1)
-  }
-
-  createEffect(() => {
-    if (!full()) return
-    const close = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return
-      setFull(false)
-      setFit((n) => n + 1)
-    }
-    window.addEventListener("keydown", close)
-    onCleanup(() => window.removeEventListener("keydown", close))
-  })
-
-  const href = (node: GraphNode | null) => {
-    if (!node) return ""
-    if (node.kind === "wiki") return `/wiki?id=${encodeURIComponent(node.id)}`
-    if (node.kind === "memory") return `/memory?id=${encodeURIComponent(node.id)}`
-    if (node.kind === "cyxwatch") return "/security"
-    return ""
-  }
-
-  const openLabel = (node: GraphNode) => {
-    if (node.kind === "wiki") return "Open wiki"
-    if (node.kind === "memory") return "Open memory"
-    if (node.kind === "cyxwatch") return "Open CyxWatch"
-    return "Open"
-  }
+  const hits = createMemo(() => (term() ? (graph.data()?.nodes ?? []).filter((node) => !off().has(node.kind) && has(node, term().toLowerCase())).slice(0, 12) : []))
+  const go = (id: string) => setSearch({ id })
 
   return (
-    <div class="flex h-full min-h-0 flex-col overflow-hidden bg-gray-900">
-      <div class="shrink-0 flex flex-col gap-3 px-4 py-3 lg:flex-row lg:items-end lg:justify-between">
-        <div class="min-w-0">
-          <h1 class="text-2xl font-bold text-gray-100">Knowledge Graph</h1>
-          <p class="mt-1 max-w-3xl text-sm text-gray-400">Wiki, code, memory, learned patterns, security signals, and semantic links</p>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2 rounded bg-gray-950/50 p-2">
-          <Top label="Wiki" value={data().stats.wiki} kind="wiki" />
-          <Top label="Code" value={data().stats.code} kind="code" />
-          <Top label="Memory" value={data().stats.memory} kind="memory" />
-          <Top label="Facts" value={data().stats.facts} kind="concept" />
-          <Top label="Watch" value={data().stats.cyxwatch} kind="cyxwatch" />
-          <button onClick={() => void fetchGraph(true)} class="btn btn-primary px-3 py-2 text-sm" disabled={load()}>
-            Refresh
-          </button>
-        </div>
+    <>
+      <div class="tools">
+        <Search label="Find a page, file, memory or topic" input={setTerm} />
+        <Segment
+          label="How much to show"
+          value={hops()}
+          items={
+            [
+              ["1", "Close"],
+              ["2", "Nearby"],
+              ["3", "Wide"],
+              ["0", "Everything"],
+            ] as const
+          }
+          pick={setHops}
+        />
       </div>
-
-      <Show when={err()}>
-        <div class="rounded bg-red-900/50 p-4 text-red-200">{err()}</div>
+      <Show when={hits().length > 0}>
+        <div class="chips">
+          <For each={hits()}>{(node) => <button onClick={() => go(node.id)}>{node.title}</button>}</For>
+        </div>
       </Show>
-
-      <div class="grid min-h-0 flex-1 grid-cols-1 xl:grid-cols-[18rem_minmax(0,1fr)]">
-        <div class="flex min-h-0 flex-col bg-gray-900 p-3">
-          <div class="mb-4 flex items-center justify-between gap-3">
-            <div>
-              <div class="text-sm font-semibold text-gray-100">Navigator</div>
-              <div class="text-xs text-gray-500">{visible().length.toLocaleString()} searchable nodes</div>
-            </div>
-            <button onClick={() => setFit((n) => n + 1)} class="rounded bg-gray-950 px-2.5 py-1.5 text-xs text-gray-300 hover:bg-gray-800" disabled={view().nodes.length === 0}>
-              Fit
-            </button>
-          </div>
-          <div class="flex min-h-0 flex-1 flex-col gap-3">
-            <input class="w-full rounded bg-gray-950 px-3 py-2 text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-cyan-500" type="text" placeholder="Search graph..." value={term()} onInput={(e) => setTerm(e.currentTarget.value)} />
-
-            <div class="grid shrink-0 grid-cols-3 overflow-hidden rounded bg-gray-950/60">
-              <Mini label="Visible" value={visible().length} />
-              <Mini label="Canvas" value={view().nodes.length} />
-              <Mini label="Links" value={view().edges.length} />
-            </div>
-
-            <div class="shrink-0 pt-1">
-              <div class="mb-2 flex items-center justify-between text-[11px] uppercase tracking-wide text-gray-500">
-                <span>Results</span>
-                <span>{Math.min(visible().length, 60)} shown</span>
-              </div>
-            </div>
-
-            <div class="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1">
-              <For each={visible().slice(0, 60)}>
-                {(node) => (
-                  <button
-                    onClick={() => pick(node.id)}
-                    class={`w-full rounded px-3 py-2 text-left transition-colors ${
-                      view().act === node.id ? "bg-cyan-950/50" : "bg-gray-950/40 hover:bg-gray-950/70"
-                    }`}
-                  >
-                    <div class="flex items-center justify-between gap-3">
-                      <div class="min-w-0">
-                        <div class="truncate text-sm font-medium text-gray-100">{node.title}</div>
-                        <div class="text-xs text-gray-500 truncate">{node.path || node.id}</div>
-                      </div>
-                      <span class={`badge ${kindClass(node.kind)}`}>{node.kind}</span>
-                    </div>
-                  </button>
-                )}
-              </For>
-            </div>
-
-            <div class="shrink-0 pt-2">
-              <div class="mb-2 text-[11px] uppercase tracking-wide text-gray-500">Graph options</div>
-              <div class="space-y-2">
-                <div class="flex flex-wrap gap-1.5">
-                  <For each={types}>
-                    {(item) => (
-                      <button
-                        class={`badge cursor-pointer ${
-                          allow().has(item.id) ? kindClass(item.id) : "bg-gray-950 text-gray-500"
-                        }`}
-                        onClick={() => toggle(item.id)}
-                      >
-                        {item.label}
-                      </button>
-                    )}
-                  </For>
-                </div>
-
-                <div class="grid grid-cols-2 gap-1.5">
-                  <For each={["local", "global"] as Scope[]}>
-                    {(item) => (
-                      <button
-                        class={`rounded px-2 py-1.5 text-xs ${
-                          scope() === item ? "bg-cyan-950/60 text-cyan-200" : "bg-gray-950 text-gray-400"
-                        }`}
-                        onClick={() => setScope(item)}
-                      >
-                        {item === "local" ? "Local" : "Global"}
-                      </button>
-                    )}
-                  </For>
-                </div>
-
-                <div class="grid grid-cols-3 gap-1.5">
-                  <For each={["all", "focus", "none"] as Labels[]}>
-                    {(item) => (
-                      <button
-                        class={`rounded px-2 py-1.5 text-xs ${
-                          labels() === item ? "bg-cyan-950/60 text-cyan-200" : "bg-gray-950 text-gray-400"
-                        }`}
-                        onClick={() => setLabels(item)}
-                      >
-                        {item === "all" ? "Labels" : item === "focus" ? "Focus" : "None"}
-                      </button>
-                    )}
-                  </For>
-                </div>
-
-                <div class="grid grid-cols-3 gap-1.5">
-                  <For each={["tight", "balanced", "wide"] as Density[]}>
-                    {(item) => (
-                      <button
-                        class={`rounded px-2 py-1.5 text-xs ${
-                          density() === item ? "bg-cyan-950/60 text-cyan-200" : "bg-gray-950 text-gray-400"
-                        }`}
-                        onClick={() => setDensity(item)}
-                      >
-                        {item === "tight" ? "Tight" : item === "balanced" ? "Mid" : "Wide"}
-                      </button>
-                    )}
-                  </For>
-                </div>
-
-                <div class="grid grid-cols-5 gap-1.5">
-                  <For each={[1, 2, 3, 4]}>
-                    {(n) => (
-                      <button
-                        class={`rounded px-2 py-1.5 text-xs ${hop() === n ? "bg-cyan-950/60 text-cyan-200" : "bg-gray-950 text-gray-400"}`}
-                        onClick={() => setHop(n)}
-                      >
-                        {n}
-                      </button>
-                    )}
-                  </For>
-                  <button
-                    class={`rounded px-2 py-1.5 text-xs ${
-                      arrows() ? "bg-cyan-950/60 text-cyan-200" : "bg-gray-950 text-gray-400"
-                    }`}
-                    onClick={() => setArrows((value) => !value)}
-                  >
-                    Arrows
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="flex min-h-0 flex-col bg-gray-900 p-3">
-          <div class="mb-3 shrink-0 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div class="min-w-0">
-              <div class="text-sm font-semibold text-gray-100">Graph Surface</div>
-              <div class="truncate text-xs text-gray-500">{scope() === "local" ? "Local neighborhood" : "Global map"} around {cur()?.title || "current node"}</div>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="rounded bg-gray-950 px-2 py-1 text-xs text-gray-400">{view().nodes.length} nodes</span>
-              <span class="rounded bg-gray-950 px-2 py-1 text-xs text-gray-400">{view().edges.length} links</span>
-              <span class="rounded bg-gray-950 px-2 py-1 text-xs text-gray-400">{deg()} degree</span>
-              <span class="rounded bg-gray-950 px-2 py-1 text-xs text-gray-400">{hop()} hops</span>
-              <button class="btn btn-secondary inline-flex items-center gap-2 px-3 py-2 text-xs" onClick={toggleFull} disabled={view().nodes.length === 0}>
-                <Icon path="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
-                Fullscreen
-              </button>
-            </div>
-          </div>
-
-          <div class="relative min-h-0 flex-1 overflow-hidden bg-gray-950">
-            <Show when={!full()}>
-              <CyGraph view={view()} hop={hop()} fit={fit()} full={false} labels={labels()} density={density()} arrows={arrows()} pick={pick} />
-              <div class="pointer-events-none absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-3 rounded bg-gray-950/80 px-3 py-2 backdrop-blur">
-                <div class="flex flex-wrap gap-3">
-                  <For each={mix()}>
-                    {(item) => (
-                      <div class="flex items-center gap-2 text-xs text-gray-300">
-                        <span class="h-2.5 w-2.5 rounded-full" style={{ "background-color": colors[item.kind].stroke }} />
-                        <span>{item.kind}</span>
-                        <span class="text-gray-500">{item.total}</span>
-                      </div>
-                    )}
-                  </For>
-                </div>
-                <div class="flex flex-wrap gap-2">
-                  <For each={links()}>
-                    {(item) => <span class="rounded bg-gray-800 px-2 py-1 text-xs text-gray-400">{item.type}: {item.total}</span>}
-                  </For>
-                </div>
-              </div>
-              <Show when={cur()}>
-                <NodePanel
-                  node={cur()!}
-                  href={href(cur())}
-                  label={openLabel(cur()!)}
-                  ins={ins()}
-                  outs={outs()}
-                  data={data()}
-                  expanded={panel()}
-                  setExpanded={setPanel}
-                  pick={pick}
-                />
-              </Show>
-            </Show>
-            <Show when={load() && data().nodes.length === 0}>
-              <div class="absolute inset-0 grid place-items-center bg-gray-950/70 text-sm text-gray-300">Loading graph...</div>
-            </Show>
-            <Show when={!load() && view().nodes.length === 0}>
-              <div class="absolute inset-0 grid place-items-center bg-gray-950/70 text-sm text-gray-400">No matching graph nodes.</div>
-            </Show>
-          </div>
-        </div>
-
-        <div class="hidden min-h-0 flex-col bg-gray-900/80 p-3">
-          <div class="mb-4 shrink-0 flex items-center justify-between gap-3">
-            <div>
-              <div class="text-sm font-semibold text-gray-100">Inspector</div>
-              <div class="text-xs text-gray-500">Selected node</div>
-            </div>
-            <Show when={cur()}>
-              <span class={`badge ${kindClass(cur()!.kind)}`}>{cur()!.kind}</span>
-            </Show>
-          </div>
-
-          <Show when={cur()} fallback={<div class="text-sm text-gray-500">No node selected.</div>}>
-            <div class="min-h-0 space-y-4 overflow-y-auto pr-1">
-              <div>
-                <div class="text-lg font-semibold leading-6 text-gray-100">{cur()!.title}</div>
-                <div class="text-xs text-gray-500 mt-1">{cur()!.path || cur()!.id}</div>
-              </div>
-
-              <div class="grid grid-cols-3 overflow-hidden rounded bg-gray-950/60">
-                <Mini label="In" value={ins().length} />
-                <Mini label="Out" value={outs().length} />
-                <Mini label="Degree" value={deg()} />
-              </div>
-
-              <Show when={href(cur())}>
-                <A class="btn btn-secondary inline-flex px-3 py-2 text-xs" href={href(cur())}>
-                  Open in {cur()!.kind === "symbol" ? "code" : cur()!.kind}
-                </A>
-              </Show>
-
-              <div class="rounded bg-gray-950/50 p-3">
-                <div class="mb-1 text-xs uppercase tracking-wide text-gray-500">Summary</div>
-                <div class="text-sm leading-6 text-gray-300">{cur()!.summary || "No summary available."}</div>
-              </div>
-
-              <Show when={cur()!.tags && cur()!.tags!.length > 0}>
-                <div>
-                  <div class="text-xs uppercase tracking-wide text-gray-500 mb-2">Tags</div>
-                  <div class="flex flex-wrap gap-2">
-                    <For each={cur()!.tags}>
-                      {(tag) => <span class="badge bg-gray-700 text-gray-300">{tag}</span>}
-                    </For>
-                  </div>
-                </div>
-              </Show>
-
-              <Show when={cur()!.meta && Object.keys(cur()!.meta!).length > 0}>
-                <div>
-                  <div class="text-xs uppercase tracking-wide text-gray-500 mb-2">Meta</div>
-                  <div class="space-y-2">
-                    <For each={Object.entries(cur()!.meta ?? {})}>
-                      {([k, v]) => (
-                        <div class="rounded bg-gray-900 px-3 py-2 text-xs text-gray-300">
-                          <span class="text-gray-500">{k}</span>: <span class="text-gray-200">{String(v)}</span>
-                        </div>
-                      )}
-                    </For>
-                  </div>
-                </div>
-              </Show>
-
-              <div>
-                <div class="text-xs uppercase tracking-wide text-gray-500 mb-2">Incoming</div>
-                <div class="flex flex-wrap gap-2">
-                  <For each={ins().slice(0, 12)}>
-                    {(edge) => {
-                      const node = data().nodes.find((item) => item.id === edge.from)
-                      return (
-                        <button class="badge bg-gray-700 text-gray-300 hover:bg-gray-600" onClick={() => node && pick(node.id)}>
-                          {node?.title || edge.from}
-                        </button>
-                      )
-                    }}
-                  </For>
-                </div>
-              </div>
-
-              <div>
-                <div class="text-xs uppercase tracking-wide text-gray-500 mb-2">Outgoing</div>
-                <div class="flex flex-wrap gap-2">
-                  <For each={outs().slice(0, 12)}>
-                    {(edge) => {
-                      const node = data().nodes.find((item) => item.id === edge.to)
-                      return (
-                        <button class="badge bg-gray-700 text-gray-300 hover:bg-gray-600" onClick={() => node && pick(node.id)}>
-                          {node?.title || edge.to}
-                        </button>
-                      )
-                    }}
-                  </For>
-                </div>
-              </div>
-            </div>
+      <div class="tools">
+        <For each={kinds}>
+          {(kind) => (
+            <label class="tick">
+              <input
+                type="checkbox"
+                checked={!off().has(kind)}
+                onChange={() =>
+                  setOff((list) => {
+                    const next = new Set(list)
+                    if (!next.delete(kind)) next.add(kind)
+                    return next
+                  })
+                }
+              />
+              {looks[kind].label}
+            </label>
+          )}
+        </For>
+      </div>
+      <Load of={graph} rows={10}>
+        {(data) => (
+          <Show when={(view()?.nodes.length ?? 0) > 0} fallback={<Empty title="Nothing to draw">Turn a kind back on, or clear the search.</Empty>}>
+            <Canvas view={view()!} data={data()} go={go} />
           </Show>
-        </div>
-      </div>
-
-      <Show when={full()}>
-        <div class="fixed inset-0 z-50 flex flex-col bg-gray-950">
-          <div class="flex flex-wrap items-center justify-between gap-3 bg-gray-950/95 px-4 py-3">
-            <div class="min-w-0">
-              <div class="text-sm font-semibold text-gray-100 truncate">Knowledge Graph</div>
-              <div class="text-xs text-gray-500 truncate">
-                {view().nodes.length} nodes, {view().edges.length} edges, focused on {cur()?.title || "current node"}
-              </div>
-            </div>
-            <div class="flex items-center gap-2">
-              <button class="btn btn-secondary text-xs" onClick={() => setFit((n) => n + 1)} disabled={view().nodes.length === 0}>
-                Fit
-              </button>
-              <button class="btn btn-secondary text-xs inline-flex items-center gap-2" onClick={toggleFull}>
-                <Icon path="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
-                Exit
-              </button>
-            </div>
-          </div>
-          <div class="relative min-h-0 flex-1">
-            <CyGraph view={view()} hop={hop()} fit={fit()} full={true} labels={labels()} density={density()} arrows={arrows()} pick={pick} />
-            <div class="pointer-events-none absolute bottom-4 left-4 right-4 flex flex-wrap items-center justify-between gap-3 rounded bg-gray-950/80 px-3 py-2 backdrop-blur">
-              <div class="flex flex-wrap gap-3">
-                <For each={mix()}>
-                  {(item) => (
-                    <div class="flex items-center gap-2 text-xs text-gray-300">
-                      <span class="h-2.5 w-2.5 rounded-full" style={{ "background-color": colors[item.kind].stroke }} />
-                      <span>{item.kind}</span>
-                      <span class="text-gray-500">{item.total}</span>
-                    </div>
-                  )}
-                </For>
-              </div>
-              <div class="flex flex-wrap gap-2">
-                <For each={links()}>
-                  {(item) => <span class="rounded bg-gray-800 px-2 py-1 text-xs text-gray-400">{item.type}: {item.total}</span>}
-                </For>
-              </div>
-            </div>
-            <Show when={load() && data().nodes.length === 0}>
-              <div class="absolute inset-0 grid place-items-center bg-gray-950/70 text-sm text-gray-300">Loading graph...</div>
-            </Show>
-            <Show when={!load() && view().nodes.length === 0}>
-              <div class="absolute inset-0 grid place-items-center bg-gray-950/70 text-sm text-gray-400">No matching graph nodes.</div>
-            </Show>
-          </div>
-        </div>
-      </Show>
-    </div>
+        )}
+      </Load>
+    </>
   )
 }
 
-function CyGraph(props: {
-  view: View
-  hop: number
-  fit: number
-  full: boolean
-  labels: Labels
-  density: Density
-  arrows: boolean
-  pick: (id: string) => void
-}) {
-  let el: HTMLDivElement | undefined
-  let graph: cytoscape.Core | undefined
+function Canvas(props: { view: ReturnType<typeof pickNodes>; data: GraphData; go: (id: string) => void }) {
+  let root: HTMLDivElement | undefined
+  let box: HTMLDivElement | undefined
+  let cy: cytoscape.Core | undefined
+  const cur = createMemo(() => props.view.nodes.find((node) => node.id === props.view.root))
+  const near = createMemo(() => {
+    const ids = props.data.edges.flatMap((edge) => (edge.from === cur()?.id ? [edge.to] : edge.to === cur()?.id ? [edge.from] : []))
+    const all = new Map(props.view.nodes.map((node) => [node.id, node]))
+    return [...new Set(ids)].flatMap((id) => all.get(id) ?? [])
+  })
+  const shown = createMemo(() => kinds.filter((kind) => props.view.nodes.some((node) => node.kind === kind)))
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
-  createEffect(() => {
-    const root = el
-    if (!root) return
+  const href = (node: GraphNode) =>
+    node.kind === "wiki"
+      ? `/notes?id=${encodeURIComponent(node.id)}`
+      : node.kind === "memory"
+        ? `/memory?id=${encodeURIComponent(node.id)}`
+        : node.kind === "cyxwatch"
+          ? "/watch"
+          : undefined
 
-    const nodes = props.view.nodes.map((node) => {
-      const c = colors[node.kind]
-      const show = props.labels === "all" || (props.labels === "focus" && (node.act || node.hit))
-      return {
-        group: "nodes" as const,
-        data: {
-          id: node.id,
-          label: show ? (node.hop > props.hop ? `${short(node.title)}*` : short(node.title)) : "",
-          kind: node.kind,
-          size: node.r * 2,
-          fill: node.act ? c.stroke : node.hit ? "#3b82f6" : c.fill,
-          border: node.act ? "#f9fafb" : c.stroke,
-          glow: c.glow,
-          act: node.act,
-          hit: node.hit,
-          opacity: !node.act && !node.hit && props.view.nodes.length > 120 ? 0.58 : 1,
-        },
-        classes: [node.kind, node.act ? "act" : "", node.hit ? "hit" : ""].filter(Boolean).join(" "),
-      }
-    }) satisfies cytoscape.ElementDefinition[]
-
-    const edges = props.view.edges.map((edge, i) => ({
-      group: "edges" as const,
-      data: {
-        id: `${edge.from}->${edge.to}:${edge.type}:${i}`,
-        source: edge.from,
-        target: edge.to,
-        type: edge.type,
-        on: edge.on,
-        width: edge.on ? 2.2 : 1,
-        color: edge.on ? "#60a5fa" : "#374151",
-        opacity: edge.on ? 0.86 : props.view.nodes.length > 120 ? 0.12 : 0.34,
-        arrow: props.arrows ? "triangle" : "none",
-      },
-      classes: edge.on ? "on" : "",
-    })) satisfies cytoscape.ElementDefinition[]
-
-    const spread = props.density === "tight" ? 0.78 : props.density === "wide" ? 1.3 : 1
-
-    const style = [
-      {
-        selector: "core",
-        style: {
-          "active-bg-color": "#1f2937",
-          "active-bg-opacity": 0.28,
-          "selection-box-color": "#60a5fa",
-          "selection-box-opacity": 0.12,
-        },
-      },
+  onMount(() => {
+    const css = [
       {
         selector: "node",
         style: {
-          "background-color": "data(fill)",
-          "border-color": "data(border)",
-          "border-width": 1.4,
-          color: "#d1d5db",
-          content: "data(label)",
-          "font-family": "Inter, ui-sans-serif, system-ui",
-          "font-size": 10,
-          height: "data(size)",
-          label: "data(label)",
-          "min-zoomed-font-size": 7,
-          opacity: "data(opacity)",
-          "overlay-color": "#60a5fa",
-          "overlay-opacity": 0,
-          "text-background-color": "#111827",
-          "text-background-opacity": 0.72,
-          "text-background-padding": 2,
-          "text-margin-y": 8,
-          "text-outline-color": "#111827",
-          "text-outline-width": 1.5,
+          "background-color": "data(color)",
+          shape: "data(shape)",
           width: "data(size)",
+          height: "data(size)",
+          "border-width": 2,
+          "border-color": "#0c110f",
+          label: "",
+          color: "#a7b3aa",
+          "font-family": "Inter, sans-serif",
+          "font-size": 13,
+          "min-zoomed-font-size": 8,
+          "text-valign": "bottom",
+          "text-margin-y": 5,
+          "text-outline-color": "#0c110f",
+          "text-outline-width": 2.5,
+          "transition-property": "opacity, border-color",
+          "transition-duration": 180,
         },
       },
-      {
-        selector: "node.act",
-        style: {
-          "border-width": 3,
-          "font-size": 12,
-          height: 42,
-          opacity: 1,
-          "text-background-opacity": 0.9,
-          width: 42,
-          "z-index": 20,
-        },
-      },
-      {
-        selector: "node.hit",
-        style: {
-          "border-width": 2.4,
-          opacity: 1,
-          "z-index": 15,
-        },
-      },
+      { selector: "node.named", style: { label: "data(label)", "z-index": 5, "text-background-color": "#0c110f", "text-background-opacity": 0.75, "text-background-padding": "3px", "text-background-shape": "roundrectangle" } },
+      { selector: "node.act", style: { "border-color": "#b8f3bd", "border-width": 3, color: "#eef3ed", "font-size": 16, "min-zoomed-font-size": 0, "z-index": 9 } },
+      { selector: "node.hit", style: { "border-color": "#eef3ed", color: "#eef3ed" } },
       {
         selector: "edge",
-        style: {
-          "curve-style": "bezier",
-          "line-color": "data(color)",
-          opacity: "data(opacity)",
-          "target-arrow-color": "data(color)",
-          "target-arrow-shape": props.arrows ? "triangle" : "none",
-          "target-arrow-width": 4,
-          width: "data(width)",
-        },
+        style: { width: 1, "line-color": "#3a483e", "curve-style": "straight", opacity: 0.65, "transition-property": "opacity, line-color", "transition-duration": 180 },
       },
-      {
-        selector: "edge.on",
-        style: {
-          "z-index": 10,
-        },
-      },
-    ] as unknown as any[]
+      { selector: "edge.act", style: { "line-color": "#7fa889", width: 1.6, opacity: 1 } },
+      { selector: ".dim", style: { opacity: 0.14 } },
+    ] as unknown as cytoscape.StylesheetJson
 
-    const cy = cytoscape({
-      container: root,
-      elements: [...nodes, ...edges],
-      autoungrabify: false,
-      boxSelectionEnabled: false,
-      maxZoom: 4,
-      minZoom: 0.08,
-      style,
-      layout: {
-        name: "cose",
-        animate: false,
-        componentSpacing: 88 * spread,
-        edgeElasticity: 110,
-        fit: true,
-        gravity: 0.32,
-        idealEdgeLength: 92 * spread,
-        nestingFactor: 1.15,
-        nodeOverlap: 18,
-        nodeRepulsion: 7600 * spread,
-        numIter: props.view.nodes.length > 120 ? 180 : 260,
-        padding: 36,
-        randomize: true,
-      },
-    })
-    graph = cy
-
-    cy.on("tap", "node", (event) => {
-      props.pick(event.target.id())
-    })
-    cy.on("mouseover", "node", () => {
-      root.style.cursor = "pointer"
+    cy = cytoscape({ container: box!, style: css, minZoom: 0.15, maxZoom: 3, boxSelectionEnabled: false })
+    cy.on("tap", "node", (event) => props.go(event.target.id()))
+    cy.on("mouseover", "node", (event) => {
+      box!.style.cursor = "pointer"
+      cy!.elements().difference(event.target.closedNeighborhood()).addClass("dim")
+      event.target.closedNeighborhood().nodes().filter((node: cytoscape.NodeSingular, i: number) => i < 14 || node.same(event.target)).addClass("named near")
     })
     cy.on("mouseout", "node", () => {
-      root.style.cursor = "default"
+      box!.style.cursor = ""
+      cy!.elements().removeClass("dim")
+      cy!.nodes(".near").not(".keep").removeClass("named")
+      cy!.nodes(".near").removeClass("near")
     })
-
-    const resize = new ResizeObserver(() => {
-      cy.resize()
-      cy.fit(undefined, 36)
+    const seen = new ResizeObserver(() => {
+      cy?.resize()
+      cy?.fit(undefined, 50)
     })
-    resize.observe(root)
-
+    seen.observe(box!)
     onCleanup(() => {
-      resize.disconnect()
-      cy.destroy()
-      graph = undefined
+      seen.disconnect()
+      cy?.destroy()
+      cy = undefined
     })
   })
 
-  createEffect(() => {
-    props.fit
-    const cy = graph
-    if (!cy) return
-    queueMicrotask(() => {
-      cy.resize()
-      cy.fit(undefined, 36)
-    })
-  })
-
-  return <div ref={el} class="h-full min-h-0 w-full" role="img" aria-label="Knowledge graph" />
-}
-
-function short(text: string) {
-  if (text.length <= 18) return text
-  return `${text.slice(0, 17)}...`
-}
-
-const Top: Component<{ label: string; value: number; kind: GraphNode["kind"] }> = (props) => (
-  <div class="flex min-w-16 items-center gap-2 rounded bg-gray-900 px-3 py-2">
-    <span class="h-2.5 w-2.5 rounded-full" style={{ "background-color": colors[props.kind].stroke }} />
-    <div>
-      <div class="text-[11px] uppercase tracking-wide text-gray-500">{props.label}</div>
-      <div class="text-sm font-semibold text-gray-100">{props.value.toLocaleString()}</div>
-    </div>
-  </div>
-)
-
-const Mini: Component<{ label: string; value: number }> = (props) => (
-  <div class="bg-gray-950/40 px-3 py-2">
-    <div class="text-[11px] text-gray-500">{props.label}</div>
-    <div class="text-lg font-semibold text-gray-100">{props.value.toLocaleString()}</div>
-  </div>
-)
-
-const NodePanel: Component<{
-  node: GraphNode
-  href: string
-  label: string
-  ins: GraphEdge[]
-  outs: GraphEdge[]
-  data: GraphData
-  expanded: boolean
-  setExpanded: (value: boolean) => void
-  pick: (id: string) => void
-}> = (props) => {
-  const node = (id: string) => props.data.nodes.find((item) => item.id === id)
+  createEffect(
+    on(
+      () => props.view,
+      (view) => {
+        // An effect runs after the elements exist but before `onMount` above on the first pass.
+        queueMicrotask(() => {
+          if (!cy) return
+          cy.elements().remove()
+          // Every name at once is unreadable, so the best connected ones speak and the rest answer on hover.
+          const named = new Set(view.nodes.toSorted((a, b) => view.degree(b.id) - view.degree(a.id)).slice(0, view.nodes.length > 24 ? 9 : 24).map((node) => node.id))
+          cy.add([
+            ...view.nodes.map((node) => ({
+              group: "nodes" as const,
+              data: {
+                id: node.id,
+                label: node.title.length > 26 ? `${node.title.slice(0, 25)}...` : node.title,
+                color: looks[node.kind].color,
+                shape: looks[node.kind].shape,
+                size: node.id === view.root ? 38 : Math.min(30, 13 + Math.sqrt(view.degree(node.id)) * 3),
+              },
+              classes: [
+                node.id === view.root ? "act" : "",
+                view.hits.has(node.id) ? "hit" : "",
+                node.id === view.root || view.hits.has(node.id) || named.has(node.id) ? "named keep" : "",
+              ].join(" "),
+            })),
+            ...view.edges.map((edge, i) => ({
+              group: "edges" as const,
+              data: { id: `edge-${i}`, source: edge.from, target: edge.to },
+              classes: edge.from === view.root || edge.to === view.root ? "act" : "",
+            })),
+          ])
+          cy.layout({
+            name: "cose",
+            animate: still ? false : "end",
+            animationDuration: 550,
+            animationEasing: "ease-out-cubic",
+            randomize: true,
+            padding: 50,
+            nodeRepulsion: () => 60_000,
+            idealEdgeLength: () => 130,
+            nodeOverlap: 24,
+            componentSpacing: 90,
+            gravity: 0.25,
+            numIter: view.nodes.length > 100 ? 300 : 600,
+          } as unknown as cytoscape.LayoutOptions).run()
+        })
+      },
+    ),
+  )
 
   return (
-    <div class="pointer-events-auto absolute right-3 top-3 w-[min(24rem,calc(100%-1.5rem))] rounded bg-gray-950/90 p-3 shadow-xl backdrop-blur">
-      <div class="flex items-start justify-between gap-3">
-        <div class="min-w-0">
-          <div class="truncate text-sm font-semibold text-gray-100">{props.node.title}</div>
-          <div class="mt-0.5 truncate text-xs text-gray-500">{props.node.path || props.node.id}</div>
-        </div>
-        <div class="flex shrink-0 items-center gap-2">
-          <span class={`badge ${kindClass(props.node.kind)}`}>{props.node.kind}</span>
-          <button
-            class="rounded bg-gray-900 px-2 py-1 text-xs text-gray-300 hover:bg-gray-800"
-            onClick={() => props.setExpanded(!props.expanded)}
-          >
-            {props.expanded ? "Min" : "Max"}
-          </button>
-        </div>
-      </div>
-
-      <Show
-        when={props.expanded}
-        fallback={<div class="mt-2 line-clamp-2 text-xs leading-5 text-gray-300">{props.node.summary || "No summary available."}</div>}
-      >
-        <div class="mt-3 grid grid-cols-3 overflow-hidden rounded bg-gray-900/70">
-          <Mini label="In" value={props.ins.length} />
-          <Mini label="Out" value={props.outs.length} />
-          <Mini label="Degree" value={props.ins.length + props.outs.length} />
-        </div>
-
-        <div class="mt-3 rounded bg-gray-900/60 p-3">
-          <div class="mb-1 text-[11px] uppercase tracking-wide text-gray-500">Summary</div>
-          <div class="max-h-24 overflow-y-auto text-xs leading-5 text-gray-300">{props.node.summary || "No summary available."}</div>
-        </div>
-
-        <Show when={props.node.tags && props.node.tags.length > 0}>
-          <div class="mt-3">
-            <div class="mb-1.5 text-[11px] uppercase tracking-wide text-gray-500">Tags</div>
-            <div class="flex max-h-16 flex-wrap gap-1.5 overflow-y-auto">
-              <For each={props.node.tags}>
-                {(tag) => <span class="rounded bg-gray-800 px-2 py-0.5 text-xs text-gray-300">{tag}</span>}
-              </For>
+    <div class="graph" ref={root}>
+      <div class="canvas" ref={box} role="img" aria-label={`${plural(props.view.nodes.length, "item")} around ${cur()?.title}. The same links are listed beside the drawing.`} />
+      <Show when={cur()}>
+        {(node) => (
+          <div class="card">
+            <h3 style={{ "font-size": "16px", "overflow-wrap": "anywhere" }}>{node().title}</h3>
+            <span class="none">
+              {looks[node().kind].label}, {plural(near().length, "link")}
+            </span>
+            <Show when={node().summary}>
+              <p>{node().summary!.replaceAll(/[#*`>]+\s?/g, "")}</p>
+            </Show>
+            <Show when={href(node())}>
+              <p style={{ display: "block" }}>
+                <A href={href(node())!}>Open it</A>
+              </p>
+            </Show>
+            <div class="chips">
+              <For each={near().slice(0, 8)}>{(item) => <button onClick={() => props.go(item.id)}>{item.title}</button>}</For>
             </div>
+            <Show when={near().length > 8}>
+              <span class="none">and {num(near().length - 8)} more</span>
+            </Show>
           </div>
-        </Show>
-
-        <div class="mt-3 grid grid-cols-2 gap-3">
-          <div class="min-w-0">
-            <div class="mb-1.5 text-[11px] uppercase tracking-wide text-gray-500">Incoming</div>
-            <div class="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto">
-              <For each={props.ins.slice(0, 8)}>
-                {(edge) => {
-                  const item = node(edge.from)
-                  return (
-                    <button class="rounded bg-gray-800 px-2 py-0.5 text-xs text-gray-300 hover:bg-gray-700" onClick={() => item && props.pick(item.id)}>
-                      {short(item?.title || edge.from)}
-                    </button>
-                  )
-                }}
-              </For>
-            </div>
-          </div>
-          <div class="min-w-0">
-            <div class="mb-1.5 text-[11px] uppercase tracking-wide text-gray-500">Outgoing</div>
-            <div class="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto">
-              <For each={props.outs.slice(0, 8)}>
-                {(edge) => {
-                  const item = node(edge.to)
-                  return (
-                    <button class="rounded bg-gray-800 px-2 py-0.5 text-xs text-gray-300 hover:bg-gray-700" onClick={() => item && props.pick(item.id)}>
-                      {short(item?.title || edge.to)}
-                    </button>
-                  )
-                }}
-              </For>
-            </div>
-          </div>
-        </div>
-
-        <div class="mt-3 flex items-center justify-between gap-2">
-          <Show when={props.href}>
-            <A class="rounded bg-cyan-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-cyan-600" href={props.href}>
-              {props.label}
-            </A>
-          </Show>
-          <button class="rounded bg-gray-900 px-3 py-1.5 text-xs text-gray-300 hover:bg-gray-800" onClick={() => props.setExpanded(false)}>
-            Minimize
-          </button>
-        </div>
+        )}
       </Show>
+      <div class="hover">
+        <button class="btn small" onClick={() => cy?.animate({ fit: { eles: cy.elements(), padding: 50 }, duration: still ? 0 : 350 })}>
+          Fit
+        </button>
+        <button
+          class="btn small icon"
+          aria-label="Full screen"
+          onClick={() => void (document.fullscreenElement ? document.exitFullscreen() : root!.requestFullscreen())}
+        >
+          <Icon name="expand" />
+        </button>
+      </div>
+      <div class="legend">
+        <For each={shown()}>
+          {(kind) => (
+            <span>
+              <svg viewBox="0 0 14 14" aria-hidden="true">
+                <path d={looks[kind].mark} fill={looks[kind].color} />
+              </svg>
+              {looks[kind].label}
+            </span>
+          )}
+        </For>
+      </div>
     </div>
   )
 }
-
-function Icon(props: { path: string }) {
-  return (
-    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d={props.path} stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" />
-    </svg>
-  )
-}
-
-function kindClass(kind: GraphNode["kind"]) {
-  switch (kind) {
-    case "wiki":
-      return "bg-blue-900/40 text-blue-300"
-    case "code":
-      return "bg-emerald-900/40 text-emerald-300"
-    case "symbol":
-      return "bg-purple-900/40 text-purple-300"
-    case "memory":
-      return "bg-amber-900/40 text-amber-300"
-    case "learned":
-      return "bg-rose-900/40 text-rose-300"
-    case "concept":
-      return "bg-gray-700 text-gray-300"
-    case "cyxwatch":
-      return "bg-red-950/60 text-red-300"
-  }
-}
-
-export default Graph

@@ -1,14 +1,29 @@
 /**
  * API Client for Dashboard
  *
- * Fetch wrapper for communicating with the pentest API endpoints.
+ * Typed calls to the local CyxCode server.
  */
 
 const API_BASE = ""
 
+/**
+ * The project to show. The app opens the dashboard with ?directory=, which this tab then remembers;
+ * an empty one goes back to the folder CyxCode was started in.
+ */
+const asked = new URLSearchParams(location.search).get("directory")
+if (asked !== null) sessionStorage.setItem("directory", asked)
+const directory = sessionStorage.getItem("directory")
+
 export interface ApiResponse<T> {
   data?: T
   error?: string
+}
+
+/** Routes report errors in three shapes: a text, a list of problems, or a named error. */
+function message(body: { error?: string | { message?: string }[]; data?: { message?: string } }) {
+  if (typeof body.error === "string") return body.error
+  if (Array.isArray(body.error)) return body.error.map((item) => item.message).join(". ")
+  return body.data?.message
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<ApiResponse<T>> {
@@ -17,6 +32,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<ApiR
       ...options,
       headers: {
         "Content-Type": "application/json",
+        ...(directory && { "x-opencode-directory": encodeURIComponent(directory) }),
         ...options.headers,
       },
     })
@@ -24,7 +40,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<ApiR
     const data = await response.json()
 
     if (!response.ok) {
-      return { error: data.error || `HTTP ${response.status}` }
+      return { error: message(data) ?? `The server answered with ${response.status}.` }
     }
 
     return { data }
@@ -56,6 +72,8 @@ export interface Finding {
   cve?: string[]
   createdAt: number
   updatedAt?: number
+  /** How many saved copies this entry stands for. */
+  seen?: number
 }
 
 export interface FindingsResponse {
@@ -231,24 +249,14 @@ export interface OverviewStats {
     last24h: number
     activeMonitors: number
   }
-  remediation: {
-    mitigatedLast7d: number
-    avgTimeToMitigate: number
-  }
-}
-
-export interface TrendData {
-  date: string
-  created: number
-  mitigated: number
 }
 
 export const statsApi = {
   overview: () => request<OverviewStats>(`/pentest/stats/overview`),
+}
 
-  severity: () => request<{ distribution: Record<string, number> }>(`/pentest/stats/severity`),
-
-  trends: (days = 30) => request<{ trends: TrendData[]; days: number }>(`/pentest/stats/trends?days=${days}`),
+export const projectApi = {
+  path: () => request<{ directory: string; worktree: string }>(`/path`),
 }
 
 // ============================================================================
@@ -276,7 +284,10 @@ export interface Monitor {
     intervalMs?: number
     expression?: string
     timezone?: string
+    maxRuns?: number
   }
+  /** Whether this CyxCode process will start the next run. */
+  scheduled?: boolean
   status: "active" | "paused" | "disabled" | "error"
   alerts: {
     enabled: boolean
@@ -377,43 +388,6 @@ export const monitorsApi = {
 }
 
 // ============================================================================
-// Reports API
-// ============================================================================
-
-export interface Report {
-  id: string
-  type: "executive" | "technical" | "compliance"
-  generatedAt: number
-  summary?: unknown
-  targets?: unknown[]
-  assessment?: unknown
-}
-
-export interface ReportRequest {
-  type: "executive" | "technical" | "compliance"
-  filters?: {
-    sessionID?: string
-    severity?: string[]
-    status?: string[]
-    dateRange?: {
-      start: number
-      end: number
-    }
-  }
-  framework?: "pci-dss" | "hipaa" | "soc2"
-}
-
-export const reportsApi = {
-  generate: (req: ReportRequest) =>
-    request<{ report: Report }>(`/pentest/reports`, {
-      method: "POST",
-      body: JSON.stringify(req),
-    }),
-
-  get: (id: string) => request<{ report: Report }>(`/pentest/reports/${id}`),
-}
-
-// ============================================================================
 // CyxWatch API
 // ============================================================================
 
@@ -474,10 +448,18 @@ export interface WatchReport {
   }
   flags: Array<{ name: string; count: number }>
   top: Array<{ path: string; count: number }>
+  active: number
+  series: Array<{ ts: number; total: number; active: number; risky: number; alerts: number }>
 }
 
 export interface WatchPolicy {
   version: 2
+  confidential?: {
+    paths: string[]
+    terms: string[]
+    trusted?: string[]
+    models?: string[]
+  }
   rules: Array<{
     id?: string
     description?: string
@@ -500,7 +482,6 @@ export interface WatchPolicy {
 
 export const watchApi = {
   report: (period = "7d") => request<{ report: WatchReport }>(`/cyxwatch/report?period=${period}`),
-  recent: (limit = 20) => request<{ events: WatchEvent[]; total: number }>(`/cyxwatch/recent?limit=${limit}`),
   alerts: (limit = 20) => request<{ alerts: WatchAlert[]; total: number }>(`/cyxwatch/alerts?limit=${limit}`),
   query: (opts?: {
     limit?: number
@@ -510,6 +491,8 @@ export const watchApi = {
     flag?: string
     decision?: WatchEvent["decision"]
     kind?: WatchEvent["kind"]
+    text?: string
+    active?: boolean
   }) => {
     const params = new URLSearchParams()
     if (opts?.limit) params.set("limit", String(opts.limit))
@@ -519,6 +502,8 @@ export const watchApi = {
     if (opts?.flag) params.set("flag", opts.flag)
     if (opts?.decision) params.set("decision", opts.decision)
     if (opts?.kind) params.set("kind", opts.kind)
+    if (opts?.text) params.set("text", opts.text)
+    if (opts?.active) params.set("active", "true")
     const query = params.toString() ? `?${params.toString()}` : ""
     return request<{ events: WatchEvent[]; total: number }>(`/cyxwatch/query${query}`)
   },
@@ -542,7 +527,7 @@ export const watchApi = {
 }
 
 // ============================================================================
-// CyxCode Audit API
+// Usage API
 // ============================================================================
 
 export interface TokenReport {
@@ -566,114 +551,25 @@ export interface TokenReport {
   sessions: number
 }
 
-export interface AuditEntry {
-  id: string
-  timestamp: number
-  type: string
-  sessionID?: string
-  data: {
-    patternId?: string
-    skill?: string
-    tokensSaved?: number
-    tokensUsed?: number
-    errorOutput?: string
-    correctionId?: string
-    rule?: string
-    strength?: number
-    memoryId?: string
-    tags?: string[]
-    chars?: number
-    commitHash?: string
-    trigger?: string
-    fixId?: string
-    command?: string
-    success?: boolean
-    exitCode?: number
-    message?: string
-  }
+export interface Usage {
+  totalSessions: number
+  totalMessages: number
+  totalCost: number
+  totalTokens: { input: number; output: number; reasoning: number; cache: { read: number; write: number } }
+  toolUsage: Record<string, number>
+  modelUsage: Record<
+    string,
+    {
+      messages: number
+      tokens: { input: number; output: number; cache: { read: number; write: number } }
+      cost: number
+    }
+  >
 }
 
 export const cyxApi = {
   report: (period = "7d") => request<{ report: TokenReport }>(`/cyxcode/report?period=${period}`),
-  audit: (last = "7d", limit = 50) => request<{ entries: AuditEntry[]; total: number }>(`/cyxcode/audit?last=${last}&limit=${limit}`),
-}
-
-// ============================================================================
-// Compliance API
-// ============================================================================
-
-export interface ComplianceFramework {
-  id: "pci-dss" | "hipaa" | "soc2"
-  name: string
-  version: string
-  description: string
-  categories: Array<{
-    id: string
-    name: string
-    description?: string
-  }>
-  controlCount: number
-}
-
-export interface ComplianceControl {
-  id: string
-  framework: string
-  category: string
-  name: string
-  description: string
-  priority: "critical" | "high" | "medium" | "low"
-  keywords: string[]
-  cweIds?: number[]
-  services?: string[]
-  severities?: string[]
-  remediation?: string
-  reference?: string
-}
-
-export interface ComplianceAssessment {
-  framework: string
-  timestamp: number
-  controls: Array<{
-    control: ComplianceControl
-    status: "pass" | "fail" | "partial" | "not_assessed"
-    findings: string[]
-    notes?: string
-  }>
-  score: {
-    total: number
-    passed: number
-    failed: number
-    partial: number
-    notAssessed: number
-    percentage: number
-  }
-}
-
-export const complianceApi = {
-  listFrameworks: () => request<{ frameworks: ComplianceFramework[] }>(`/pentest/compliance/frameworks`),
-
-  getFramework: (id: string) =>
-    request<{
-      framework: string
-      controls: ComplianceControl[]
-      categories: Array<{ id: string; name: string; description?: string }>
-    }>(`/pentest/compliance/${id}`),
-
-  getMapping: (framework: string) =>
-    request<{
-      framework: string
-      mapping: Array<{
-        findingId: string
-        controlIds: string[]
-        confidence: string
-        matchReason: string
-      }>
-    }>(`/pentest/compliance/${framework}/map`),
-
-  assess: (framework: string) =>
-    request<{ assessment: ComplianceAssessment }>(`/pentest/compliance/${framework}/assess`, {
-      method: "POST",
-    }),
+  usage: (period = "7d") => request<{ usage: Usage }>(`/cyxcode/usage?period=${period}`),
 }
 
 // ============================================================================
@@ -694,24 +590,6 @@ export interface WikiPage {
   modified: number
   accessed: number
   accessCount: number
-}
-
-export interface WikiNode {
-  id: string
-  path: string
-  kind: "doc" | "wiki"
-  title: string
-}
-
-export interface WikiEdge {
-  from: string
-  to: string
-  type: "wikilink"
-}
-
-export interface WikiGraph {
-  nodes: WikiNode[]
-  edges: WikiEdge[]
 }
 
 export interface WikiList {
@@ -759,65 +637,6 @@ export interface GraphData {
     facts: number
     cyxwatch: number
   }
-}
-
-// ============================================================================
-// Code Graph API
-// ============================================================================
-
-export interface CodeFile {
-  id: string
-  path: string
-  kind: "file"
-  title: string
-  hash: string
-  imports: string[]
-  uses: string[]
-  exports: string[]
-  symbols: string[]
-  modified: number
-}
-
-export interface CodeNode {
-  id: string
-  path: string
-  kind: "file" | "symbol"
-  title: string
-}
-
-export interface CodeEdge {
-  from: string
-  to: string
-  type: "import" | "declares" | "uses"
-}
-
-export interface CodeGraph {
-  nodes: CodeNode[]
-  edges: CodeEdge[]
-}
-
-export interface CodeList {
-  files: CodeFile[]
-  total: number
-}
-
-export const codegraphApi = {
-  list: (opts?: { search?: string; limit?: number }) => {
-    const params = new URLSearchParams()
-    if (opts?.search) params.set("search", opts.search)
-    if (opts?.limit) params.set("limit", String(opts.limit))
-    const query = params.toString() ? `?${params.toString()}` : ""
-    return request<CodeList>(`/experimental/codegraph${query}`)
-  },
-
-  graph: () => request<CodeGraph>(`/experimental/codegraph/graph`),
-
-  get: (id: string) => request<{ file: CodeFile; content: string }>(`/experimental/codegraph/page?id=${encodeURIComponent(id)}`),
-
-  rebuild: () =>
-    request<{ files: number; symbols: number; imports: number; edges: number; errors: number }>(`/experimental/codegraph/rebuild`, {
-      method: "POST",
-    }),
 }
 
 // ============================================================================
@@ -887,8 +706,6 @@ export const wikiApi = {
     const query = params.toString() ? `?${params.toString()}` : ""
     return request<WikiList>(`/experimental/wiki${query}`)
   },
-
-  graph: () => request<WikiGraph>(`/experimental/wiki/graph`),
 
   get: (id: string) => request<{ page: WikiPage; content: string }>(`/experimental/wiki/page?id=${encodeURIComponent(id)}`),
 

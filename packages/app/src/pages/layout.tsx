@@ -12,7 +12,7 @@ import {
   untrack,
   type Accessor,
 } from "solid-js"
-import { useLocation, useNavigate, useParams } from "@solidjs/router"
+import { useNavigate, useParams } from "@solidjs/router"
 import { useLayout, LocalProject } from "@/context/layout"
 import { useGlobalSync } from "@/context/global-sync"
 import { Persist, persisted } from "@/utils/persist"
@@ -121,7 +121,6 @@ export default function Layout(props: ParentProps) {
   const server = useServer()
   const notification = useNotification()
   const permission = usePermission()
-  const loc = useLocation()
   const navigate = useNavigate()
   setNavigate(navigate)
   const providers = useProviders()
@@ -149,10 +148,14 @@ export default function Layout(props: ParentProps) {
   }
   const colorSchemeLabel = (scheme: ColorScheme) => language.t(colorSchemeKey[scheme])
   const currentDir = createMemo(() => route().dir)
-  const dash = createMemo(() => loc.pathname.startsWith("/dashboard"))
+  const openKnowledge = (dir: string) => {
+    const url = new URL("/dashboard/notes", server.current?.http.url ?? window.location.origin)
+    url.searchParams.set("directory", dir)
+    platform.openLink(url.href)
+  }
 
   const [state, setState] = createStore({
-    autoselect: !initialDirectory && !dash(),
+    autoselect: !initialDirectory,
     busyWorkspaces: {} as Record<string, boolean>,
     hoverSession: undefined as string | undefined,
     hoverProject: undefined as string | undefined,
@@ -2230,7 +2233,7 @@ export default function Layout(props: ParentProps) {
                         onClick={() => {
                           const dir = worktree()
                           if (!dir) return
-                          navigateWithSidebarReset(`/${base64Encode(dir)}/knowledge`)
+                          openKnowledge(dir)
                         }}
                       >
                         Knowledge
@@ -2269,7 +2272,7 @@ export default function Layout(props: ParentProps) {
                       onClick={() => {
                         const dir = worktree()
                         if (!dir) return
-                        navigateWithSidebarReset(`/${base64Encode(dir)}/knowledge`)
+                        openKnowledge(dir)
                       }}
                     >
                       Knowledge

@@ -703,9 +703,19 @@ If you see `opencode` in a directory path or source file, that's normal. If you 
 | `Ctrl+P` | Command palette |
 | `PageUp/Down` | Scroll |
 
-### Security Dashboard
+### Dashboard
 
-Available at `http://localhost:4096/dashboard` when running in web/server mode. See [docs/PENTEST.md](docs/PENTEST.md) for full API reference.
+Run `cyxcode web` and open `http://127.0.0.1:4096/dashboard/`. It has five areas:
+
+| Area | Address | What it is for |
+| --- | --- | --- |
+| Overview | `/dashboard/` | What needs your attention, activity over time, latest alerts, model use |
+| Watch | `/dashboard/watch` | Everything the agent touched, alerts, what was sent to models, and the rules |
+| Knowledge | `/dashboard/notes` | Notes and docs, project memory with its privacy, and the graph |
+| Security | `/dashboard/findings` | Findings, scans and repeating scans (monitors) |
+| Usage | `/dashboard/usage` | Tokens and cost per model, and errors solved without a model |
+
+See [docs/USAGE.md](docs/USAGE.md#web-dashboard) for how to use it and [docs/PENTEST.md](docs/PENTEST.md) for the API.
 
 ---
 

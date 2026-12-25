@@ -29,7 +29,6 @@ class SSEClient {
   private connectCallbacks: Set<() => void> = new Set()
   private disconnectCallbacks: Set<() => void> = new Set()
   private reconnectAttempts = 0
-  private maxReconnectAttempts = 5
   private reconnectDelay = 1000
 
   connect() {
@@ -76,12 +75,9 @@ class SSEClient {
 
     this.disconnectCallbacks.forEach((cb) => cb())
 
-    // Attempt reconnect
-    if (this.reconnectAttempts < this.maxReconnectAttempts) {
-      this.reconnectAttempts++
-      const delay = this.reconnectDelay * Math.pow(2, this.reconnectAttempts - 1)
-      setTimeout(() => this.connect(), delay)
-    }
+    // Keep trying: CyxCode may simply have been restarted.
+    const delay = Math.min(30_000, this.reconnectDelay * 2 ** this.reconnectAttempts++)
+    setTimeout(() => this.connect(), delay)
   }
 
   disconnect() {

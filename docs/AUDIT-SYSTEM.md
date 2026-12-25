@@ -12,7 +12,7 @@ CyxCode already has comprehensive audit infrastructure from the pentest/security
 - `governance/audit.ts` — Audit entry storage, querying, bus events
 - `pentest/reports/` — Report generation (Markdown, HTML, JSON)
 - `pentest/compliance/` — Framework mapping and scoring
-- `dashboard/` — Web UI for findings, scans, reports
+- `dashboard/` — Web UI for activity, knowledge, security, and usage
 
 ---
 
@@ -349,18 +349,9 @@ $ cyxcode report --last 7d
 
 ---
 
-## Future: Dashboard Integration
+## Dashboard
 
-Add CyxCode tab to existing security dashboard:
-
-```
-http://localhost:4096/dashboard
-├── /findings      (existing)
-├── /scans         (existing)
-├── /compliance    (existing)
-├── /reports       (existing)
-└── /tokens        (NEW - CyxCode metrics)
-```
+The numbers this page describes are shown at `/dashboard/usage`, under "Solved without a model".
 
 ---
 

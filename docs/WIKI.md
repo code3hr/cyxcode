@@ -68,13 +68,13 @@ When the AI builds its system prompt, CyxCode now loads relevant wiki notes alon
 
 ### Dashboard integration
 
-The web app includes a knowledge page at `/:dir/knowledge` with:
+The Knowledge area of the dashboard (`/dashboard/notes`, or the Knowledge button in the web app) has:
 
-- a searchable note list
-- a graph view of links and backlinks
-- a detail panel for the selected page
-- create, rename, edit, and delete actions for wiki notes
-- a rebuild action for refreshing the local index
+- a searchable list of notes and docs
+- create, edit, and delete actions for wiki notes
+- links and backlinks for the selected page
+- a "Read files again" action that refreshes the local index
+- a graph at `/dashboard/graph`
 
 The unified graph view folds wiki notes, code files, memories, learned patterns, and semantic facts into one view.
 The graph can expand by hop depth and jump into the wiki note or source detail view for focused inspection.

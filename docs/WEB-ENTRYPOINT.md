@@ -13,7 +13,7 @@ http://127.0.0.1:4096/dashboard/
 The release package includes:
 
 - `bin/app` for the main web/TUI app at `/app/`
-- `bin/dashboard` for CyxWatch, reports, and graph views at `/dashboard/`
+- `bin/dashboard` for activity, knowledge, security and usage at `/dashboard/`
 
 The root URL redirects to `/app/`.
 

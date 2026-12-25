@@ -100,10 +100,7 @@ export default function Home() {
           {server.name}
         </Button>
         <div class="mt-2 flex items-center gap-3">
-          <Button variant="ghost" onClick={() => window.location.assign("/dashboard/security")}>
-            Security
-          </Button>
-          <Button variant="ghost" onClick={() => window.location.assign("/dashboard/")}>
+          <Button variant="ghost" onClick={() => window.location.assign("/dashboard/?directory=")}>
             Dashboard
           </Button>
         </div>

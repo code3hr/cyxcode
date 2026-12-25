@@ -628,6 +628,37 @@ http://127.0.0.1:4096/app/
 http://127.0.0.1:4096/dashboard/
 ```
 
+The dashboard has five areas:
+
+| Area | Address | What it is for |
+| --- | --- | --- |
+| Overview | `/dashboard/` | What needs your attention, activity over time, latest alerts, model use |
+| Watch | `/dashboard/watch` | Everything the agent touched, alerts, what was sent to models, and the rules |
+| Knowledge | `/dashboard/notes` | Notes and docs, project memory with its privacy, and the graph |
+| Security | `/dashboard/findings` | Findings, scans and repeating scans (monitors) |
+| Usage | `/dashboard/usage` | Tokens and cost per model, and errors solved without a model |
+
+It shows the folder CyxCode was started in. The Knowledge button in the web app
+opens it for the project you are working in; for any other project, add
+`?directory=<path>` to the address. The tab then stays on that project until you
+open `/dashboard/?directory=`.
+
+Older addresses still work: `/dashboard/security` opens Watch, `/dashboard/wiki`
+opens Knowledge, `/dashboard/tokens` opens Usage, and `/dashboard/reports` and
+`/dashboard/compliance` open Findings, where **Export report** writes the
+findings on screen to a Markdown file.
+
+Things worth knowing:
+
+- **Watch** hides CyxCode's own background work. Turn on "Show background
+  activity" to see it.
+- **Watch > Rules** edits the project's rules and the confidential list: files
+  and names that a model outside this computer must never see.
+- **Findings** shows a problem once, however many scans found it. A new scan
+  keeps the status you gave it, and opens it again if a fixed problem comes back.
+- **Monitors** only run while CyxCode is open. One marked "Not scheduled" does
+  not run until you resume it.
+
 ### Configuration
 
 Global server settings live in the CyxCode config directory. On Windows this is
@@ -721,9 +752,10 @@ bun run --conditions=browser ./src/index.ts serve --hostname 127.0.0.1 --port 40
 cd D:\Dev\Failed\cyxcode\packages\app
 bun run dev -- --host 127.0.0.1 --port 3000
 
-# Terminal 3: dashboard graph/wiki UI
+# Terminal 3: dashboard
 cd D:\Dev\Failed\cyxcode\packages\opencode\src\dashboard
-npm run dev -- --host 127.0.0.1 --port 3002
+bun install
+bun run dev -- --host 127.0.0.1 --port 3002
 ```
 
 Open the local dashboard:
@@ -731,19 +763,11 @@ Open the local dashboard:
 ```text
 http://127.0.0.1:4096/app/
 http://127.0.0.1:4096/dashboard/
-http://127.0.0.1:4096/dashboard/security
-http://127.0.0.1:4096/dashboard/reports
 ```
 
 The dashboard dev app is also directly available at
 `http://127.0.0.1:3002/dashboard/`. The backend/API is available at
 `http://127.0.0.1:4096/`.
-
-The app dashboard pages at `/dashboard/reports` and `/dashboard/security` show:
-- report generation and previews
-- runtime observability metrics
-- alert history
-- recent audit events
 
 The CyxWatch layer records runtime telemetry locally and is surfaced through:
 - `cyxcode watch recent`
@@ -751,7 +775,7 @@ The CyxWatch layer records runtime telemetry locally and is surfaced through:
 - `cyxcode watch alerts`
 - `GET /cyxwatch/query?session=...&path=...&host=...&flag=...&decision=...`
 - `cyxcode watch policy` for saved project policy rules, or `--effective` to include defaults
-- the dashboard page at `/dashboard/security`
+- the dashboard page at `/dashboard/watch`
 
 It currently tracks:
 - prompt turns with session/message correlation

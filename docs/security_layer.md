@@ -374,11 +374,7 @@ Suggested views:
 - risk score trend
 - prompt-to-action correlation
 
-Suggested route:
-
-- `/dashboard/security`
-
-In the consolidated UI, this lives in the main app on port `3000`.
+Route: `/dashboard/watch`, served by `cyxcode web`.
 
 ## Implementation Order
 
@@ -396,7 +392,7 @@ Current shipped pieces:
 - `cyxcode watch report`
 - `cyxcode watch recent`
 - `cyxcode watch alerts`
-- dashboard route: `/dashboard/security`
+- dashboard route: `/dashboard/watch`
 - filesystem read/write telemetry
 - shell command telemetry from the process wrapper and bash tool
 - outbound request telemetry for URL-based instruction, community, and provider fetches
@@ -439,9 +435,9 @@ Current shipped pieces:
 
 Current shipped pieces:
 
-- dashboard security page
-- app route: `/dashboard/security` on port `3000`
-- dashboard policy rule editor with add/edit/delete and raw JSON editing
+- dashboard Watch page at `/dashboard/watch`
+- dashboard rule editor with add/edit/delete, raw JSON editing, and the
+  confidential list
 - dashboard event filters for file, shell, network, memory, secret, and prompt
   events
 - `cyxcode watch report`
@@ -539,8 +535,8 @@ What is done:
   and `memory.redact`.
 - `cyxcode watch report`, `cyxcode watch recent`, `cyxcode watch alerts`, and
   `cyxcode watch policy` expose the local telemetry and policy state.
-- `/dashboard/security` exists in the main app on port `3000`, including event
-  filters and a project policy rule editor.
+- `/dashboard/watch` has event filters, and `/dashboard/watch/rules` a project
+  rule editor.
 - Governance config supports scope, policy rules, default action, and audit settings.
 - Governance policy decisions are enforced through the tool permission gate:
   - `auto-approve` skips the normal permission prompt
@@ -566,13 +562,13 @@ What is done:
 - The unified graph includes CyxWatch event and alert nodes linked to sessions,
   prompt turns, touched files, commands, hosts, and matching code/wiki graph
   nodes.
-- `/cyxwatch/query` and `/dashboard/security` can filter event history by
-  session, path, host, flag, and decision.
+- `/cyxwatch/query` can filter event history by text, session, path, host, flag,
+  and decision; `/dashboard/watch` by text, kind, and decision.
 - `/dashboard/memory` can inspect, export, delete, and reclassify project
   memory records with local privacy classes.
 - `never_send` memory is excluded before prompt-context send and recorded as
   `memory.redact` telemetry.
-- `/cyxwatch/context` and `/dashboard/security` show prepared memory context
+- `/cyxwatch/context` and `/dashboard/watch/sent` show prepared memory context
   captured from `memory.send` events.
 - `LLM.stream` records memory/wiki context present at model-provider call
   boundaries as `memory.send` events with `provider:<provider>:<model>`

@@ -29,6 +29,10 @@ export default defineConfig({
     port: 3002,
     strictPort: true,
     proxy: {
+      "/path": {
+        target,
+        changeOrigin: true,
+      },
       "/pentest": {
         target,
         changeOrigin: true,

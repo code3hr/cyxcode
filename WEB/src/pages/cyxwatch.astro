@@ -53,13 +53,13 @@ const policyDoc = doc("USAGE.md")
   <section class="dashboard-shot reveal">
     <figure class="panel">
       <a href={route("/gallery/dashboard-security.png")} target="_blank" rel="noreferrer noopener">
-        <img src={route("/gallery/dashboard-security.png")} alt="CyxWatch runtime security and vulnerability scan dashboard" loading="lazy" />
+        <img src={route("/gallery/dashboard-security.png")} alt="The Watch page of the CyxCode dashboard, with sample data" loading="lazy" />
       </a>
     </figure>
     <div>
       <p class="kicker">Dashboard</p>
       <h2>Runtime signals in one place.</h2>
-      <p>Open the CyxWatch surface to review telemetry and policy signals or start the shipped project vulnerability scan.</p>
+      <p>See every file, command and web request the agent touched, what was sent to a model, and the rules that limit it.</p>
     </div>
   </section>
 
@@ -120,7 +120,7 @@ const policyDoc = doc("USAGE.md")
 <span class="t-prompt">$ </span>cyxcode watch report --json --period 30d</code></pre>
     </article>
     <p class="doc-link reveal" style="margin-top:1rem">
-      Or open the dashboard at <code>/dashboard/security</code> when running <code>cyxcode web</code>.
+      Or open the dashboard at <code>/dashboard/watch</code> when running <code>cyxcode web</code>.
       <a class="text-link" href={policyDoc} target="_blank" rel="noreferrer noopener" style="margin-left:0.5rem">Full usage guide ↗</a>
     </p>
   </section>

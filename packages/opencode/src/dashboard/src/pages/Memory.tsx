@@ -1,289 +1,172 @@
-import { Component, For, Show, createEffect, createSignal, onCleanup, onMount } from "solid-js"
-import { useSearchParams, A } from "@solidjs/router"
+import { createMemo, createSignal, For, Show } from "solid-js"
+import { useSearchParams } from "@solidjs/router"
 import { memoryApi, type MemoryEntry, type MemoryPreset } from "../api/client"
+import { Markdown } from "../markdown"
+import { act, Badge, Empty, Facts, Icon, Load, num, Panel, Pick, plural, save, Search, Sure, tell, useQuery } from "../ui"
 
-const classes: Array<NonNullable<MemoryEntry["privacy"]>> = ["public", "private", "sensitive", "never_send"]
+type Privacy = NonNullable<MemoryEntry["privacy"]>
 
-const Memory: Component = () => {
-  const [search, setSearch] = useSearchParams()
+const privacy: Record<Privacy, { label: string; note: string; tone?: "good" | "warn" | "bad" }> = {
+  public: { label: "Public", note: "Any chat may use it.", tone: "good" },
+  private: { label: "Private", note: "Chats in this project may use it." },
+  sensitive: { label: "Sensitive", note: "Encrypted on this computer. CyxCode asks before a chat uses it.", tone: "warn" },
+  never_send: { label: "Never sent", note: "Encrypted on this computer and never given to a model.", tone: "bad" },
+}
+
+export default function Memory() {
+  const [search, setSearch] = useSearchParams<{ id?: string }>()
   const [term, setTerm] = createSignal("")
-  const [items, setItems] = createSignal<MemoryEntry[]>([])
-  const [cur, setCur] = createSignal<MemoryEntry | null>(null)
-  const [text, setText] = createSignal("")
-  const [privacy, setPrivacy] = createSignal<NonNullable<MemoryEntry["privacy"]>>("private")
-  const [presets, setPresets] = createSignal<MemoryPreset[]>([])
   const [preset, setPreset] = createSignal<MemoryPreset["id"]>("balanced")
-  const [load, setLoad] = createSignal(true)
   const [busy, setBusy] = createSignal(false)
-  const [err, setErr] = createSignal<string | null>(null)
-  const [msg, setMsg] = createSignal<string | null>(null)
+  const list = useQuery(() => memoryApi.list({ search: term() || undefined, limit: 100 }))
+  const presets = useQuery(() => memoryApi.presets())
+  const items = () => list.data()?.entries ?? []
+  const id = createMemo(() => search.id || items()[0]?.id || "")
 
-  const fetchList = async (q = "") => {
-    setLoad(true)
-    setErr(null)
-    const res = await memoryApi.list({ search: q || undefined, limit: 100 })
-    if (res.error) {
-      setErr(res.error)
-      setLoad(false)
-      return
-    }
-    if (res.data) setItems(res.data.entries)
-    setLoad(false)
-  }
-
-  const fetchPresets = async () => {
-    const res = await memoryApi.presets()
-    if (res.data) setPresets(res.data.presets)
-  }
-
-  const fetchPage = async (id: string) => {
-    const res = await memoryApi.get(id)
-    if (res.error) {
-      setErr(res.error)
-      setCur(null)
-      setText("")
-      return
-    }
-    if (!res.data) return
-    setCur(res.data.entry)
-    setText(res.data.content)
-    setPrivacy(res.data.entry.privacy ?? "private")
-  }
-
-  createEffect(() => {
-    const q = term().trim()
-    const timer = window.setTimeout(() => void fetchList(q), 180)
-    onCleanup(() => window.clearTimeout(timer))
-  })
-
-  onMount(() => void fetchPresets())
-
-  createEffect(() => {
-    const id = search.id || items()[0]?.id || ""
-    if (!id) return
-    if (cur()?.id !== id) void fetchPage(id)
-  })
-
-  const pick = (id: string) => {
-    const next = items().find((item) => item.id === id) ?? null
-    setCur(next)
-    setSearch({ id })
-    void fetchPage(id)
-  }
-
-  const refresh = async (id?: string) => {
-    await fetchList(term().trim())
-    if (id) await fetchPage(id)
-  }
-
-  const save = async () => {
-    const item = cur()
-    if (!item) return
+  const run = async <T,>(call: () => Promise<T>) => {
     setBusy(true)
-    setErr(null)
-    setMsg(null)
-    const res = await memoryApi.update(item.id, { privacy: privacy() })
-    if (res.error) setErr(res.error)
-    if (res.data) {
-      setCur(res.data.entry)
-      setItems(items().map((entry) => entry.id === res.data!.entry.id ? res.data!.entry : entry))
-      setMsg("Memory updated")
-    }
+    const out = await call()
+    await list.load()
     setBusy(false)
-  }
-
-  const apply = async () => {
-    setBusy(true)
-    setErr(null)
-    setMsg(null)
-    const res = await memoryApi.applyPreset(preset())
-    if (res.error) setErr(res.error)
-    if (res.data) {
-      setItems(res.data.entries)
-      const item = cur()
-      const next = item ? res.data.entries.find((entry) => entry.id === item.id) : undefined
-      if (next) {
-        setCur(next)
-        setPrivacy(next.privacy ?? "private")
-      }
-      setMsg(`${res.data.preset.name} preset updated ${res.data.updated} memories`)
-    }
-    setBusy(false)
-  }
-
-  const download = async () => {
-    const item = cur()
-    if (!item) return
-    setBusy(true)
-    setErr(null)
-    const res = await memoryApi.export(item.id)
-    if (res.error) setErr(res.error)
-    if (res.data) {
-      const blob = new Blob([res.data.content], { type: "text/markdown" })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement("a")
-      a.href = url
-      a.download = res.data.entry.file
-      a.click()
-      URL.revokeObjectURL(url)
-      setMsg("Memory exported")
-    }
-    setBusy(false)
-  }
-
-  const remove = async () => {
-    const item = cur()
-    if (!item || !window.confirm(`Delete memory ${item.id}?`)) return
-    setBusy(true)
-    setErr(null)
-    setMsg(null)
-    const res = await memoryApi.delete(item.id)
-    if (res.error) setErr(res.error)
-    if (res.data) {
-      setCur(null)
-      setText("")
-      setSearch({})
-      await refresh()
-      setMsg("Memory deleted")
-    }
-    setBusy(false)
+    return out
   }
 
   return (
-    <div class="space-y-6">
-      <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div>
-          <h1 class="text-2xl font-bold text-gray-100">Memory</h1>
-          <p class="text-gray-400 mt-1">Saved project context and recalled source notes</p>
-        </div>
-
-        <div class="flex flex-wrap gap-3">
-          <div class="stat-card min-w-72">
-            <div class="text-xs uppercase tracking-wide text-gray-500 mb-2">Policy preset</div>
-            <div class="flex flex-wrap gap-2">
-              <select class="select text-sm" value={preset()} onChange={(e) => setPreset(e.currentTarget.value as MemoryPreset["id"])}>
-                <For each={presets()}>{(item) => <option value={item.id}>{item.name}</option>}</For>
-              </select>
-              <button class="btn btn-primary text-sm" onClick={apply} disabled={busy() || presets().length === 0}>
-                Apply
-              </button>
-            </div>
-            <div class="mt-2 text-xs text-gray-500">{presets().find((item) => item.id === preset())?.description ?? ""}</div>
+    <>
+      <div class="split" classList={{ open: !!search.id }}>
+        <Panel class="flush list">
+          <Search label="Find a memory" input={setTerm} />
+          <div class="slot">
+            <Load of={list} rows={5}>
+              {() => (
+                <Show
+                  when={items().length > 0}
+                  fallback={<Empty title={term() ? "No memory matches" : "Nothing remembered yet"}>{term() ? "" : "Ask CyxCode in a chat to remember something about this project."}</Empty>}
+                >
+                  <ul class="rows">
+                    <For each={items()}>
+                      {(item) => (
+                        <li>
+                          <button class="row" aria-current={item.id === id() ? "true" : undefined} onClick={() => setSearch({ id: item.id })}>
+                            <span class="main">
+                              <span>{item.summary || item.id}</span>
+                              <span class="sub">{privacy[item.privacy ?? "private"].label}</span>
+                            </span>
+                          </button>
+                        </li>
+                      )}
+                    </For>
+                  </ul>
+                </Show>
+              )}
+            </Load>
           </div>
-          <div class="stat-card">
-            <div class="text-xs uppercase tracking-wide text-gray-500">Entries</div>
-            <div class="text-lg font-semibold text-gray-100">{items().length}</div>
-          </div>
-          <A class="btn btn-secondary" href="/dashboard/graph">
-            Graph
-          </A>
-        </div>
-      </div>
-
-      <Show when={err()}>
-        <div class="bg-red-900/50 border border-red-700 rounded p-4 text-red-200">{err()}</div>
-      </Show>
-      <Show when={msg()}>
-        <div class="bg-cyan-950/50 border border-cyan-800 rounded p-3 text-sm text-cyan-200">{msg()}</div>
-      </Show>
-
-      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
-        <div class="xl:col-span-4 card">
-          <div class="card-header">Entries</div>
-          <input class="input w-full mb-4" type="text" placeholder="Search memory..." value={term()} onInput={(e) => setTerm(e.currentTarget.value)} />
-          <div class="space-y-2 max-h-[72vh] overflow-y-auto pr-1">
-            <Show when={!load() || items().length > 0} fallback={<div class="text-sm text-gray-500">Loading memory index...</div>}>
-              <For each={items()}>
-                {(item) => (
-                  <button
-                    onClick={() => pick(item.id)}
-                    class={`w-full text-left rounded border p-3 transition-colors ${
-                      cur()?.id === item.id ? "bg-amber-900/30 border-amber-700" : "bg-gray-800 border-gray-700 hover:border-gray-600"
-                    }`}
-                  >
-                    <div class="font-medium text-gray-100 truncate">{item.summary}</div>
-                    <div class="text-xs text-gray-500 truncate">{item.id}</div>
-                    <div class="mt-2 flex flex-wrap gap-2">
-                      <span class={`badge ${badge(item.privacy ?? "private")}`}>{item.privacy ?? "private"}</span>
-                      <For each={item.tags.slice(0, 4)}>{(tag) => <span class="badge bg-gray-700 text-gray-300">{tag}</span>}</For>
-                    </div>
-                  </button>
-                )}
-              </For>
-            </Show>
-          </div>
-        </div>
-
-        <div class="xl:col-span-8 card">
-          <div class="card-header">Details</div>
-          <Show when={cur()} fallback={<div class="text-sm text-gray-500">No memory selected.</div>}>
-            <div class="space-y-4">
-              <div>
-                <div class="text-xl font-semibold text-gray-100">{cur()!.summary}</div>
-                <div class="text-xs text-gray-500 mt-1">{cur()!.file}</div>
-              </div>
-
-              <div class="flex flex-wrap gap-2">
-                <span class="badge bg-amber-900/40 text-amber-300">memory</span>
-                <span class={`badge ${badge(cur()!.privacy ?? "private")}`}>{cur()!.privacy ?? "private"}</span>
-                <span class="badge bg-gray-700 text-gray-300">{cur()!.tags.length} tags</span>
-                <span class="badge bg-gray-700 text-gray-300">{cur()!.accessCount} loads</span>
-              </div>
-
-              <div class="flex flex-wrap gap-2">
-                <A class="btn btn-secondary text-xs" href={`/dashboard/graph?id=${encodeURIComponent(cur()!.id)}`}>
-                  Graph
-                </A>
-                <button class="btn btn-secondary text-xs" onClick={download} disabled={busy()}>
-                  Export
-                </button>
-                <button class="btn btn-danger text-xs" onClick={remove} disabled={busy()}>
-                  Delete
-                </button>
-              </div>
-
-              <div class="rounded border border-gray-700 bg-gray-900 p-3">
-                <div class="text-sm text-gray-400 mb-2">Privacy class</div>
-                <div class="flex flex-wrap gap-2">
-                  <select class="select text-sm" value={privacy()} onChange={(e) => setPrivacy(e.currentTarget.value as NonNullable<MemoryEntry["privacy"]>)}>
-                    <For each={classes}>{(item) => <option value={item}>{item}</option>}</For>
-                  </select>
-                  <button class="btn btn-primary text-sm" onClick={save} disabled={busy()}>
-                    Save
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <div class="text-sm text-gray-400 mb-2">Tags</div>
-                <div class="flex flex-wrap gap-2">
-                  <For each={cur()!.tags}>{(tag) => <span class="badge bg-gray-700 text-gray-300">{tag}</span>}</For>
-                </div>
-              </div>
-
-              <div>
-                <div class="text-sm text-gray-400 mb-2">Content</div>
-                <pre class="max-h-[60vh] overflow-y-auto rounded bg-gray-900 border border-gray-700 p-3 text-xs text-gray-300 whitespace-pre-wrap break-words">
-                  {text().slice(0, 5000)}
-                </pre>
-              </div>
-
-              <div class="text-xs text-gray-500">
-                Created {cur()!.created} | accessed {cur()!.accessed}
-              </div>
-            </div>
+        </Panel>
+        <Panel class="read">
+          <Show when={id()} fallback={<Empty title="Nothing to show" />}>
+            <Page id={id()} busy={busy()} run={run} back={() => setSearch({ id: undefined })} />
           </Show>
-        </div>
+        </Panel>
       </div>
-    </div>
+
+      <Panel title="Set privacy for all memories" note={presets.data()?.presets.find((item) => item.id === preset())?.description.replaceAll("never_send", "never sent")}>
+        <div class="acts">
+          <Pick
+            label="Privacy preset"
+            value={preset()}
+            items={(presets.data()?.presets ?? []).map((item) => [item.id, item.name] as const)}
+            pick={setPreset}
+          />
+          <Sure
+            ask={`Change ${plural(items().length, "memory", "memories")}?`}
+            disabled={busy() || items().length === 0}
+            go={() =>
+              void run(async () => {
+                const out = await act(memoryApi.applyPreset(preset()))
+                if (out) tell(`${plural(out.updated, "memory", "memories")} changed`)
+              })
+            }
+          >
+            Apply to all
+          </Sure>
+        </div>
+      </Panel>
+    </>
   )
 }
 
-function badge(value: NonNullable<MemoryEntry["privacy"]>) {
-  if (value === "public") return "bg-emerald-900/40 text-emerald-300"
-  if (value === "sensitive") return "bg-orange-950 text-orange-300"
-  if (value === "never_send") return "bg-red-950 text-red-300"
-  return "bg-blue-900/40 text-blue-300"
+function Page(props: { id: string; busy: boolean; run: <T>(call: () => Promise<T>) => Promise<T>; back: () => void }) {
+  const doc = useQuery(() => memoryApi.get(props.id))
+  return (
+    <>
+      <button class="btn small back" onClick={props.back}>
+        <Icon name="back" /> All memories
+      </button>
+      <Load of={doc} rows={6}>
+        {(data) => {
+          const item = () => data().entry
+          const level = (): Privacy => item().privacy ?? "private"
+          return (
+            <article class="page">
+              <div class="cap" style={{ margin: 0 }}>
+                <h2>{item().summary || item().id}</h2>
+                <Badge tone={privacy[level()].tone}>{privacy[level()].label}</Badge>
+              </div>
+              <Facts
+                rows={[
+                  ["Tags", item().tags.join(", ")],
+                  ["Saved", item().created],
+                  ["Used", `${num(item().accessCount)} times, last on ${item().accessed}`],
+                  ["File", item().file],
+                ]}
+              />
+              <Markdown text={data().content} />
+              <div class="field">
+                <span>Privacy</span>
+                <div class="acts">
+                  <Pick
+                    label="Privacy"
+                    value={level()}
+                    disabled={props.busy}
+                    items={Object.entries(privacy).map(([key, value]) => [key as Privacy, value.label] as const)}
+                    pick={(next) =>
+                      void props.run(async () => {
+                        const out = await act(memoryApi.update(item().id, { privacy: next }))
+                        if (!out) return doc.load()
+                        const real = out.entry.privacy ?? "private"
+                        tell(real === next ? "Privacy changed" : `Kept as "${privacy[real].label}", because it mentions a password, key or token`,
+                        )
+                        await doc.load()
+                      })
+                    }
+                  />
+                  <button
+                    class="btn"
+                    onClick={async () => {
+                      const out = await act(memoryApi.export(item().id))
+                      if (out) save(out.entry.file, "text/markdown", out.content)
+                    }}
+                  >
+                    Download
+                  </button>
+                  <Sure
+                    ask="Forget it for good?"
+                    disabled={props.busy}
+                    go={() =>
+                      void props.run(async () => {
+                        if (await act(memoryApi.delete(item().id), "Memory deleted")) props.back()
+                      })
+                    }
+                  >
+                    Delete
+                  </Sure>
+                </div>
+                <small>{privacy[level()].note}</small>
+              </div>
+            </article>
+          )
+        }}
+      </Load>
+    </>
+  )
 }
-
-export default Memory
