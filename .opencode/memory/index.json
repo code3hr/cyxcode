@@ -13,8 +13,8 @@
       ],
       "summary": "auth.ts uses JWT with bcrypt for password hashing, middleware at line 50",
       "created": "2026-03-26",
-      "accessed": "2026-06-24",
-      "accessCount": 30,
+      "accessed": "2026-12-25",
+      "accessCount": 34,
       "privacy": "never_send"
     },
     {
@@ -28,8 +28,8 @@
       ],
       "summary": "User asked to save a concise project memory in `.opencode/memory/`.",
       "created": "2026-05-18",
-      "accessed": "2026-06-24",
-      "accessCount": 44,
+      "accessed": "2026-12-25",
+      "accessCount": 48,
       "privacy": "private"
     }
   ]
