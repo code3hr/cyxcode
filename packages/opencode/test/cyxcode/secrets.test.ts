@@ -8,6 +8,9 @@ describe("secrets in a sentence", () => {
     ["my password is hunter2!", "my password is <hunter2!>"],
     ["password: Tr0ub4dor&3.", "password: <Tr0ub4dor&3>."],
     ["the db pwd is 'abc123def'", "the db pwd is '<abc123def>'"],
+    ["AWS_SECRET_ACCESS_KEY=/9kdLs8xQpZ7mN2vB4cR6tY1wE3uI5oP0aSdFgHj", "AWS_SECRET_ACCESS_KEY=</9kdLs8xQpZ7mN2vB4cR6tY1wE3uI5oP0aSdFgHj>"],
+    ["ADMIN_PASSWORD=12345678", "ADMIN_PASSWORD=<12345678>"],
+    ["password is $MyPass2024", "password is <$MyPass2024>"],
     ["change the password to n3wPass", "change the password to <n3wPass>"],
     ["use api key: 9f8e7d6c5b4a", "use api key: <9f8e7d6c5b4a>"],
     ["passcode is 482913", "passcode is <482913>"],
@@ -45,6 +48,12 @@ describe("secrets in a sentence", () => {
     "the password is required!",
     "the token is base64 encoded",
     "the token is OAuth2",
+    "the secret is base64-encoded",
+    "password: &str,",
+    "the token is user2@example.com",
+    "what is the password to server1?",
+    "the password is in /etc/app/pass1",
+    "password=${dbPassword}",
     "the password is sha256 hashed",
     "MAX_TOKENS=100000",
     "TOKEN_LIMIT=200000",
@@ -58,10 +67,16 @@ describe("secrets in a sentence", () => {
     '"Which password store?"="Vault"',
   ])("left alone: %s", (text) => expect(hide(text)).toBe(text))
 
+  test("tool output still loses what a settings file holds", () => {
+    for (const line of ["ACCOUNT_PASSWORD=48291377", "AWS_SECRET_ACCESS_KEY=/9kdLs8xQpZ7mN2vB4cR6tY1wE3uI5oP0aSdFgHj"])
+      expect(Secrets.redact(line).content).toContain("REDACTED")
+    expect(Secrets.redact("MAX_TOKENS=100000").content).toBe("MAX_TOKENS=100000")
+  })
+
   test("tool output is not read as sentences", () =>
     expect(Secrets.redact("password is hunter2!").content).toBe("password is hunter2!"))
 
-  test.each(["token=", "password:", "sk-", "a.", "eyJaaaaaaaa-", "password for a ", "-----BEGIN PRIVATE KEY-----", '"password'])(
+  test.each(["token=", "TOKEN", "password:", "sk-", "a.", "eyJaaaaaaaa-", "password for a ", "-----BEGIN PRIVATE KEY-----", '"password'])(
     "100 KB of %s takes little time",
     (part) => {
       const start = performance.now()
@@ -80,8 +95,9 @@ describe("secrets in a sentence", () => {
   })
 
   test("a known value is hidden wherever it stands on its own", () => {
-    const known = new Map([["hunter2!", "X"], ["ab1", "Y"]])
+    const known = new Map([["hunter2!", "X"], ["ab1", "Y"], ["postgres", "Z"]])
     expect(Secrets.cover("bob / hunter2!, hunter2!x, ab1", known)).toBe("bob / X, hunter2!x, ab1")
+    expect(Secrets.cover("mysql -phunter2! postgres:16", known)).toBe("mysql -pX postgres:16")
   })
 
   test("a long chat takes little time", () => {

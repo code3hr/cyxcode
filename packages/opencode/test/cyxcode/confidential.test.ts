@@ -324,6 +324,21 @@ describe("tools", () => {
         expect((await run(`cat > out.txt <<'EOF'\nP=${id}\nEOF`)).text).toBe(`P=${pass}`)
         expect((await run(`P=${id} && printf %s "$P" > out.txt`)).output).not.toContain("not found")
       }
+      // Another program would read the value as code once more: refused, instead of a wrong value.
+      const gate = await Confidential.gate(await model("outside"), ctx.sessionID)
+      const id = JSON.stringify(gate.value([{ role: "user", content: "password: Tr0ub4dor&3" }])).match(/SECRET_[0-9a-f]{10}/)![0]
+      for (const command of [
+        `bash -c 'echo ${id} > out.txt'`,
+        `sh -c "echo ${id} > out.txt"`,
+        `echo A > out.txt; sed -i 's|A|${id}|' out.txt`,
+        `x=\`echo "${id}"\`; echo $x > out.txt`,
+        `bash <<EOF\necho ${id} > out.txt\nEOF`,
+        `eval "echo ${id} > out.txt"`,
+      ])
+        await expect(bash.execute({ command, description: "x" }, ctx)).rejects.toThrow("Put the value in a file")
+      expect(await Bun.file(path.join(dir, "out.txt")).exists()).toBe(false)
+      expect((await run(`echo -p${id} > out.txt`)).text).toBe("-pTr0ub4dor&3")
+      expect((await run(`bash -c 'printf %s "$P" > out.txt' ; P=${id} bash -c 'printf %s "$P" > out.txt'`)).text).toBe("Tr0ub4dor&3")
       const log = await Bun.file(path.join(dir, ".cyxcode/cyxwatch/events.jsonl")).text()
       expect(log).toContain("SECRET_")
       expect(log).not.toContain("Tr0ub4dor")
@@ -364,19 +379,36 @@ describe("tools", () => {
         model: { providerID: ProviderID.make("outside"), modelID: ModelID.make("m") },
       })
       await Session.updatePart({ id: PartID.ascending(), sessionID: session.id, messageID: id, type: "text", text: "my password is n3wPass!x" })
-      const sent = async () => (await send("outside", session.id, [{ role: "user", content: "Summary: uses n3wPass!x" }])).match(/uses (SECRET_[0-9a-f]{10})/)![1]
+      const sent = async () => (await send("outside", session.id, [{ role: "user", content: "Summary: uses n3wPass!x" }, ...said])).match(/uses (SECRET_[0-9a-f]{10})/)![1]
+      const said: ModelMessage[] = []
       const name = await sent()
+      said.push({ role: "assistant", content: `I will use ${name}` }, { role: "user", content: "go" })
+      await sent()
       Secrets.names.clear()
       const write = await WriteTool.init()
       const bash = await BashTool.init()
       const file = path.join(dir, "a.txt")
       await expect(write.execute({ filePath: file, content: `P=${name}` }, ctx)).rejects.toThrow("no longer knows")
+      await expect(write.execute({ filePath: file, content: `a\n${name}` }, ctx)).rejects.toThrow("no longer knows")
       await expect(bash.execute({ command: `echo ${name}`, description: "x" }, ctx)).rejects.toThrow("no longer knows")
+      // Text that only looks like one is nothing special.
+      expect((await bash.execute({ command: "echo SECRET_abcdef0123", description: "x" }, ctx)).output).toContain("SECRET_abcdef0123")
       expect(await Bun.file(file).exists()).toBe(false)
       Confidential.forget()
       expect(await sent()).toBe(name)
       await write.execute({ filePath: file, content: `P=${name}` }, ctx)
       expect(await Bun.file(file).text()).toBe("P=n3wPass!x")
+    }))
+
+  test("a plain word used as a password does not change everything else", () =>
+    project(away, async () => {
+      const ctx = await context((await Session.create({})).id, "outside")
+      const body = await send("outside", ctx.sessionID, [
+        { role: "user", content: "DB_PASSWORD=password\nPOSTGRES_PASSWORD=postgres" },
+        { role: "user", content: "image: postgres:16 and type=password" },
+      ])
+      expect(body).toMatch(/DB_PASSWORD=SECRET_/)
+      expect(body).toContain("image: postgres:16 and type=password")
     }))
 
   test("a request without secrets is not changed", () =>

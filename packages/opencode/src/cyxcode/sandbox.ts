@@ -187,10 +187,14 @@ export namespace Sandbox {
     const dir = path.resolve(top, (await text(dot)).replace(/^gitdir:\s*/, ""))
     const back = await text(path.join(dir, "gitdir"))
     const home = (await text(path.join(dir, "config"))).match(/^\s*worktree\s*=\s*(.+?)\s*$/m)?.[1]
-    const linked = back !== "" && real(path.resolve(dir, back)) === real(dot)
-    const module = home !== undefined && real(path.resolve(dir, home)) === real(top)
+    const common = back ? path.resolve(dir, (await text(path.join(dir, "commondir"))) || ".") : dir
+    // Its place counts too: only the owner of a repository can put something in its `worktrees` folder.
+    const linked =
+      back !== "" &&
+      real(path.resolve(dir, back)) === real(dot) &&
+      path.dirname(real(dir)) === path.join(real(common), "worktrees")
+    const module = !back && home !== undefined && real(path.resolve(dir, home)) === real(top)
     if (!linked && !module) return { write: [], keep: [dot] }
-    const common = linked ? path.resolve(dir, (await text(path.join(dir, "commondir"))) || ".") : dir
     const own = ["config.worktree", "commondir", "gitdir"].map((name) => path.join(dir, name))
     return { write: [dir, common], keep: [dot, ...guarded(common), ...own] }
   }
@@ -214,8 +218,8 @@ export namespace Sandbox {
       .filter((line) => line && !line.startsWith("#"))
       .every(
         (line) =>
-          /^\[(?:core|(?:remote|branch) "[^"\\]+")\]$/.test(line) ||
-          /^(?:repositoryformatversion|filemode|bare|logallrefupdates|symlinks|ignorecase|precomposeunicode|fetch|merge|remote) = [^\\"]*$/.test(line) ||
+          /^\[(?:core|user|(?:remote|branch) "[^"\\]+")\]$/.test(line) ||
+          /^(?:repositoryformatversion|filemode|bare|logallrefupdates|symlinks|ignorecase|precomposeunicode|fetch|merge|remote|name|email) = [^\\"]*$/.test(line) ||
           /^url = (?:https?:\/\/|git@|ssh:\/\/|[.\/])(?!.*::)[^\\"]*$/.test(line),
       )
   }

@@ -21,6 +21,10 @@ const SAFE = /^[\w@%+=:,./-]+$/
 function place(tree: Tree, hit: { start: number; end: number; value: string }) {
   if (SAFE.test(hit.value)) return hit.value
   if (tree.rootNode.hasError || hit.value.includes("\0")) return
+  // Git Bash on Windows loses one of two backslashes in any command it is given.
+  if (process.platform === "win32" && /\\[\\$`"]/.test(hit.value)) return
+  const start = tree.rootNode.descendantForIndex(hit.start, hit.end)
+  if (nested(start, hit.start)) return
   const up = (node: ReturnType<typeof tree.rootNode.descendantForIndex>): string | undefined => {
     if (!node) return bare(hit.value)
     if (node.type === "raw_string") return hit.value.replaceAll("'", `'\\''`)
@@ -32,12 +36,29 @@ function place(tree: Tree, hit: { start: number; end: number; value: string }) {
       if (!start) return
       return /['"\\]/.test(start.text) ? hit.value : hit.value.replace(/[\\$`]/g, "\\$&")
     }
-    // Backticks read backslashes once more, even between single quotes.
-    if (node.type === "command_substitution" && node.text.startsWith("`") && /[\\`]/.test(hit.value)) return
     if (node.type === "command_substitution" || node.type === "process_substitution") return bare(hit.value)
     return up(node.parent)
   }
-  return up(tree.rootNode.descendantForIndex(hit.start, hit.end))
+  return up(start)
+}
+
+type Node = ReturnType<Tree["rootNode"]["descendantForIndex"]>
+
+/** Whether another program reads this text as code once more, with rules of its own. */
+function nested(node: Node, at: number): boolean {
+  if (!node) return false
+  // Backticks are read twice.
+  if (node.type === "command_substitution" && node.text.startsWith("`")) return true
+  const body = node.type === "redirected_statement" ? node.childForFieldName("body") : undefined
+  const run = node.type === "command" ? node : body
+  // Text that a program reads as its input: `bash <<EOF`.
+  const fed = body ? at >= body.endIndex : !!run?.children.some((item) => item?.type === "herestring_redirect" && item.startIndex <= at)
+  const words = (run?.children ?? []).flatMap((item) => (item && item.startIndex < at ? [item.text] : []))
+  const names = words.map((item) => item.replace(/^.*[\\/]/, "").replace(/\.exe$/i, ""))
+  if (names.some((item) => /^(?:eval|ssh|sed|gsed|g?awk|perl)$/.test(item))) return true
+  const shell = names.some((item) => /^(?:(?:ba|z|da|k)?sh|cmd|powershell|pwsh|python[\d.]*|node|bun|deno|ruby|php)$/.test(item))
+  const code = fed || words.some((item) => /^-[a-z]{0,3}[cer]$|^-Command$|^--eval$|^\/c$/i.test(item))
+  return (shell && code) || nested(node.parent, at)
 }
 
 const bare = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`

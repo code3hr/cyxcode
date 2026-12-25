@@ -38,6 +38,8 @@ const network = ["webfetch", "websearch", "codesearch", "task"]
 const files = new Map<string, File>()
 // What the user typed as a password or key in a session, and its stand-in.
 const vaults = new Map<string, Map<string, string>>()
+// Stand-ins in what the AI wrote in a session: the ones it believes to work.
+const used = new Map<string, Set<string>>()
 const seen = new Set<string>()
 // For a project folder that cannot be written to: the stand-ins then change when CyxCode restarts.
 const spare = randomBytes(32).toString("base64url")
@@ -158,7 +160,7 @@ export namespace Confidential {
 
   export const SECRETS = [
     `Passwords and keys that the user typed are withheld from you. Text such as SECRET_${EXAMPLE} stands in for each one.`,
-    "In files you write and commands you run, use that text exactly: CyxCode puts the real value there, and quotes it in commands.",
+    "In files you write and commands you run, use that text exactly: CyxCode puts the real value there, and quotes it in commands. In a script, put it in single quotes.",
     "It does not work in web requests, subagents or other tools. Do not try to find out or print the real value.",
     'When you talk to the user, say "your password" or "your key" instead.',
   ].join(" ")
@@ -167,6 +169,7 @@ export namespace Confidential {
   export const forget = () => {
     Secrets.names.clear()
     vaults.clear()
+    used.clear()
   }
 
   /** Local means this computer. Ollama also serves cloud models through its local address. */
@@ -238,6 +241,8 @@ export namespace Confidential {
     args: T,
     ctx: { sessionID: string; model?: Ref; cwd: () => string },
   ): Promise<T> {
+    // Each call in a batch comes through here by itself, and only then it is known where a value goes.
+    if (tool === "batch") return args
     const cfg = WatchPolicy.confidential()
     const input = JSON.stringify(args)
     if (writes.includes(tool) && removed.test(input))
@@ -261,7 +266,8 @@ export namespace Confidential {
     )
     const command = str("command")[0]
     if ([...writes, "bash"].includes(tool)) {
-      const lost = (input.match(HELD) ?? []).filter((id) => !id.endsWith(EXAMPLE) && !Secrets.names.has(id))
+      const held = used.get(ctx.sessionID)
+      const lost = (input.match(HELD) ?? []).filter((id) => !id.endsWith(EXAMPLE) && !Secrets.names.has(id) && held?.has(id))
       const old = await Promise.all(
         [...str("filePath"), ...str("patchText").flatMap(patched)].map((file) =>
           fs.readFile(path.resolve(ctx.cwd(), file), "utf-8").catch(() => ""),
@@ -356,6 +362,12 @@ export namespace Confidential {
     // A model on this computer sends nothing away, so it gets what the user typed.
     const open = cfg ? await listed(model, cfg.trusted) : await local(model)
     const vault = vaults.get(sessionID ?? "") ?? new Map<string, string>()
+    const mine = used.get(sessionID ?? "") ?? new Set<string>()
+    if (sessionID) used.set(sessionID, mine)
+    const note = (input: string) => {
+      input.match(HELD)?.forEach((id) => mine.add(id))
+      return input
+    }
     // The whole history is read more than once for each request.
     const memo = new Map<string, ReturnType<typeof Secrets.redact>>()
     const redact = (input: string, typed: boolean) => {
@@ -402,13 +414,15 @@ export namespace Confidential {
     /** First collects what was typed: a password may be repeated before or after the sentence that names it. */
     const chat = <T>(value: T, text: Clean, attachment?: Attach) => {
       if (!open) each(value, learn)
+      if (Array.isArray(value)) value.filter((item: Item) => item?.role === "assistant").forEach((item) => walk(item, note))
       return each(value, text, attachment)
     }
     const holds = (messages: unknown) => !open && /\bSECRET_[0-9a-f]{10}\b/.test(JSON.stringify(chat(messages, clean)))
     const words = spelling(cfg?.terms ?? [])
     if (!open && sessionID && !vaults.has(sessionID)) {
       // After a summary or a restart the request no longer has the message in which something was typed.
-      await recall(sessionID, (input, typed) => {
+      await recall(sessionID, (input, typed, own) => {
+        if (own) note(input)
         learn(input, typed)
         redact(input, typed)
         if (words) for (const hit of input.matchAll(words)) hold("CONFIDENTIAL", hit[0])
@@ -471,17 +485,21 @@ const patched = (text: string) =>
   Array.from(text.matchAll(/^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+)$/gm), (hit) => hit[1].trim())
 
 /** Reads everything stored for a session and the ones it was started from. */
-async function recall(sessionID: string, text: (text: string, typed: boolean) => void): Promise<void> {
+async function recall(sessionID: string, text: (text: string, typed: boolean, own: boolean) => void): Promise<void> {
   const { Session } = await import("../../session")
   const info = await Session.get(sessionID as SessionID).catch(() => undefined)
   if (!info) return
   for (const msg of await Session.messages({ sessionID: info.id }))
     for (const part of msg.parts) {
       const typed = msg.info.role === "user" || (part.type === "tool" && part.tool === "question")
-      walk(part, (input) => {
-        if (!input.startsWith("data:")) text(input, typed)
-        return input
-      })
+      const read = (value: unknown, own: boolean) =>
+        walk(value, (input) => {
+          if (!input.startsWith("data:")) text(input, typed, own)
+          return input
+        })
+      if (part.type !== "tool") read(part, msg.info.role === "assistant")
+      if (part.type === "tool") read(part.state.input, true)
+      if (part.type === "tool" && part.state.status === "completed") read(part.state.output, false)
     }
   if (info.parentID) await recall(info.parentID, text)
 }

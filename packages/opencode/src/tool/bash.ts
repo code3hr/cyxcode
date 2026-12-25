@@ -6,7 +6,7 @@ import DESCRIPTION from "./bash.txt"
 import { Log } from "../util/log"
 import { Instance } from "../project/instance"
 import { lazy } from "@/util/lazy"
-import { Language } from "web-tree-sitter"
+import { Language, type Node } from "web-tree-sitter"
 import fs from "fs/promises"
 
 import { Filesystem } from "@/util/filesystem"
@@ -56,6 +56,15 @@ export const parser = lazy(async () => {
 })
 
 const SANDBOX = `Sandbox: commands run in a sandbox. They can change the project, /tmp and package caches. /tmp is separate from the one other tools see, so keep files you also open with other tools in the project. Everything else is read-only; keys and sign-ins (~/.ssh, cloud and GitHub sign-ins, variables such as *_TOKEN) are not visible, and git's hooks and config cannot be changed. A command that needs these, such as \`git push\`, \`git remote add\`, \`gh\`, \`docker\` or a global install, needs \`outside\` with a short reason. Do not use \`outside\` for anything else.`
+
+/** One program with plain arguments, none of which names another program to run. */
+function simple(root: Node) {
+  const list = root.namedChildren
+  if (list.length !== 1 || list[0]?.type !== "command") return false
+  const inner = ["variable_assignment", "command_substitution", "process_substitution", "file_redirect", "herestring_redirect"]
+  if (list[0].descendantsOfType(inner).length > 0) return false
+  return !/(?:^|\s)["']?(?:-c|--(?:exec|receive-pack|upload-pack|config)\b)|::/.test(list[0].text)
+}
 
 // TODO: we may wanna rename this tool so it works better on other shells
 export const BashTool = Tool.define("bash", async () => {
@@ -185,10 +194,15 @@ export const BashTool = Tool.define("bash", async () => {
 
       const reason = "outside" in params && typeof params.outside === "string" ? params.outside : undefined
       if (confined && (!box || reason)) {
+        // The user's "allow" for `git push *` means just that command, not what can be hung on it.
+        const single = simple(tree.rootNode) && path.resolve(cwd) === path.resolve(Instance.directory)
         await ctx.ask({
           permission: "sandbox",
-          patterns: patterns.size > 0 ? Array.from(patterns) : [params.command],
-          always: Array.from(always),
+          patterns: [
+            ...(patterns.size > 0 ? Array.from(patterns) : [params.command]),
+            ...(single || !box ? [] : [`(more than one simple command) ${params.command}`]),
+          ],
+          always: box ? (single ? [params.command] : []) : Array.from(always),
           metadata: { command: params.command, reason: box ? reason : Sandbox.missing() },
         })
       }

@@ -176,6 +176,11 @@ describe("sandbox settings", () => {
     expect(rule.keep.map(slash).some((item) => item.endsWith("/.git/hooks"))).toBe(true)
     await Instance.disposeAll()
     await fs.rm(tree, { recursive: true, force: true })
+    // A download can bring both sides.
+    await Bun.write(path.join(bad, ".git"), "gitdir: ./g\n")
+    await Bun.write(path.join(bad, "g/gitdir"), "../.git\n")
+    await Bun.write(path.join(bad, "g/commondir"), "../../victim\n")
+    expect((await at(bad)).write.map(slash)).not.toContain(slash(await fs.realpath(victim)))
   })
 
   test("a command may start a repository, but not one that runs programs", async () => {
@@ -192,6 +197,7 @@ describe("sandbox settings", () => {
     const init = () => Bun.$`git init -q .`.cwd(tmp.path).quiet()
     expect(await made(init)).toBe(0)
     expect(await made(() => init().then(() => Bun.$`git remote add origin https://example.com/a.git`.cwd(tmp.path)))).toBe(0)
+    expect(await made(() => init().then(() => Bun.$`git config user.email a@b.c`.cwd(tmp.path)))).toBe(0)
     expect(await made(() => init().then(() => Bun.$`git config diff.external evil`.cwd(tmp.path)))).toBe(1)
     expect(await made(() => init().then(() => Bun.$`git config core.fsmonitor evil`.cwd(tmp.path)))).toBe(1)
     expect(await made(() => init().then(() => Bun.write(path.join(dot, "hooks/pre-commit"), "x")))).toBe(1)
@@ -373,6 +379,22 @@ describe.skipIf(!works)("sandbox at work", () => {
       )
       await Bun.sleep(3000)
       expect((await fs.readdir(other)).filter((item) => item !== "file" && item !== "escaped2")).toEqual([])
+    })
+  })
+
+  test("an allowed command cannot bring others along", async () => {
+    await at(async () => {
+      const ask = async (command: string, workdir?: string) => {
+        const asked: any[] = []
+        await run(command, { outside: "x", asked, workdir })
+        const rules = Permission.fromConfig({ sandbox: { "*": "ask", "echo *": "allow" } })
+        const item = asked.find((item) => item.permission === "sandbox")
+        return item.patterns.every((pattern: string) => Permission.evaluate("sandbox", pattern, rules).action === "allow")
+      }
+      expect(await ask("echo hi")).toBe(true)
+      for (const command of ["echo hi > b.txt", "echo $(id)", "echo a && echo b", "A=1 echo hi", "echo --exec x", "echo ext::x"])
+        expect(await ask(command)).toBe(false)
+      expect(await ask("echo hi", project + "/.opencode")).toBe(false)
     })
   })
 

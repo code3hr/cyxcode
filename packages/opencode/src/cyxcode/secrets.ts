@@ -28,7 +28,7 @@ const detectors: Array<[name: string, regex: RegExp]> = [
   // KEY=value lines, as in .env files, where even a short value is real. Tools add line numbers and diff signs.
   [
     "env_secret",
-    /(^(?:<\w+>)?(?:[ \t]*(?:Line )?\d+[:|]|(?:[A-Za-z]:)?[^\s:=]+:\d+:|[+-])?[ \t]*(?:export[ \t]+)?[A-Z0-9_]*(?:PASSWORD|PASSWD|SECRET|TOKEN|API_?KEY|ACCESS_KEY|PRIVATE_KEY)[A-Z0-9_]*[ \t]*=[ \t]*["']?)((?!process\.|import\.|os\.|env\b|true\b|false\b|null\b|None\b)[^\s"'`()[\]{}<>$]{6,})(?=["';,]?[ \t]*(?:#.*)?$)/gm,
+    /(^(?:<\w+>)?(?:[ \t]*(?:Line )?\d+[:|]|(?:[A-Za-z]:)?[^\s:=]+:\d+:|[+-])?[ \t]*(?:export[ \t]+)?[A-Z0-9_]{0,80}(?:PASSWORD|PASSWD|SECRET|TOKEN|API_?KEY|ACCESS_KEY|PRIVATE_KEY)[A-Z0-9_]{0,80}[ \t]*=[ \t]*["']?)((?!process\.|import\.|os\.|env\b|true\b|false\b|null\b|None\b)[^\s"'`()[\]{}<>$]{6,})(?=["';,]?[ \t]*(?:#.*)?$)/gm,
   ],
   [
     "named_secret",
@@ -41,13 +41,13 @@ const detectors: Array<[name: string, regex: RegExp]> = [
 
 // How people write one in a sentence: "my password for the shop is hunter2!". Needs a digit or a sign, so "the password
 // is wrong" and "token: string" stay as they are.
-const link = String.raw`["'\x60]?(?:\s{0,4}(?::|=>?|->)\s{0,4}|(?:\s{1,4}(?:for|of|on)(?:\s{1,4}[\w'./-]{1,40}){1,5}?)?\s{1,4}(?:is|was|to)\s{0,4}:?\s{1,4})`
+const sets = String.raw`["'\x60]?(?:\s{0,4}(?::|=>?|->)\s{0,4}|(?:\s{1,4}(?:for|of|on)(?:\s{1,4}[\w'./-]{1,40}){1,5}?)?\s{1,4}(?:is|was)\s{0,4}:?\s{1,4})`
 const word = String.raw`(?=\S{0,200}[A-Za-z])(?=\S{0,200}(?:\d|[!@#$%^&*+=?][^\s"'\x60,;.:!?)\]}]))`
 const end = String.raw`(?=["'\x60)\]},;.:]{0,4}(?:\s|$))`
 const pass = String.raw`(?:pass(?:word|wd|phrase|code)|pwd|secret)`
 const token = String.raw`(?:api[ _-]?key|access[ _-]?key|secret[ _-]?key|token)`
 // A quoted value ends at its quote, any other at a space, without the punctuation around it.
-const forms = (name: string, label: string, min: number): Array<[name: string, regex: RegExp]> => [
+const forms = (name: string, label: string, min: number, link = sets): Array<[name: string, regex: RegExp]> => [
   ...["\"", "'", "`"].map((mark): [string, RegExp] => [
     name,
     new RegExp(String.raw`(${label}${link}${mark})${word}([^\s${mark}]{${min},200})(?=${mark})`, "gi"),
@@ -57,7 +57,9 @@ const forms = (name: string, label: string, min: number): Array<[name: string, r
 const said: Array<[name: string, regex: RegExp]> = [
   ...forms("typed_secret", pass, 4),
   ...forms("typed_key", token, 8),
-  ["typed_secret", new RegExp(String.raw`(${pass}${link}["'\x60]?)(\d{4,200})${end}`, "gi")],
+  ["typed_secret", new RegExp(String.raw`(${pass}${sets}["'\x60]?)(\d{4,200})${end}`, "gi")],
+  // "Change the password to ...", but not "the password to server1".
+  ...forms("typed_secret", String.raw`\b(?:change|set|reset|update)\s[^\n]{0,60}?${pass}`, 4, String.raw`\s[^\n]{0,40}?\bto\s{0,4}:?\s{1,4}`),
   // An answer to the AI's own question.
   [
     "typed_secret",
@@ -69,22 +71,26 @@ const said: Array<[name: string, regex: RegExp]> = [
 ]
 
 const FORMAT =
-  /^(?:base(?:32|58|64)(?:url)?|sha-?\d+|md[45]|hmac(?:-?sha-?\d+)?|argon2(?:id|i|d)?|pbkdf2|oauth-?[12](?:\.0)?|utf-?8|aes-?\d+(?:-\w+)*|[rhep]s(?:256|384|512)|ed25519|x\.?509|v\d+(?:\.\d+)*)$/i
+  /^(?:base(?:32|58|64)(?:url)?|sha-?\d+|md[45]|hmac(?:-?sha-?\d+)?|argon2(?:id|i|d)?|pbkdf2|oauth-?[12](?:\.0)?|utf-?8|aes-?\d+(?:-\w+)*|[rhep]s(?:256|384|512)|ed25519|x\.?509|v\d+(?:\.\d+)*)(?:-(?:encoded|hashed|encrypted|based|like|style))?$/i
+const AMOUNT = /(?:^|[^A-Za-z])(?:TOKENS|MAX|MIN|LIMIT|COUNT|LENGTH|SIZE|TTL|EXPIRY|EXPIRES|TIMEOUT|BUDGET)(?:[^A-Za-z]|$)/i
+const VARIABLE = /^\$\{?(?:[A-Z_][A-Z0-9_]*|[a-z_][a-z0-9_]*(?:pass|pwd|key|token|secret|env)[a-z0-9_]*|(?:pass|pwd|key|token|secret|env)[a-z0-9_]*|[A-Za-z_.]+)\}?$|^\$\(/
 
 /** What stands where a secret would, but is a variable, a path, code or the name of a format. */
 function plain(name: string, label: string, value: string) {
   if (name === "url_credentials") return false
-  if (/^\d+$/.test(value)) return /TOKENS|MAX|MIN|LIMIT|COUNT|LENGTH|SIZE|TTL|EXPIR|TIMEOUT|BUDGET/i.test(label)
-  if (FORMAT.test(value)) return true
-  if (/^(?:process|import|os|env)\.|^https?:|^\.{0,2}[\\/]|^~[\\/]|^[A-Za-z]:[\\/]/.test(value)) return true
-  if (/^\$\{?[A-Z_][A-Z0-9_]*\}?$|^\$\(/.test(value)) return true
-  if (/^\$\{?\w*(?:pass|pwd|key|token|secret|env)\w*\}?$/i.test(value)) return true
-  if (name.startsWith("typed") && /^[[{(<]|^[\w$.]*\w\(|^[A-Z]\w*</.test(value)) return true
-  return name === "typed_key" && /^&|^[A-Za-z_$]+\d{0,2}(?:\.[A-Za-z_$]+\d{0,2})*$/.test(value)
+  if (/^\d+$/.test(value)) return AMOUNT.test(label) && !/(?:pass(?:word|wd|code)|pwd|secret)["'`\s:=]*$/i.test(label)
+  if (FORMAT.test(value) || /^(?:process|import|os|env)\./.test(value)) return true
+  // In a settings file such a value is real: random keys can begin with a "/".
+  if (!name.startsWith("typed")) return false
+  if (/^https?:|^\.{1,2}[\\/]|^~[\\/]|^[A-Za-z]:[\\/]/.test(value)) return true
+  if (/^\/[\w.-]+\//.test(value) && !/[\w+]{20,}/.test(value)) return true
+  if (VARIABLE.test(value)) return true
+  if (/^[[{(<]|^[\w$.]*\w\(|^[A-Z]\w*</.test(value) || /^&['A-Za-z_]+$/.test(value)) return true
+  return name === "typed_key" && /^&|^[A-Za-z_$]+\d{0,2}(?:\.[A-Za-z_$]+\d{0,2})*$|^[\w.+-]+@[\w-]+\.[\w.]+$/.test(value)
 }
 
 /** Stands in for a hidden value and can be turned back into it, so it is never hidden a second time. */
-export const HELD = /\b(?:CONFIDENTIAL|SECRET)_[0-9a-f]{10}\b/g
+export const HELD = /(?:CONFIDENTIAL|SECRET)_[0-9a-f]{10}(?![0-9a-f])/g
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
@@ -107,12 +113,16 @@ export namespace Secrets {
     return redact(cover(text, new Map([...json, ...all])), () => "[hidden]", true).content
   }
 
-  /** Hides values that are already known, wherever they turn up. Short ones would hit ordinary words. */
+  /** Whether a value is unusual enough to hide wherever it turns up. "postgres" would change all kinds of text. */
+  export const rare = (value: string) => value.length >= 16 || (value.length >= 6 && /[A-Za-z]/.test(value) && /[^A-Za-z_-]/.test(value))
+
+  /** Hides values that are already known, wherever they turn up. */
   export function cover(text: string, values: Map<string, string>) {
-    const list = [...values.keys()].filter((item) => item.length >= 6 && text.includes(item))
+    const list = [...values.keys()].filter((item) => rare(item) && text.includes(item))
     if (list.length === 0) return text
     const all = list.toSorted((a, b) => b.length - a.length).map(escape)
-    return text.replace(new RegExp(`(?<![A-Za-z0-9])(?:${all.join("|")})(?![A-Za-z0-9])`, "g"), (item) => values.get(item) ?? item)
+    // Not at the front: `mysql -phunter2!`.
+    return text.replace(new RegExp(`(?:${all.join("|")})(?![A-Za-z0-9])`, "g"), (item) => values.get(item) ?? item)
   }
 
   export function redact(
