@@ -297,6 +297,19 @@ export function PermissionPrompt(props: { request: PermissionRequest }) {
               }
             }
 
+            if (permission === "sandbox") {
+              return {
+                icon: "!",
+                title: "Run outside the sandbox",
+                body: (
+                  <box paddingLeft={1}>
+                    <text fg={theme.textMuted}>{String(props.request.metadata?.["reason"] ?? "")}</text>
+                    <text fg={theme.text}>{"$ " + String(props.request.metadata?.["command"] ?? "")}</text>
+                  </box>
+                ),
+              }
+            }
+
             if (permission === "task") {
               const type = typeof data.subagent_type === "string" ? data.subagent_type : "Unknown"
               const desc = typeof data.description === "string" ? data.description : ""

@@ -573,7 +573,8 @@ function inspect(input: Request): WatchGuard {
   if (
     input.permission === "websearch" ||
     input.permission === "codesearch" ||
-    input.permission === "external_directory"
+    input.permission === "external_directory" ||
+    input.permission === "sandbox"
   ) {
     const decision: WatchDecision = "require-approval"
     return apply({
@@ -601,7 +602,7 @@ function entry(
     const value = meta[key]
     return typeof value === "string" ? value : undefined
   }
-  if (input.permission === "bash") {
+  if (input.permission === "bash" || input.permission === "sandbox") {
     return {
       kind: "shell.command",
       cmd: str("command") ?? input.patterns[0],

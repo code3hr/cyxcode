@@ -19,6 +19,7 @@ import { Truncate } from "./truncate"
 import { Plugin } from "@/plugin"
 import { initCyxCode } from "@/cyxcode"
 import { CyxWatch } from "@/cyxcode/watch"
+import { Sandbox } from "@/cyxcode/sandbox"
 import { shouldSkipPatternMatchFromMessages } from "@/cyxcode/pattern-match"
 
 const MAX_METADATA_LENGTH = 30_000
@@ -54,15 +55,20 @@ const parser = lazy(async () => {
   return p
 })
 
+const SANDBOX = `Sandbox: commands run in a sandbox. They can change the project, /tmp and package caches. Everything else is read-only; keys and sign-ins (~/.ssh, cloud and GitHub sign-ins, variables such as *_TOKEN) are not visible, and git's hooks and config cannot be changed. A command that needs these, such as \`git push\`, \`git remote add\`, \`gh\`, \`docker\` or a global install, needs \`outside\` with a short reason. Do not use \`outside\` for anything else.`
+
 // TODO: we may wanna rename this tool so it works better on other shells
 export const BashTool = Tool.define("bash", async () => {
   const shell = Shell.acceptable()
-  log.info("bash tool using shell", { shell })
+  const confined = await Sandbox.enabled()
+  const box = confined ? await Sandbox.tool() : undefined
+  log.info("bash tool using shell", { shell, confined, box })
 
   return {
-    description: DESCRIPTION.replaceAll("${directory}", Instance.directory)
-      .replaceAll("${maxLines}", String(Truncate.MAX_LINES))
-      .replaceAll("${maxBytes}", String(Truncate.MAX_BYTES)),
+    description:
+      DESCRIPTION.replaceAll("${directory}", Instance.directory)
+        .replaceAll("${maxLines}", String(Truncate.MAX_LINES))
+        .replaceAll("${maxBytes}", String(Truncate.MAX_BYTES)) + (box ? "\n\n" + SANDBOX : ""),
     parameters: z.object({
       command: z.string().describe("The command to execute"),
       timeout: z.number().describe("Optional timeout in milliseconds").optional(),
@@ -77,6 +83,16 @@ export const BashTool = Tool.define("bash", async () => {
         .describe(
           "Clear, concise description of what this command does in 5-10 words. Examples:\nInput: ls\nOutput: Lists files in current directory\n\nInput: git status\nOutput: Shows working tree status\n\nInput: npm install\nOutput: Installs package dependencies\n\nInput: mkdir foo\nOutput: Creates directory 'foo'",
         ),
+      ...(box
+        ? {
+            outside: z
+              .string()
+              .optional()
+              .describe(
+                "Only when the command cannot work in the sandbox: one short sentence for the user on why it must run outside. The user is asked first.",
+              ),
+          }
+        : {}),
     }),
     async execute(params, ctx) {
       return await CyxWatch.scope({
@@ -94,6 +110,7 @@ export const BashTool = Tool.define("bash", async () => {
         throw new Error("Failed to parse command")
       }
       const directories = new Set<string>()
+      const write = new Set<string>(Instance.containsPath(cwd) ? [] : [cwd])
       if (!Instance.containsPath(cwd)) directories.add(cwd)
       const patterns = new Set<string>()
       const always = new Set<string>()
@@ -132,6 +149,7 @@ export const BashTool = Tool.define("bash", async () => {
               if (!Instance.containsPath(normalized)) {
                 const dir = (await Filesystem.isDir(normalized)) ? normalized : path.dirname(normalized)
                 directories.add(dir)
+                if (command[0] !== "cd" && command[0] !== "cat") write.add(dir)
               }
             }
           }
@@ -167,6 +185,18 @@ export const BashTool = Tool.define("bash", async () => {
         })
       }
 
+      const reason = "outside" in params && typeof params.outside === "string" ? params.outside : undefined
+      if (confined && (!box || reason)) {
+        await ctx.ask({
+          permission: "sandbox",
+          patterns: patterns.size > 0 ? Array.from(patterns) : [params.command],
+          always: Array.from(always),
+          metadata: { command: params.command, reason: box ? reason : Sandbox.missing() },
+        })
+      }
+      const rule = box && !reason ? await Sandbox.rule({ write: [...write], show: [...directories] }) : undefined
+      const check = rule && Sandbox.guard(rule)
+
       void CyxWatch.note({ kind: "shell.command", cmd: params.command, path: cwd }).catch(() => {})
 
       const shellEnv = await Plugin.trigger(
@@ -174,11 +204,13 @@ export const BashTool = Tool.define("bash", async () => {
         { cwd, sessionID: ctx.sessionID, callID: ctx.callID },
         { env: {} },
       )
-      const proc = spawn(params.command, {
-        shell,
+      const [file, ...args] =
+        box && rule ? Sandbox.wrap({ file: box, rule, shell, command: params.command }) : [params.command]
+      const proc = spawn(file, args, {
+        shell: rule ? false : shell,
         cwd,
         env: {
-          ...process.env,
+          ...(rule ? Sandbox.env(process.env) : process.env),
           ...shellEnv.env,
         },
         stdio: ["ignore", "pipe", "pipe"],
@@ -253,6 +285,19 @@ export const BashTool = Tool.define("bash", async () => {
       })
 
       const resultMetadata: string[] = []
+      const added = (await check?.()) ?? []
+
+      if (added.length > 0) {
+        resultMetadata.push(
+          `The sandbox does not let commands add files that run code or change settings. Renamed to *.blocked-*: ${added.join(", ")}. Use the edit or write tool for these.`,
+        )
+      }
+
+      if (rule && proc.exitCode !== 0 && !timedOut && !aborted && Sandbox.refused(output, rule)) {
+        resultMetadata.push(
+          "This command ran in the sandbox, which may be why it failed. If it needs more than the sandbox allows, run it again with `outside` and a reason; the user is asked first.",
+        )
+      }
 
       if (timedOut) {
         resultMetadata.push(`bash tool terminated command after exceeding timeout ${timeout} ms`)

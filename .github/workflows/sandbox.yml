@@ -1,0 +1,43 @@
+name: sandbox
+
+# Runs the AI's shell commands in the real sandbox of each system and tries to get out.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - dev
+      - "sync/**"
+    paths:
+      - .github/workflows/sandbox.yml
+      - packages/opencode/src/cyxcode/sandbox.ts
+      - packages/opencode/src/tool/bash.ts
+      - packages/opencode/test/cyxcode/sandbox.test.ts
+
+permissions:
+  contents: read
+
+jobs:
+  sandbox:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-bun
+
+      - name: Install bubblewrap
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq bubblewrap
+          bwrap --ro-bind / / true && echo "works as installed" || echo "blocked by AppArmor"
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Try to get out
+        working-directory: packages/opencode
+        env:
+          CYXCODE_TEST_SANDBOX: "1"
+        run: bun test --timeout 60000 test/cyxcode/sandbox.test.ts

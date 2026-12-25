@@ -683,6 +683,7 @@ export namespace Config {
           bash: PermissionRule.optional(),
           task: PermissionRule.optional(),
           external_directory: PermissionRule.optional(),
+          sandbox: PermissionRule.optional(),
           todowrite: PermissionAction.optional(),
           todoread: PermissionAction.optional(),
           wikiwrite: PermissionAction.optional(),
@@ -1276,6 +1277,23 @@ export namespace Config {
         })
         .optional()
         .describe("Governance engine for scope enforcement, policy rules, and audit logging"),
+      sandbox: z
+        .union([
+          z.boolean(),
+          z
+            .object({
+              enabled: z.boolean().optional().describe("Switch the sandbox on or off (default: on)"),
+              write: z.array(z.string()).optional().describe("More folders that commands can change"),
+              read: z.array(z.string()).optional().describe("Hidden files or folders that commands can read after all"),
+              hide: z.array(z.string()).optional().describe("More files or folders that commands cannot see"),
+              network: z.boolean().optional().describe("Let commands use the network (default: true)"),
+            })
+            .strict(),
+        ])
+        .optional()
+        .describe(
+          "Run the AI's shell commands where they can only change the project. Works on Linux and macOS, and only in your own settings, not in a project's.",
+        ),
       experimental: z
         .object({
           disable_paste_summary: z.boolean().optional(),

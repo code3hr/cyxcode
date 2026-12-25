@@ -85,6 +85,8 @@ export namespace Agent {
           const defaults = Permission.fromConfig({
             "*": "allow",
             doom_loop: "ask",
+            // Running a command outside the sandbox
+            sandbox: "ask",
             // Rules and fixes steer every later session, so the user confirms them.
             remember: { "*": "allow", rule: "ask", fix: "ask" },
             external_directory: {
@@ -104,6 +106,8 @@ export namespace Agent {
           })
 
           const user = Permission.fromConfig(cfg.permission ?? {})
+          const own = yield* Effect.promise(() => Config.getGlobal())
+          const gate = Permission.fromConfig({ sandbox: own.permission?.sandbox ?? "ask" })
 
           const agents: Record<string, Info> = {
             build: {
@@ -177,6 +181,7 @@ export namespace Agent {
                   websearch: "allow",
                   codesearch: "allow",
                   read: "allow",
+                  sandbox: "ask",
                   external_directory: {
                     "*": "ask",
                     ...Object.fromEntries(whitelistedDirs.map((dir) => [dir, "allow"])),
@@ -270,6 +275,9 @@ export namespace Agent {
           // Ensure Truncate.GLOB is allowed unless explicitly configured
           for (const name in agents) {
             const agent = agents[name]
+            // A project's settings cannot open the way out of the sandbox, only the user's own can.
+            if (agent.permission.findLast((r) => r.permission === "sandbox")?.action !== "deny")
+              agent.permission = Permission.merge(agent.permission, gate)
             const explicit = agent.permission.some((r) => {
               if (r.permission !== "external_directory") return false
               if (r.action !== "deny") return false
