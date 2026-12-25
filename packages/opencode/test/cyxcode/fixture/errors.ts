@@ -29,6 +29,8 @@ export const errors: Case[] = [
   // Bun, Go, Rust, Ruby
   { cmd: "bun run src/index.ts", out: "error: Cannot find module 'zod' from '/app/src/index.ts'", id: "community-bun-errors-bun-module-not-found", fix: "bun add zod" },
   { cmd: "bun run src/index.ts", out: "error: Cannot find module './nope' from '/app/src/index.ts'", id: null },
+  { cmd: "bun run export", out: "$ bun run src/export.ts\nerror: Cannot find package 'papaparse' from '/app/src/export.ts'\n\nBun v1.3.11 (Linux x64)\nerror: script \"export\" exited with code 1", id: "community-bun-errors-bun-module-not-found", fix: "bun add papaparse" },
+  { cmd: "bun run check", out: '$ node check.js\n3 problems\nerror: script "check" exited with code 1', id: null },
   { cmd: "bun run biuld", out: 'error: Script not found "biuld"', id: "community-bun-errors-bun-script-not-found", fix: "bun run" },
   { cmd: "bun add nope-nope", out: "error: GET https://registry.npmjs.org/nope-nope - 404", id: "community-bun-errors-bun-registry-404" },
   { cmd: "go build ./...", out: "main.go:4:2: no required module provides package github.com/gin-gonic/gin; to add it:\n\tgo get github.com/gin-gonic/gin", id: "community-go-errors-go-mod-not-found", fix: "go get github.com/gin-gonic/gin" },

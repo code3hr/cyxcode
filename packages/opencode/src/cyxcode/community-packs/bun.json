@@ -35,7 +35,7 @@
     },
     {
       "id": "bun-script-not-found",
-      "regex": "error: script (?:not found )?\"([^\"]+)\"(?: not found)?|error: No script named \"([^\"]+)\"",
+      "regex": "error: script not found \"([^\"]+)\"|error: No script named \"([^\"]+)\"",
       "category": "bun",
       "description": "npm script not defined in package.json",
       "fixes": [
