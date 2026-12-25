@@ -21,8 +21,6 @@
   --logo-soft: #6f7075;
   --logo-ink: #b0330a;
   --logo-bright: #0b0b0c;
-  --gap: 10px;
-  --round: 28px;
   --font-mono: "JetBrains Mono", "SFMono-Regular", "Consolas", monospace;
 }
 /* Later rules must not undo a stage. */

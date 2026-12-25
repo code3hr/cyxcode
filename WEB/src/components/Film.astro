@@ -30,7 +30,7 @@ const scenes = [
 const marks = ["Noise", "Error", "Fix", "Memory", "Watch"]
 ---
 
-<section class="film" data-shapes="storm error fix memory eye" aria-label="What CyxCode does">
+<section class="film" data-shapes="storm error fix memory eye" data-idle="storm prompt memory loop eye" aria-label="What CyxCode does">
   <script is:inline>
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.currentScript.parentElement.classList.add("live")
   </script>
@@ -39,7 +39,7 @@ const marks = ["Noise", "Error", "Fix", "Memory", "Watch"]
     <div class="veil" aria-hidden="true"></div>
     <div class="scenes">
       <div class="scene first" data-scene>
-        <h1><span>Stop paying twice</span> <span>for the same error.</span></h1>
+        <h1><span>Stop paying</span> <span>twice for the</span> <span>same error.</span></h1>
         <p>
           CyxCode is an open-source coding agent for your terminal. It recognises familiar errors, remembers your
           project, and keeps a record of what it did.
@@ -76,11 +76,7 @@ const marks = ["Noise", "Error", "Fix", "Memory", "Watch"]
 <style>
   .film {
     width: 100vw;
-    margin: calc(-153px + var(--gap)) calc(50% - 50vw) 0;
-  }
-  .stage {
-    margin: 0 var(--gap);
-    border-radius: var(--round);
+    margin: -153px calc(50% - 50vw) 0;
   }
   canvas,
   .marks,
@@ -99,7 +95,7 @@ const marks = ["Noise", "Error", "Fix", "Memory", "Watch"]
     line-height: 0.95;
   }
   h1 {
-    font-size: clamp(2.8rem, 6.9vw, 6.9rem);
+    font-size: clamp(3rem, min(6.5vw, 12.5vh), 6.6rem);
   }
   h1 span {
     display: block;
@@ -173,13 +169,12 @@ const marks = ["Noise", "Error", "Fix", "Memory", "Watch"]
   .live {
     height: 620vh;
     margin-top: -153px;
-    padding-top: var(--gap);
   }
   .live .stage {
     position: sticky;
-    top: var(--gap);
-    height: calc(100vh - 2 * var(--gap));
-    height: calc(100svh - 2 * var(--gap));
+    top: 0;
+    height: 100vh;
+    height: 100svh;
     overflow: hidden;
   }
   .live canvas,
@@ -227,8 +222,11 @@ const marks = ["Noise", "Error", "Fix", "Memory", "Watch"]
   .live .first h1 span:first-child {
     animation-delay: 150ms;
   }
+  .live .first h1 span:nth-child(2) {
+    animation-delay: 230ms;
+  }
   .live .first h1 span:last-child {
-    animation-delay: 260ms;
+    animation-delay: 310ms;
   }
   .live .first p {
     animation-delay: 420ms;
@@ -279,7 +277,7 @@ const marks = ["Noise", "Error", "Fix", "Memory", "Watch"]
 
   @media (max-width: 800px) {
     .film {
-      margin-top: calc(-108px + var(--gap));
+      margin-top: -108px;
     }
     .live {
       height: 540vh;

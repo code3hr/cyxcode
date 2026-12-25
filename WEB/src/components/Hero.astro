@@ -1,14 +1,14 @@
 ---
 interface Props {
-  /** A shape from src/scripts/film.ts. */
-  shape: string
+  /** Shapes from src/scripts/film.ts that take turns. */
+  shapes: string
   title: string
   lead: string
 }
-const { shape, title, lead } = Astro.props
+const { shapes, title, lead } = Astro.props
 ---
 
-<section class="hero" data-shapes={`storm ${shape}`} data-once>
+<section class="hero" data-idle={`storm ${shapes}`}>
   <script is:inline>
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.currentScript.parentElement.classList.add("live")
   </script>
@@ -32,12 +32,10 @@ const { shape, title, lead } = Astro.props
 <style>
   .hero {
     width: 100vw;
-    margin: calc(-153px + var(--gap)) calc(50% - 50vw) 0;
+    margin: -153px calc(50% - 50vw) 0;
   }
   .stage {
     position: relative;
-    margin: 0 var(--gap);
-    border-radius: var(--round);
   }
   .copy {
     width: min(100% - 96px, 1184px);
@@ -115,7 +113,7 @@ const { shape, title, lead } = Astro.props
       width: calc(100% - 40px);
     }
     .hero {
-      margin-top: calc(-108px + var(--gap));
+      margin-top: -108px;
     }
     .live .stage {
       min-height: min(100svh, 800px);

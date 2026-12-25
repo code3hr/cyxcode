@@ -261,9 +261,8 @@ const vow = "You choose the model. Your rules decide what the agent may do. Your
   }
   .vow,
   .last {
-    width: calc(100vw - 2 * var(--gap));
-    margin-inline: calc(50% - 50vw + var(--gap));
-    border-radius: var(--round);
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
   }
   .vow {
     display: grid;
@@ -295,8 +294,8 @@ const vow = "You choose the model. Your rules decide what the agent may do. Your
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
     align-items: end;
     gap: 40px 56px;
-    margin-block: clamp(96px, 13vw, 184px) var(--gap);
-    padding: clamp(72px, 9vw, 130px) max(24px, calc(50vw - 592px - var(--gap))) clamp(56px, 7vw, 100px);
+    margin-block: clamp(96px, 13vw, 184px) 0;
+    padding: clamp(72px, 9vw, 130px) max(24px, calc(50vw - 592px)) clamp(56px, 7vw, 100px);
   }
   .last h2 {
     max-width: 9ch;

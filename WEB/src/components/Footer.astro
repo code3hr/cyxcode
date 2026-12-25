@@ -68,8 +68,10 @@ const groups = [
 </footer>
 <style>
   .site-footer {
-    margin: 110px var(--gap) var(--gap);
-    border-radius: var(--round);
+    margin-top: 110px;
+  }
+  :global(.site-main:has(> .last)) {
+    padding-bottom: 0;
   }
   :global(.site-main:has(> .last)) + .site-footer {
     margin-top: 0;

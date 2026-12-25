@@ -1,6 +1,6 @@
 /**
- * The opening film: thousands of terminal characters that move from one shape to the next as the
- * page scrolls. Without WebGL 2, or when the visitor prefers less motion, the page stays a plain
+ * The opening film: thousands of terminal characters that keep moving from one shape to the next by
+ * themselves, and follow the story as the page scrolls. Without WebGL 2, or when the visitor prefers less motion, the page stays a plain
  * list of the same scenes.
  */
 type Shape = Float32Array<ArrayBuffer>
@@ -64,9 +64,9 @@ void main() {
   s += (normalize(gap + .0001) * .16 + vec2(-gap.y, gap.x) * .9) * push;
 
   gl_Position = vec4(s.x / aspect, s.y, 0., 1.);
-  gl_PointSize = unit * dpr * mix(.75, 1.35, r.y) * d * (kind.x < .5 ? mix(1.3, 1., k) : 1.);
+  gl_PointSize = unit * dpr * mix(.75, 1.35, r.y) * d * mix(kind.x < .5 ? 1.3 : 1., kind.y < .5 ? 1.3 : 1., k);
   // The storm carries more of the accent colour than the finished shapes.
-  float hot = step(mix(kind.x < .5 ? .74 : .92, .92, k), r.z);
+  float hot = step(mix(kind.x < .5 ? .74 : .92, kind.y < .5 ? .74 : .92, k), r.z);
   vec3 tone = mix(mix(inkA, hotA, hot), mix(inkB, hotB, hot), k);
   float far = smoothstep(.55, 1.15, d);
   ink = vec4(tone, mix(.26, 1., far) * mix(.6, 1., r.x));
@@ -310,10 +310,13 @@ function atlas(gl: WebGL2RenderingContext) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
 }
 
-/** Plays the scenes named in `data-shapes`: along the scroll, or once by itself with `data-once`. */
+/** Morphs through the shapes in `data-idle` by itself; the ones in `data-shapes` follow the scroll. */
 export function film(root: HTMLElement) {
-  const scenes = (root.dataset.shapes ?? "").split(" ").flatMap((name) => book[name] ?? [])
-  const once = root.dataset.once !== undefined
+  const names = (value = "") => value.split(" ").filter((name) => name in book)
+  const story = names(root.dataset.shapes)
+  const idle = names(root.dataset.idle)
+  const cast = [...new Set([...story, ...idle])]
+  const scenes = cast.map((name) => book[name])
   const canvas = root.querySelector("canvas")!
   const plain = () => root.classList.remove("live")
   const gl = canvas.getContext("webgl2", { antialias: false, premultipliedAlpha: true, powerPreference: "high-performance" })
@@ -332,7 +335,7 @@ export function film(root: HTMLElement) {
   const where = Object.fromEntries(
     ["t", "time", "aspect", "dpr", "unit", "kind", "mouse", "inkA", "inkB", "hotA", "hotB", "fade"].map((name) => [name, at(name)]),
   )
-  const count = innerWidth < 760 ? 7000 : once ? 10000 : 15000
+  const count = innerWidth < 760 ? 7000 : story.length ? 15000 : 10000
   const slot = { a: gl.getAttribLocation(program, "a"), b: gl.getAttribLocation(program, "b"), r: gl.getAttribLocation(program, "r") }
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
   gl.bufferData(gl.ARRAY_BUFFER, Float32Array.from({ length: count * 4 }, rand), gl.STATIC_DRAW)
@@ -360,18 +363,36 @@ export function film(root: HTMLElement) {
   const mouse = { x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0 }
   let shown = false
   let frame = 0
-  let place = -1
   const start = performance.now()
+  let place = -1
+  let last = start
+  let turn = 0 // which idle shape is wanted
+  let since = start // when the present shape was reached
+  let from = cast.indexOf(idle[0])
+  let to = from
+  let part = 0
 
   const draw = (now: number) => {
     frame = 0
     if (!shown || document.hidden) return
     const box = root.getBoundingClientRect()
-    const along = once ? clamp((now - start - 200) / 2600) : clamp(-box.top / Math.max(1, box.height - innerHeight))
-    const goal = along * (scenes.length - 1)
-    place = place < 0 || once ? goal : place + (goal - place) * 0.12
-    const from = Math.min(scenes.length - 2, Math.floor(place))
-    const part = place - from
+    const goal = clamp(-box.top / Math.max(1, box.height - innerHeight)) * Math.max(0, story.length - 1)
+    place = place < 0 ? goal : place + (goal - place) * 0.12
+    const step = Math.min(100, now - last)
+    last = now
+
+    // At the top the shapes take turns; further down the story decides.
+    const told = Math.round(place)
+    if (!told && !part && now - since > (turn ? 3600 : 2200)) turn = (turn + 1) % idle.length
+    const want = cast.indexOf(told ? story[told] : idle[turn])
+    if (!part && want !== from) to = want
+    if (to !== from) part = clamp(part + (step / (told ? 1300 : 2400)) * (want === from ? -1 : 1))
+    if (part === 1) from = to
+    if (part === 1 || part === 0) {
+      if (to !== from || part) since = now
+      to = from
+      part = 0
+    }
     const born = clamp((now - start) / 1600)
 
     mouse.x += (mouse.tx - mouse.x) * 0.1
@@ -381,7 +402,7 @@ export function film(root: HTMLElement) {
 
     copy.forEach((item, i) => {
       const off = place - i
-      const show = i === 0 ? 1 - smooth(0.12, 0.34, off) : smooth(-0.32, -0.12, off) * (1 - (i === scenes.length - 1 ? 0 : smooth(0.14, 0.34, off)))
+      const show = i === 0 ? 1 - smooth(0.12, 0.34, off) : smooth(-0.32, -0.12, off) * (1 - (i === copy.length - 1 ? 0 : smooth(0.14, 0.34, off)))
       item.style.opacity = show.toFixed(3)
       item.style.transform = `translate3d(0, ${(-off * 90).toFixed(1)}px, 0)`
       item.inert = show < 0.5
@@ -390,18 +411,18 @@ export function film(root: HTMLElement) {
     marks.forEach((item, i) => item.toggleAttribute("data-on", Math.round(place) === i))
 
     const a = scenes[from]
-    const b = scenes[from + 1]
+    const b = scenes[to]
     gl.clearColor(0, 0, 0, 0)
     gl.clear(gl.COLOR_BUFFER_BIT)
     for (const [name, buffer] of [
       ["a", buffers[from]],
-      ["b", buffers[from + 1]],
+      ["b", buffers[to]],
     ] as const) {
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
       gl.enableVertexAttribArray(slot[name])
       gl.vertexAttribPointer(slot[name], 3, gl.FLOAT, false, 0, 0)
     }
-    gl.uniform1f(where.t, smooth(0.2, 0.84, part))
+    gl.uniform1f(where.t, smooth(0, 1, part))
     gl.uniform1f(where.time, (now - start) / 1000)
     gl.uniform1f(where.aspect, size.w / size.h)
     gl.uniform1f(where.dpr, canvas.width / size.w)
