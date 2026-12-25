@@ -1,7 +1,7 @@
 /**
  * Runs the AI's shell commands where they can only change the project.
  *
- * Linux uses bubblewrap (`bwrap`), macOS the built-in `sandbox-exec`. A command can write to the project, the
+ * Linux uses bubblewrap (`bwrap`), macOS the built-in `sandbox-exec`. A command can write to the project, a
  * temporary folder and its own package caches, and cannot see keys and sign-ins. Everything else is read-only.
  *
  * Only the user's own settings switch this on or widen it: a cloned project must not decide how it is confined.
@@ -9,7 +9,7 @@
 
 import { execFile } from "child_process"
 import fs from "fs/promises"
-import { existsSync, realpathSync, statSync } from "fs"
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "fs"
 import path from "path"
 import { Config } from "@/config/config"
 import { Global } from "@/global"
@@ -30,6 +30,8 @@ export namespace Sandbox {
     hide: string[]
     /** Inside `hide`, but can be read */
     show: string[]
+    /** Stands in for the temporary folder: sockets in the real one lead to programs outside, such as tmux */
+    tmp: string
     network: boolean
   }
 
@@ -44,7 +46,19 @@ export namespace Sandbox {
     ".password-store",
     ".netrc",
     ".git-credentials",
+    ".npmrc",
+    ".yarnrc.yml",
     ".pypirc",
+    ".gem/credentials",
+    ".m2/settings.xml",
+    ".terraform.d/credentials.tfrc.json",
+    ".1password",
+    ".claude/.credentials.json",
+    ".codex/auth.json",
+    ".gemini",
+    ".local/share/opencode/auth.json",
+    ".config/op",
+    ".config/rclone",
     ".config/gh",
     ".config/gcloud",
     ".config/git/credentials",
@@ -54,11 +68,26 @@ export namespace Sandbox {
     ".mozilla",
     ".config/google-chrome",
     ".config/chromium",
+    ".config/BraveSoftware",
+    ".config/microsoft-edge",
+    ".config/vivaldi",
+    "snap/firefox",
+    "snap/chromium",
+    ".var/app/org.mozilla.firefox",
+    ".var/app/com.google.Chrome",
+    ".var/app/org.chromium.Chromium",
+    ".var/app/com.brave.Browser",
     "Library/Keychains",
     "Library/Cookies",
     "Library/Application Support/Google/Chrome",
     "Library/Application Support/Firefox",
+    "Library/Application Support/BraveSoftware",
+    "Library/Application Support/Microsoft Edge",
+    "Library/Application Support/Arc",
+    "Library/Safari",
   ]
+
+  const TEMP = ["/tmp", "/var/tmp"]
 
   // Programs the project starts later would read these, outside the sandbox.
   const SETTINGS = [".cyxcode", ".opencode", "opencode.json", "opencode.jsonc"]
@@ -80,7 +109,7 @@ export namespace Sandbox {
   ]
 
   const PRIVATE = /(^|_)(api_?key|key|token|secret|password|passwd|pwd|credentials?|auth)$/i
-  const LINKS = ["SSH_AUTH_SOCK", "GPG_AGENT_INFO", "DBUS_SESSION_BUS_ADDRESS", "WSL_INTEROP", "DOCKER_HOST"]
+  const LINKS = ["TMUX", "STY", "SSH_AUTH_SOCK", "GPG_AGENT_INFO", "DBUS_SESSION_BUS_ADDRESS", "WSL_INTEROP", "DOCKER_HOST"]
 
   export async function settings() {
     const cfg = (await Config.getGlobal()).sandbox
@@ -112,8 +141,17 @@ export namespace Sandbox {
     return ok ? file : undefined
   })
 
+  // A command could ask CyxCode's own server to run something outside.
+  const server = { open: false }
+  export const listens = (password: boolean) => void (server.open = !password)
+
+  /** The program to use now, if commands can be confined. */
+  export const ready = async () => (server.open ? undefined : tool())
+
   /** Why there is no sandbox, for the user. */
   export function missing() {
+    if (server.open)
+      return "The sandbox needs a password on CyxCode's server, or commands could use the server to get out. Set CYXCODE_SERVER_PASSWORD."
     if (process.platform === "linux")
       return "The sandbox needs the program bubblewrap (bwrap), and it is missing or not allowed to run here."
     if (process.platform === "darwin") return "The sandbox does not work on this Mac."
@@ -136,45 +174,98 @@ export namespace Sandbox {
     return [dir, ...levels(path.dirname(dir), top)]
   }
 
-  /** Git's own folders for this project: a linked worktree keeps them elsewhere. */
+  /**
+   * Git's own folders for this project: a linked worktree or a submodule keeps them elsewhere. The `.git` file that
+   * says where can come with a download or from a command, so the other side has to confirm it.
+   */
   async function git(top: string) {
     const dot = path.join(top, ".git")
     const stat = await fs.stat(dot).catch(() => undefined)
     if (!stat) return { write: [], keep: [] }
-    if (stat.isDirectory()) return { write: [dot], keep: [path.join(dot, "hooks"), path.join(dot, "config")] }
-    const dir = path.resolve(top, (await fs.readFile(dot, "utf8")).replace(/^gitdir:\s*/, "").trim())
-    const link = await fs.readFile(path.join(dir, "commondir"), "utf8").catch(() => ".")
-    const common = path.resolve(dir, link.trim())
-    return {
-      write: [dir, common],
-      keep: [dot, path.join(common, "hooks"), path.join(common, "config"), path.join(dir, "config.worktree")],
-    }
+    if (stat.isDirectory()) return { write: [dot], keep: guarded(dot) }
+    const text = (file: string) => fs.readFile(file, "utf8").then((data) => data.trim(), () => "")
+    const dir = path.resolve(top, (await text(dot)).replace(/^gitdir:\s*/, ""))
+    const back = await text(path.join(dir, "gitdir"))
+    const home = (await text(path.join(dir, "config"))).match(/^\s*worktree\s*=\s*(.+?)\s*$/m)?.[1]
+    const linked = back !== "" && real(path.resolve(dir, back)) === real(dot)
+    const module = home !== undefined && real(path.resolve(dir, home)) === real(top)
+    if (!linked && !module) return { write: [], keep: [dot] }
+    const common = linked ? path.resolve(dir, (await text(path.join(dir, "commondir"))) || ".") : dir
+    const own = ["config.worktree", "commondir", "gitdir"].map((name) => path.join(dir, name))
+    return { write: [dir, common], keep: [dot, ...guarded(common), ...own] }
+  }
+
+  // What git reads to decide which programs it starts.
+  const guarded = (dir: string) =>
+    ["hooks", "config", "config.worktree", "commondir", "modules"].map((name) => path.join(dir, name))
+
+  /** A `.git` folder that a command made: only what `git init` and `git clone` write there. */
+  function harmless(dir: string) {
+    if (!lstatSync(dir).isDirectory()) return false
+    if (["config.worktree", "commondir", "modules"].some((name) => existsSync(path.join(dir, name)))) return false
+    const hooks = path.join(dir, "hooks")
+    const file = path.join(dir, "config")
+    if ([hooks, file].some((item) => lstatSync(item, { throwIfNoEntry: false })?.isSymbolicLink())) return false
+    if (existsSync(hooks) && readdirSync(hooks).some((name) => !name.endsWith(".sample"))) return false
+    if (!existsSync(file)) return true
+    return readFileSync(file, "utf8")
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line && !line.startsWith("#"))
+      .every(
+        (line) =>
+          /^\[(?:core|(?:remote|branch) "[^"\\]+")\]$/.test(line) ||
+          /^(?:repositoryformatversion|filemode|bare|logallrefupdates|symlinks|ignorecase|precomposeunicode|fetch|merge|remote) = [^\\"]*$/.test(line) ||
+          /^url = (?:https?:\/\/|git@|ssh:\/\/|[.\/])(?!.*::)[^\\"]*$/.test(line),
+      )
   }
 
   export const box = () => path.join(Global.Path.cache, "sandbox")
 
-  export async function rule(input: { write?: string[]; show?: string[] } = {}): Promise<Rule> {
+  /** Files that earlier commands left in the sandbox's own temporary folder. */
+  const tidy = lazy(async (): Promise<string> => {
+    const dir = path.join(box(), "tmp")
+    await fs.mkdir(dir, { recursive: true, mode: 0o700 })
+    const old = Date.now() - 7 * 24 * 60 * 60 * 1000
+    await Promise.all(
+      (await fs.readdir(dir)).map(async (name) => {
+        const file = path.join(dir, name)
+        const stat = await fs.lstat(file).catch(() => undefined)
+        if (stat && stat.mtimeMs < old) await fs.rm(file, { recursive: true, force: true }).catch(() => {})
+      }),
+    )
+    return real(dir)
+  })
+
+  /**
+   * What a command may do. Only the user's own settings widen it: an answer about one folder is no answer about
+   * everything a command may change.
+   */
+  export async function rule(): Promise<Rule> {
     const cfg = await settings()
     const top = Instance.worktree === "/" ? Instance.directory : Instance.worktree
     const repo = await git(top)
-    const asked = [...(input.write ?? []), ...(cfg.write ?? []).map(expand)].map(real)
-    const seen = [...asked, ...[...(input.show ?? []), ...(cfg.read ?? []).map(expand)].map(real)]
-    await fs.mkdir(box(), { recursive: true })
+    const list = levels(Instance.directory, top)
+    const write = (cfg.write ?? []).map(expand)
+    const read = (cfg.read ?? []).map(expand)
+    const seen = [...write, ...read].map(real)
+    const tmp = await tidy()
     return {
+      // Each folder up to the top is listed on its own: Linux then refuses to move it away with what it protects.
       write: uniq(
         [
-          Instance.directory,
+          ...list,
           top,
           ...repo.write,
-          "/tmp",
-          "/var/tmp",
-          process.env.TMPDIR ?? "/tmp",
           box(),
-          ...asked,
+          // A Mac cannot give a command its own /tmp.
+          ...(process.platform === "darwin" ? TEMP : []),
+          ...write,
         ].map(real),
       ).filter((item) => existsSync(item)),
       keep: uniq([
-        ...levels(Instance.directory, top).flatMap((dir) => SETTINGS.map((name) => path.join(dir, name))),
+        ...list.flatMap((dir) => SETTINGS.map((name) => path.join(dir, name))),
+        ...list.filter((dir) => dir !== top || !existsSync(path.join(top, ".git"))).map((dir) => path.join(dir, ".git")),
         ...repo.keep,
       ]).map(real),
       hide: uniq(
@@ -182,21 +273,18 @@ export namespace Sandbox {
           ...SECRETS.map((item) => path.join(Global.Path.home, item)),
           Global.Path.data,
           Global.Path.state,
-          "/tmp/.X11-unix",
+          Global.Path.config,
           process.env.SSH_AUTH_SOCK ?? "",
           ...(cfg.hide ?? []).map(expand),
         ]
           .filter(Boolean)
           .map(real),
-      ).filter((item) => existsSync(item) && !seen.some((dir) => inside(dir, item))),
-      show: uniq([
-        path.join(Global.Path.data, "tool-output"),
-        path.join(Global.Path.data, "plans"),
-        ...(input.show ?? []),
-        ...(cfg.read ?? []).map(expand),
-      ])
+        // Opening the home folder does not open the keys in it. Those have to be named.
+      ).filter((item) => existsSync(item) && !seen.includes(item)),
+      show: uniq([path.join(Global.Path.data, "tool-output"), path.join(Global.Path.data, "plans"), ...read])
         .map(real)
         .filter((item) => existsSync(item)),
+      tmp,
       network: cfg.network !== false,
     }
   }
@@ -217,6 +305,9 @@ export namespace Sandbox {
       GOMODCACHE: dir("go-mod"),
       GRADLE_USER_HOME: dir("gradle"),
       CCACHE_DIR: dir("ccache"),
+      ...Object.fromEntries(
+        ["TMPDIR", "TMP", "TEMP"].map((name) => [name, process.platform === "darwin" ? dir("tmp") : "/tmp"]),
+      ),
       CYXCODE_SANDBOX: "1",
     }
   }
@@ -229,6 +320,7 @@ export namespace Sandbox {
       ...["--die-with-parent", "--new-session", "--unshare-pid", "--unshare-ipc"],
       ...(rule.network ? [] : ["--unshare-net"]),
       ...["--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/run"],
+      ...TEMP.flatMap((item) => ["--bind", rule.tmp, item]),
       ...RUN.flatMap((item) => ["--ro-bind-try", item, item]),
       ...sort(rule.write).flatMap((item) => ["--bind", item, item]),
       ...sort(dirs).flatMap((item) => ["--tmpfs", item]),
@@ -249,6 +341,7 @@ export namespace Sandbox {
     const when = (list: string[], line: string) => (list.length ? [line] : [])
     const show = rule.show.filter(veiled)
     const write = rule.write.filter(veiled)
+    const own = [rule.tmp, ...rule.write.filter((item) => !TEMP.includes(item.replace(/^\/private/, "")))]
     return [
       "(version 1)",
       "(allow default)",
@@ -273,9 +366,13 @@ export namespace Sandbox {
       "(allow signal (target same-sandbox))",
       "(deny process-info*)",
       "(allow process-info* (target same-sandbox))",
-      '(deny network-outbound (literal "/private/var/run/docker.sock"))',
-      ...(rule.network ? [] : [
-            "(deny network*)",
+      // Sockets lead to programs outside, such as tmux or Docker. Names of servers are looked up through the last one.
+      `(deny network-outbound ${tree(["/private", "/Users", "/var", "/tmp", Global.Path.home])})`,
+      ...when(own, `(allow network-outbound ${tree(own)})`),
+      ...(rule.network ? ['(allow network-outbound (literal "/private/var/run/mDNSResponder"))'] : [
+
+            '(deny network* (remote ip "*:*"))',
+            '(deny network* (local ip "*:*"))',
             '(allow network-bind network-inbound (local ip "localhost:*"))',
             '(allow network-outbound (remote ip "localhost:*"))',
           ]),
@@ -296,8 +393,8 @@ export namespace Sandbox {
   }
 
   /**
-   * Linux can only protect what exists. Call this before a command; the result then sets aside protected files that
-   * the command added, and returns their names.
+   * Linux can only protect what exists. Call this before a command. The result sets aside protected files that the
+   * command added, and returns their names. Call it while the command runs too: git trusts such a file at once.
    */
   export function guard(rule: Rule) {
     const missing = rule.keep
@@ -306,7 +403,9 @@ export namespace Sandbox {
       )
       .filter((item) => !existsSync(item))
     return async () => {
-      const added = missing.filter((item) => existsSync(item))
+      const added = missing.filter(
+        (item) => existsSync(item) && !(path.basename(item) === ".git" && harmless(item)),
+      )
       await Promise.all(added.map((item) => fs.rename(item, `${item}.blocked-${Date.now()}`)))
       return added
     }

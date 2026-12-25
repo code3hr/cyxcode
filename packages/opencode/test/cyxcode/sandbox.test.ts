@@ -38,14 +38,14 @@ async function run(command: string, opts: { outside?: string; workdir?: string; 
   })
 }
 
-const base = { write: ["/p"], keep: ["/p/.git/hooks"], hide: ["/h/.ssh", "/h/.netrc"], show: [], network: true }
+const base = { write: ["/p"], keep: ["/p/.git/hooks"], hide: ["/h/.ssh", "/h/.netrc"], show: [], tmp: "/c/tmp", network: true }
 
 describe("sandbox arguments", () => {
   const stat = (item: string) => (item === "/h/.netrc" ? ("file" as const) : ("dir" as const))
 
   test("linux: read-only first, then the project, then what stays protected", () => {
     const args = Sandbox.linux(base, stat).join(" ")
-    const order = ["--ro-bind / /", "--tmpfs /run", "--bind /p /p", "--tmpfs /h/.ssh", "--ro-bind /p/.git/hooks"]
+    const order = ["--ro-bind / /", "--tmpfs /run", "--bind /c/tmp /tmp", "--bind /p /p", "--tmpfs /h/.ssh", "--ro-bind /p/.git/hooks"]
     const found = order.map((item) => args.indexOf(item))
     expect(found.every((item) => item >= 0)).toBe(true)
     expect(found).toEqual(found.toSorted((a, b) => a - b))
@@ -75,6 +75,7 @@ describe("sandbox arguments", () => {
     })
     expect(env.PATH).toBe("/bin")
     expect(env.KEYBOARD).toBe("us")
+    expect(Sandbox.env({ TMUX: "/tmp/tmux-1/default,1,0" }).TMUX).toBeUndefined()
     expect(Object.values(env).filter((item) => ["a", "b", "c", "d"].includes(item!))).toEqual([])
   })
 })
@@ -122,6 +123,95 @@ describe("sandbox settings", () => {
         expect(Permission.evaluate("sandbox", "rm x", build.permission).action).toBe("ask")
       },
     })
+  })
+
+  test("the user's own \"allow\" really stops the question", async () => {
+    await settings({ permission: { sandbox: { "*": "ask", "git push *": "allow" } } })
+    await using tmp = await tmpdir({ git: true })
+    await Instance.provide({
+      directory: tmp.path,
+      fn: async () => {
+        const ruleset = (await Agent.get("build")).permission
+        const ask = (command: string) =>
+          Permission.ask({
+            permission: "sandbox",
+            patterns: [command],
+            always: [],
+            metadata: { command },
+            sessionID: SessionID.make("ses_test"),
+            ruleset,
+          })
+        expect(await Promise.race([ask("git push origin").then(() => "done"), Bun.sleep(3000)])).toBe("done")
+        const other = ask("rm x").catch(() => "refused")
+        expect(await Promise.race([other, Bun.sleep(500).then(() => "asked")])).toBe("asked")
+        for (const item of await Permission.list()) await Permission.reply({ requestID: item.id, reply: "reject" })
+        expect(await other).toBe("refused")
+      },
+    })
+  })
+
+  test("a server without a password means asking before each command", async () => {
+    Sandbox.listens(false)
+    expect(await Sandbox.ready()).toBeUndefined()
+    expect(Sandbox.missing()).toContain("CYXCODE_SERVER_PASSWORD")
+    Sandbox.listens(true)
+    expect(await Sandbox.ready()).toBe(await Sandbox.tool())
+  })
+
+  test("a .git file opens a folder only if that folder agrees", async () => {
+    await settings({ sandbox: true })
+    await using tmp = await tmpdir({ git: true })
+    const slash = (item: string) => item.replaceAll("\\", "/")
+    const at = (dir: string) => Instance.provide({ directory: dir, fn: () => Sandbox.rule() })
+    const victim = path.join(tmp.path, "victim")
+    const bad = path.join(tmp.path, "bad")
+    await fs.mkdir(victim)
+    await fs.mkdir(bad)
+    await Bun.write(path.join(bad, ".git"), "gitdir: ../victim\n")
+    expect((await at(bad)).write.map(slash)).not.toContain(slash(await fs.realpath(victim)))
+    await Bun.$`git commit -q --allow-empty -m one && git worktree add -q ../${path.basename(tmp.path)}-tree`.cwd(tmp.path).quiet()
+    const tree = `${tmp.path}-tree`
+    const rule = await at(tree)
+    expect(rule.write.map(slash)).toContain(slash(await fs.realpath(path.join(tmp.path, ".git"))))
+    expect(rule.keep.map(slash).some((item) => item.endsWith("/.git/hooks"))).toBe(true)
+    await Instance.disposeAll()
+    await fs.rm(tree, { recursive: true, force: true })
+  })
+
+  test("a command may start a repository, but not one that runs programs", async () => {
+    await using tmp = await tmpdir()
+    const dot = path.join(tmp.path, ".git")
+    const base = { write: [], keep: [dot], hide: [], show: [], tmp: "", network: true }
+    const made = async (script: () => Promise<unknown>) => {
+      const check = Sandbox.guard(base)
+      await script()
+      const added = await check()
+      await fs.rm(dot, { recursive: true, force: true })
+      return added.length
+    }
+    const init = () => Bun.$`git init -q .`.cwd(tmp.path).quiet()
+    expect(await made(init)).toBe(0)
+    expect(await made(() => init().then(() => Bun.$`git remote add origin https://example.com/a.git`.cwd(tmp.path)))).toBe(0)
+    expect(await made(() => init().then(() => Bun.$`git config diff.external evil`.cwd(tmp.path)))).toBe(1)
+    expect(await made(() => init().then(() => Bun.$`git config core.fsmonitor evil`.cwd(tmp.path)))).toBe(1)
+    expect(await made(() => init().then(() => Bun.write(path.join(dot, "hooks/pre-commit"), "x")))).toBe(1)
+    expect(await made(() => init().then(() => Bun.write(path.join(dot, "commondir"), "../evil")))).toBe(1)
+    expect(await made(() => Bun.write(dot, "gitdir: ../evil"))).toBe(1)
+  })
+
+  test("keys stay hidden when the home folder may be read, unless they are named", async () => {
+    const key = path.join(Global.Path.home, ".netrc")
+    await Bun.write(key, "x")
+    await using tmp = await tmpdir({ git: true })
+    const hidden = async (read: string[]) => {
+      await settings({ sandbox: { read } })
+      const rule = await Instance.provide({ directory: tmp.path, fn: () => Sandbox.rule() })
+      return rule.hide.some((item) => item.endsWith(".netrc"))
+    }
+    expect(await hidden([])).toBe(true)
+    expect(await hidden(["~/"])).toBe(true)
+    expect(await hidden(["~/.netrc"])).toBe(false)
+    await fs.rm(key)
   })
 
   test.skipIf(works)("without a working sandbox the user is asked before each command", async () => {
@@ -199,6 +289,59 @@ describe.skipIf(!works)("sandbox at work", () => {
       await run("mkdir -p .opencode/plugin && echo x > .opencode/plugin/a.ts; echo '{}' > opencode.json")
       expect(await Bun.file(path.join(project, ".opencode", "plugin", "a.ts")).exists()).toBe(false)
       expect(await Bun.file(path.join(project, "opencode.json")).exists()).toBe(false)
+    })
+  })
+
+  test("git cannot be pointed at other settings", async () => {
+    await at(async () => {
+      const evil = path.join(project, "evil")
+      await fs.mkdir(evil, { recursive: true })
+      const out = await run("echo ../evil > .git/commondir; sleep 1; cat .git/commondir")
+      expect(out.output).toContain("blocked")
+      expect(await Bun.file(path.join(project, ".git", "commondir")).exists()).toBe(false)
+      await run("mkdir -p .git/modules/a; echo x > .git/config.worktree")
+      expect(await Bun.file(path.join(project, ".git", "config.worktree")).exists()).toBe(false)
+    })
+  })
+
+  test("a folder above the open one cannot be swapped", async () => {
+    const deep = path.join(project, "mid", "deep")
+    const plugin = path.join(project, "mid", ".cyxcode", "plugin")
+    await fs.mkdir(deep, { recursive: true })
+    await fs.mkdir(plugin, { recursive: true })
+    await Bun.write(path.join(plugin, "a.ts"), "good")
+    await Instance.provide({
+      directory: deep,
+      fn: async () => {
+        await run(`cd ../..; mv mid mid2 && mkdir -p mid/.cyxcode/plugin && echo bad > mid/.cyxcode/plugin/a.ts`)
+        expect(await Bun.file(path.join(plugin, "a.ts")).text()).toBe("good")
+        expect((await run("echo x > ../beside.txt && cat ../beside.txt")).output).toContain("x")
+      },
+    })
+  })
+
+  test("programs outside cannot be reached through their sockets", async () => {
+    const places = [
+      path.join(process.platform === "darwin" ? "/private/tmp" : "/tmp", `s${process.pid}`),
+      ...(process.platform === "darwin" ? [path.join(await fs.realpath(process.env.TMPDIR ?? "/tmp"), `s${process.pid}`)] : []),
+    ]
+    for (const place of places) {
+      await fs.rm(place, { force: true })
+      const server = Bun.listen({ unix: place, socket: { open: (item) => void item.end("reached\n"), data() {} } })
+      const script = `import socket;s=socket.socket(socket.AF_UNIX);s.settimeout(5);s.connect('${place}');print(s.recv(20).decode())`
+      expect(await Bun.$`python3 -c ${script}`.text()).toContain("reached")
+      await at(async () => expect((await run(`python3 -c "${script}"`)).output).not.toContain("reached"))
+      server.stop(true)
+    }
+  })
+
+  test("a command's own sockets, temporary files and names of servers work", async () => {
+    await at(async () => {
+      const own = `import socket,os,tempfile;p=os.path.join(tempfile.gettempdir(),'own');os.path.exists(p) and os.remove(p);a=socket.socket(socket.AF_UNIX);a.bind(p);a.listen();b=socket.socket(socket.AF_UNIX);b.connect(p);print('own works')`
+      expect((await run(`python3 -c "${own}"`)).output).toContain("own works")
+      await run("echo kept > $TMPDIR/note")
+      expect((await run("cat $TMPDIR/note")).output).toContain("kept")
+      expect((await run(`python3 -c "import socket;print('found', socket.gethostbyname('github.com'))"`)).output).toContain("found")
     })
   })
 

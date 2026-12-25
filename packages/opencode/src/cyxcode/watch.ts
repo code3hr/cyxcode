@@ -574,8 +574,7 @@ function inspect(input: Request): WatchGuard {
   if (
     input.permission === "websearch" ||
     input.permission === "codesearch" ||
-    input.permission === "external_directory" ||
-    input.permission === "sandbox"
+    input.permission === "external_directory"
   ) {
     const decision: WatchDecision = "require-approval"
     return apply({
@@ -585,6 +584,10 @@ function inspect(input: Request): WatchGuard {
       reason: input.permission,
     })
   }
+
+  // The user is asked by default. Only their own settings can change that, so their "allow" has to count here.
+  if (input.permission === "sandbox")
+    return apply({ decision: "allow", risk: 10, flags: ["external_access"], reason: input.permission })
 
   const out = score({ kind: "prompt.turn" })
   return apply({

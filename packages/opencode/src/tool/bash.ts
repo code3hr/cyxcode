@@ -55,13 +55,13 @@ export const parser = lazy(async () => {
   return p
 })
 
-const SANDBOX = `Sandbox: commands run in a sandbox. They can change the project, /tmp and package caches. Everything else is read-only; keys and sign-ins (~/.ssh, cloud and GitHub sign-ins, variables such as *_TOKEN) are not visible, and git's hooks and config cannot be changed. A command that needs these, such as \`git push\`, \`git remote add\`, \`gh\`, \`docker\` or a global install, needs \`outside\` with a short reason. Do not use \`outside\` for anything else.`
+const SANDBOX = `Sandbox: commands run in a sandbox. They can change the project, /tmp and package caches. /tmp is separate from the one other tools see, so keep files you also open with other tools in the project. Everything else is read-only; keys and sign-ins (~/.ssh, cloud and GitHub sign-ins, variables such as *_TOKEN) are not visible, and git's hooks and config cannot be changed. A command that needs these, such as \`git push\`, \`git remote add\`, \`gh\`, \`docker\` or a global install, needs \`outside\` with a short reason. Do not use \`outside\` for anything else.`
 
 // TODO: we may wanna rename this tool so it works better on other shells
 export const BashTool = Tool.define("bash", async () => {
   const shell = Shell.acceptable()
   const confined = await Sandbox.enabled()
-  const box = confined ? await Sandbox.tool() : undefined
+  const box = confined ? await Sandbox.ready() : undefined
   log.info("bash tool using shell", { shell, confined, box })
 
   return {
@@ -110,7 +110,6 @@ export const BashTool = Tool.define("bash", async () => {
         throw new Error("Failed to parse command")
       }
       const directories = new Set<string>()
-      const write = new Set<string>(Instance.containsPath(cwd) ? [] : [cwd])
       if (!Instance.containsPath(cwd)) directories.add(cwd)
       const patterns = new Set<string>()
       const always = new Set<string>()
@@ -149,7 +148,6 @@ export const BashTool = Tool.define("bash", async () => {
               if (!Instance.containsPath(normalized)) {
                 const dir = (await Filesystem.isDir(normalized)) ? normalized : path.dirname(normalized)
                 directories.add(dir)
-                if (command[0] !== "cd" && command[0] !== "cat") write.add(dir)
               }
             }
           }
@@ -194,8 +192,10 @@ export const BashTool = Tool.define("bash", async () => {
           metadata: { command: params.command, reason: box ? reason : Sandbox.missing() },
         })
       }
-      const rule = box && !reason ? await Sandbox.rule({ write: [...write], show: [...directories] }) : undefined
+      const rule = box && !reason ? await Sandbox.rule() : undefined
       const check = rule && Sandbox.guard(rule)
+      const added = new Set<string>()
+      const sweep = async () => (await check?.())?.forEach((item) => added.add(item))
 
       void CyxWatch.note({ kind: "shell.command", cmd: params.command, path: cwd }).catch(() => {})
 
@@ -218,6 +218,7 @@ export const BashTool = Tool.define("bash", async () => {
         windowsHide: process.platform === "win32",
       })
 
+      const timer = check && setInterval(() => void sweep().catch(() => {}), 100)
       let output = ""
 
       // Initialize metadata with empty output
@@ -268,6 +269,7 @@ export const BashTool = Tool.define("bash", async () => {
       await new Promise<void>((resolve, reject) => {
         const cleanup = () => {
           clearTimeout(timeoutTimer)
+          clearInterval(timer)
           ctx.abort.removeEventListener("abort", abortHandler)
         }
 
@@ -285,11 +287,11 @@ export const BashTool = Tool.define("bash", async () => {
       })
 
       const resultMetadata: string[] = []
-      const added = (await check?.()) ?? []
+      await sweep()
 
-      if (added.length > 0) {
+      if (added.size > 0) {
         resultMetadata.push(
-          `The sandbox does not let commands add files that run code or change settings. Renamed to *.blocked-*: ${added.join(", ")}. Use the edit or write tool for these.`,
+          `The sandbox does not let commands add files that run code or change settings. Renamed to *.blocked-*: ${[...added].join(", ")}. Use the edit or write tool for these.`,
         )
       }
 
