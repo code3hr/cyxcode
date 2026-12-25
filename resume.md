@@ -27,7 +27,7 @@ Updated: 2026-12-24 (Asia/Dubai).
 - In browser tests, close a project on the server before deleting its folder, and do not use `maxRetries` with Node's `fs.rm`: it retries at every folder level.
 - Browser tests that need a live model are skipped unless `CYXCODE_E2E_LIVE_MODEL` is set.
 - The `v3.1.0` tag has no release: GitHub had no free Apple Silicon runner. That package is now built on an Intel Mac, which cannot start it, so run the `release-check` workflow after each release.
-- CI: `test`, `typecheck`, `vulnscan`, and `nix-eval` asked for runners that belong to upstream, so they never ran. They now use GitHub's runners. Workflows such as `generate`, `publish`, and the scheduled jobs still ask for the old runners and are cancelled after a day; delete them or move them.
+- CI: `test`, `typecheck`, `vulnscan`, and `nix-eval` asked for runners that belong to upstream, so they never ran. They now use GitHub's runners. `publish`, `generate`, and the scheduled jobs that asked for the old runners were deleted on 2026-12-25 (with `script/release`, which only started `publish`). Others, such as `containers`, `storybook`, and `triage`, still ask for them when their trigger fires.
 
 ## Checkpoint 2026-12-15
 
