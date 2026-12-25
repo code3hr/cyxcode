@@ -1,6 +1,6 @@
 # CyxCode GitHub Action
 
-A GitHub Action that integrates [CyxCode](https://cyxcode.ai) directly into your GitHub workflow.
+A GitHub Action that integrates [CyxCode](https://cyxcode.cyxwiz.ai) directly into your GitHub workflow.
 
 Mention `/cyxcode` in your comment, and CyxCode will execute tasks within your GitHub Actions runner.
 
@@ -56,12 +56,11 @@ Run the following command in the terminal from your GitHub repo:
 cyxcode github install
 ```
 
-This will walk you through installing the GitHub app, creating the workflow, and setting up secrets.
+This creates the workflow and tells you which secret to add. There is no GitHub app to install: CyxCode uses the token GitHub gives every workflow, so replies and commits come from `github-actions[bot]`.
 
 ### Manual Setup
 
-1. Install the GitHub app https://github.com/apps/cyxcode-agent. Make sure it is installed on the target repository.
-2. Add the following workflow file to `.github/workflows/cyxcode.yml` in your repo. Set the appropriate `model` and required API keys in `env`.
+1. Add this file as `.github/workflows/cyxcode.yml`. Set the `model` and the key it needs.
 
    ```yml
    name: cyxcode
@@ -74,31 +73,35 @@ This will walk you through installing the GitHub app, creating the workflow, and
 
    jobs:
      cyxcode:
+       # Only people who can write to the repository can start it.
        if: |
-         contains(github.event.comment.body, '/cyxcode') ||
-         contains(github.event.comment.body, '/oc') ||
-         contains(github.event.comment.body, '/opencode')
+         contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association) &&
+         contains(github.event.comment.body, '/cyxcode')
        runs-on: ubuntu-latest
+       timeout-minutes: 30
        permissions:
-         id-token: write
+         contents: write
+         issues: write
+         pull-requests: write
        steps:
-          - name: Checkout repository
-            uses: actions/checkout@v6
-            with:
-              fetch-depth: 1
-              persist-credentials: false
-
-          - name: Run CyxCode
-           uses: code3hr/cyxcode/github@latest
-           env:
-             ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-             GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+         - uses: actions/checkout@v6
            with:
-             model: anthropic/claude-sonnet-4-20250514
+             persist-credentials: false
+
+         - name: Run CyxCode
+           uses: code3hr/cyxcode/github@dev
+           env:
+             GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+             ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+           with:
+             model: anthropic/claude-sonnet-5-6
              use_github_token: true
    ```
 
-3. Store the API keys in secrets. In your organization or project **settings**, expand **Secrets and variables** on the left and select **Actions**. Add the required API keys.
+2. Store the key: **Settings > Secrets and variables > Actions > New repository secret**.
+3. **Allow pull requests**: in the repository's **Settings > Actions > General**, turn on "Allow GitHub Actions to create and approve pull requests".
+
+Text in issues and pull requests can come from strangers and can try to steer the agent. On a public repository, also limit what it may do, for example with `CYXCODE_PERMISSION: '{"bash": "deny", "webfetch": "deny"}'` under `env`, and do not run it on pull requests from forks.
 
 ## Support
 

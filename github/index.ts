@@ -350,7 +350,7 @@ async function getAccessToken() {
 
   let response
   if (isMock()) {
-    response = await fetch("https://api.cyxcode.ai/exchange_github_app_token_with_pat", {
+    response = await fetch(process.env.OIDC_BASE_URL + "/exchange_github_app_token_with_pat", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${useEnvMock().mockToken}`,
@@ -359,7 +359,7 @@ async function getAccessToken() {
     })
   } else {
     const oidcToken = await core.getIDToken("opencode-github-action")
-    response = await fetch("https://api.cyxcode.ai/exchange_github_app_token", {
+    response = await fetch(process.env.OIDC_BASE_URL + "/exchange_github_app_token", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${oidcToken}`,

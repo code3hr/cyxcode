@@ -1,5 +1,4 @@
 import path from "path"
-import { exec } from "child_process"
 import { Filesystem } from "../../util/filesystem"
 import * as prompts from "@clack/prompts"
 import { map, pipe, sortBy, values } from "remeda"
@@ -137,6 +136,8 @@ type IssueQueryResponse = {
 }
 
 const AGENT_USERNAME = "cyxcode-agent[bot]"
+/** Who acts when the workflow uses the token GitHub gives it. */
+const ACTIONS_USERNAME = "github-actions[bot]"
 const AGENT_REACTION = "eyes"
 const WORKFLOW_FILE = ".github/workflows/cyxcode.yml"
 
@@ -208,7 +209,6 @@ export const GithubInstallCommand = cmd({
           UI.empty()
           prompts.intro("Install GitHub agent")
           const app = await getAppInfo()
-          await installGitHubApp()
 
           const providers = await ModelsDev.get().then((p) => {
             // TODO: add guide for copilot, for now just hide it
@@ -242,10 +242,11 @@ export const GithubInstallCommand = cmd({
                 "",
                 `    1. Commit the \`${WORKFLOW_FILE}\` file and push`,
                 step2,
+                "    3. To let it open pull requests, allow that under Settings > Actions > General > Workflow permissions",
                 "",
-                "    3. Go to a GitHub issue and comment `/cyxcode summarize` to see the agent in action",
+                "    4. Go to a GitHub issue and comment `/cyxcode summarize` to see the agent in action",
                 "",
-                "   Learn more about the GitHub agent - https://cyxcode.ai/docs/github/#usage-examples",
+                "   Learn more about the GitHub agent - https://github.com/code3hr/cyxcode/tree/dev/github",
               ].join("\n"),
             )
           }
@@ -318,62 +319,9 @@ export const GithubInstallCommand = cmd({
             return model
           }
 
-          async function installGitHubApp() {
-            const s = prompts.spinner()
-            s.start("Installing GitHub app")
-
-            // Get installation
-            const installation = await getInstallation()
-            if (installation) return s.stop("GitHub app already installed")
-
-            // Open browser
-            const url = "https://github.com/apps/cyxcode-agent"
-            const command =
-              process.platform === "darwin"
-                ? `open "${url}"`
-                : process.platform === "win32"
-                  ? `start "" "${url}"`
-                  : `xdg-open "${url}"`
-
-            exec(command, (error) => {
-              if (error) {
-                prompts.log.warn(`Could not open browser. Please visit: ${url}`)
-              }
-            })
-
-            // Wait for installation
-            s.message("Waiting for GitHub app to be installed")
-            const MAX_RETRIES = 120
-            let retries = 0
-            do {
-              const installation = await getInstallation()
-              if (installation) break
-
-              if (retries > MAX_RETRIES) {
-                s.stop(
-                  `Failed to detect GitHub app installation. Make sure to install the app for the \`${app.owner}/${app.repo}\` repository.`,
-                )
-                throw new UI.CancelledError()
-              }
-
-              retries++
-              await sleep(1000)
-            } while (true)
-
-            s.stop("Installed GitHub app")
-
-            async function getInstallation() {
-              const url = `https://api.cyxcode.ai/get_github_app_installation?owner=${app.owner}&repo=${app.repo}`
-              const res = await Http.fetch(url)
-              return await res.json().then((data) => data.installation)
-            }
-          }
-
           async function addWorkflowFiles() {
-            const envStr =
-              provider === "amazon-bedrock"
-                ? ""
-                : `\n        env:${providers[provider].env.map((e) => `\n          ${e}: \${{ secrets.${e} }}`).join("")}`
+            const keys = provider === "amazon-bedrock" ? [] : providers[provider].env
+            const envStr = keys.map((e) => `\n          ${e}: \${{ secrets.${e} }}`).join("")
 
             await Filesystem.write(
               path.join(app.root, WORKFLOW_FILE),
@@ -388,18 +336,14 @@ on:
 jobs:
   cyxcode:
     if: |
-      contains(github.event.comment.body, ' /cyxcode') ||
-      startsWith(github.event.comment.body, '/cyxcode') ||
-      contains(github.event.comment.body, ' /oc') ||
-      startsWith(github.event.comment.body, '/oc') ||
-      contains(github.event.comment.body, ' /opencode') ||
-      startsWith(github.event.comment.body, '/opencode')
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association) &&
+      (startsWith(github.event.comment.body, '/cyxcode') || contains(github.event.comment.body, ' /cyxcode'))
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
-      id-token: write
-      contents: read
-      pull-requests: read
-      issues: read
+      contents: write
+      issues: write
+      pull-requests: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -407,9 +351,13 @@ jobs:
           persist-credentials: false
 
       - name: Run CyxCode
-        uses: code3hr/cyxcode/github@latest${envStr}
+        uses: code3hr/cyxcode/github@dev
+        env:
+          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}${envStr}
         with:
-          model: ${provider}/${model}`,
+          model: ${provider}/${model}
+          use_github_token: true
+`,
             )
 
             prompts.log.success(`Added workflow file: "${WORKFLOW_FILE}"`)
@@ -488,6 +436,7 @@ export const GithubRunCommand = cmd({
         ? (payload as IssueCommentEvent | PullRequestReviewCommentEvent).comment.id
         : undefined
       const useGithubToken = normalizeUseGithubToken()
+      const bot = useGithubToken ? ACTIONS_USERNAME : AGENT_USERNAME
       const commentType = isCommentEvent
         ? context.eventName === "pull_request_review_comment"
           ? "pr_review"
@@ -533,9 +482,7 @@ export const GithubRunCommand = cmd({
         })
 
         const { userPrompt, promptFiles } = await getUserPrompt()
-        if (!useGithubToken) {
-          await configureGit(appToken)
-        }
+        await configureGit(appToken)
         // Skip permission check and reactions for repo events (no actor to check, no issue to react to)
         if (isUserEvent) {
           await assertPermissions()
@@ -683,10 +630,8 @@ export const GithubRunCommand = cmd({
         // Also output the clean error message for the action to capture
         //core.setOutput("prepare_error", e.message);
       } finally {
-        if (!useGithubToken) {
-          await restoreGitConfig()
-          await revokeAppToken()
-        }
+        await restoreGitConfig()
+        if (!useGithubToken) await revokeAppToken()
       }
       process.exit(exitCode)
 
@@ -715,10 +660,8 @@ export const GithubRunCommand = cmd({
         throw new Error(`Invalid use_github_token value: ${value}. Must be a boolean.`)
       }
 
-      function normalizeOidcBaseUrl(): string {
-        const value = process.env["OIDC_BASE_URL"]
-        if (!value) return "https://api.cyxcode.ai"
-        return value.replace(/\/+$/, "")
+      function normalizeOidcBaseUrl() {
+        return process.env["OIDC_BASE_URL"]?.replace(/\/+$/, "")
       }
 
       function isIssueCommentEvent(
@@ -1019,6 +962,7 @@ export const GithubRunCommand = cmd({
       }
 
       async function exchangeForAppToken(token: string) {
+        if (!oidcBaseUrl) throw new Error("Set use_github_token to true, or oidc_base_url to your own GitHub App server.")
         const response = token.startsWith("github_pat_")
           ? await Http.fetch(`${oidcBaseUrl}/exchange_github_app_token_with_pat`, {
               method: "POST",
@@ -1062,8 +1006,10 @@ export const GithubRunCommand = cmd({
         const newCredentials = Buffer.from(`x-access-token:${appToken}`, "utf8").toString("base64")
 
         await gitRun(["config", "--local", config, `AUTHORIZATION: basic ${newCredentials}`])
-        await gitRun(["config", "--global", "user.name", AGENT_USERNAME])
-        await gitRun(["config", "--global", "user.email", `${AGENT_USERNAME}@users.noreply.github.com`])
+        // A workflow that brings its own token may have set its own author.
+        if (useGithubToken && (await gitStatus(["config", "user.email"])).exitCode === 0) return
+        await gitRun(["config", "--global", "user.name", bot])
+        await gitRun(["config", "--global", "user.email", `${bot}@users.noreply.github.com`])
       }
 
       async function restoreGitConfig() {
@@ -1249,7 +1195,7 @@ export const GithubRunCommand = cmd({
               content: AGENT_REACTION,
             })
 
-            const eyesReaction = reactions.data.find((r) => r.user?.login === AGENT_USERNAME)
+            const eyesReaction = reactions.data.find((r) => r.user?.login === bot)
             if (!eyesReaction) return
 
             return await octoRest.rest.reactions.deleteForPullRequestComment({
@@ -1267,7 +1213,7 @@ export const GithubRunCommand = cmd({
             content: AGENT_REACTION,
           })
 
-          const eyesReaction = reactions.data.find((r) => r.user?.login === AGENT_USERNAME)
+          const eyesReaction = reactions.data.find((r) => r.user?.login === bot)
           if (!eyesReaction) return
 
           return await octoRest.rest.reactions.deleteForIssueComment({
@@ -1285,7 +1231,7 @@ export const GithubRunCommand = cmd({
           content: AGENT_REACTION,
         })
 
-        const eyesReaction = reactions.data.find((r) => r.user?.login === AGENT_USERNAME)
+        const eyesReaction = reactions.data.find((r) => r.user?.login === bot)
         if (!eyesReaction) return
 
         await octoRest.rest.reactions.deleteForIssue({

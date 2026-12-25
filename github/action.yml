@@ -18,9 +18,9 @@ inputs:
     required: false
 
   use_github_token:
-    description: "Use GITHUB_TOKEN directly instead of CyxCode App token exchange. When true, skips OIDC and uses the GITHUB_TOKEN env var."
+    description: "Use the workflow's own GITHUB_TOKEN. Set to false only with your own GitHub App and oidc_base_url."
     required: false
-    default: "false"
+    default: "true"
 
   mentions:
     description: "Comma-separated list of trigger phrases (case-insensitive). Defaults to '/cyxcode,/oc,/opencode'"
@@ -31,7 +31,7 @@ inputs:
     required: false
 
   oidc_base_url:
-    description: "Base URL for OIDC token exchange API. Only required when running a custom GitHub App install. Defaults to https://api.cyxcode.ai"
+    description: "Base URL for OIDC token exchange API. Only used, and then required, with your own GitHub App."
     required: false
 
 runs:
@@ -54,7 +54,7 @@ runs:
     - name: Install CyxCode
       if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
-      run: curl -fsSL https://cyxcode.ai/install | bash
+      run: curl -fsSL https://raw.githubusercontent.com/code3hr/cyxcode/HEAD/install | bash
 
     - name: Add CyxCode to PATH
       shell: bash
@@ -69,6 +69,7 @@ runs:
         AGENT: ${{ inputs.agent }}
         PROMPT: ${{ inputs.prompt }}
         USE_GITHUB_TOKEN: ${{ inputs.use_github_token }}
+        GITHUB_TOKEN: ${{ env.GITHUB_TOKEN || github.token }}
         MENTIONS: ${{ inputs.mentions }}
         VARIANT: ${{ inputs.variant }}
         OIDC_BASE_URL: ${{ inputs.oidc_base_url }}

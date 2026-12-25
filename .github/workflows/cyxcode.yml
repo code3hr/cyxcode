@@ -1,0 +1,56 @@
+# Write "/cyxcode <request>" in an issue or pull request to start the agent.
+#
+# Off until the repository variable CYXCODE_MODEL is set (for example "anthropic/claude-sonnet-5-6")
+# and the matching key is saved as a secret. Only people who can write to this repository can start it.
+name: cyxcode
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+
+concurrency:
+  group: cyxcode-${{ github.event.issue.number || github.event.pull_request.number }}
+
+jobs:
+  cyxcode:
+    if: |
+      vars.CYXCODE_MODEL != '' &&
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association) &&
+      (startsWith(github.event.comment.body, '/cyxcode') || contains(github.event.comment.body, ' /cyxcode'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      # A fork can hold files that try to steer the agent, and this job holds a model key.
+      - name: Refuse pull requests from forks
+        if: github.event.issue.pull_request || github.event.pull_request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
+        run: |
+          if [ "$(gh pr view "$NUMBER" --repo "$GITHUB_REPOSITORY" --json isCrossRepository --jq .isCrossRepository)" != "false" ]; then
+            echo "::error::CyxCode does not run on pull requests from forks."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Run CyxCode
+        uses: ./github
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          # Issue text comes from strangers: no shell, no web, nothing outside the repository.
+          CYXCODE_PERMISSION: '{"bash": "deny", "webfetch": "deny", "websearch": "deny", "external_directory": "deny"}'
+        with:
+          model: ${{ vars.CYXCODE_MODEL }}
+          mentions: /cyxcode
+          use_github_token: true
