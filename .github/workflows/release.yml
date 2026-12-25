@@ -53,7 +53,9 @@ jobs:
           - os: macos-15-intel
             target: darwin-x64
             artifact: cyxcode-darwin-x64
-          - os: macos-15
+          # Built on Intel because GitHub often has no free Apple Silicon runner.
+          # Run release-check.yml to start the published package on real hardware.
+          - os: macos-15-intel
             target: darwin-arm64
             artifact: cyxcode-darwin-arm64
           - os: windows-latest
@@ -87,6 +89,15 @@ jobs:
           CYXCODE_TARGET: ${{ matrix.target }}
         run: bun run build --single
 
+      - name: Check macOS binary
+        if: runner.os == 'macOS'
+        working-directory: packages/opencode/dist
+        run: |
+          bin=$(ls -d */ | head -1)bin/cyxcode
+          arch=${{ matrix.target == 'darwin-arm64' && 'arm64' || 'x86_64' }}
+          test "$(lipo -archs "$bin")" = "$arch"
+          codesign --verify --strict --verbose=2 "$bin"
+
       - name: Package Linux/macOS Binary
         if: runner.os != 'Windows'
         run: |
@@ -118,6 +129,8 @@ jobs:
 
   release:
     needs: build
+    # A manual run from a branch only tests the builds.
+    if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

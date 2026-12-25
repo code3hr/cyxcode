@@ -1,0 +1,71 @@
+name: release-check
+
+# Downloads a published release and starts it on each platform.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, for example v3.1.1
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            file: cyxcode-linux-x64.tar.gz
+          - os: ubuntu-24.04-arm
+            file: cyxcode-linux-arm64.tar.gz
+          - os: macos-15-intel
+            file: cyxcode-darwin-x64.tar.gz
+          - os: macos-15
+            file: cyxcode-darwin-arm64.tar.gz
+          - os: windows-latest
+            file: cyxcode-windows-x64.zip
+
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+
+    defaults:
+      run:
+        shell: bash
+
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag }}
+      FILE: ${{ matrix.file }}
+
+    steps:
+      - name: Download and verify
+        run: |
+          gh release download "$TAG" -p "$FILE" -p checksums.sha256
+          want=$(grep -F "$FILE" checksums.sha256 | cut -d' ' -f1)
+          sum=$(command -v sha256sum || echo "shasum -a 256")
+          test -n "$want"
+          test "$($sum < "$FILE" | cut -d' ' -f1)" = "$want"
+          mkdir pkg
+          case "$FILE" in
+            *.zip) unzip -q "$FILE" -d pkg ;;
+            *) tar -xzf "$FILE" -C pkg ;;
+          esac
+
+      - name: Start
+        run: |
+          test "$(./pkg/cyxcode --version | tr -d '\r')" = "${TAG#v}"
+          ./pkg/cyxcode serve --port 4599 > serve.log 2>&1 &
+          pid=$!
+          for i in $(seq 1 60); do
+            curl -fsS http://127.0.0.1:4599/path > /dev/null 2>&1 && break
+            sleep 1
+          done
+          for url in path app/ dashboard/; do
+            curl -fsS -o /dev/null -w "$url %{http_code}\n" "http://127.0.0.1:4599/$url" || { cat serve.log; exit 1; }
+          done
+          kill $pid
