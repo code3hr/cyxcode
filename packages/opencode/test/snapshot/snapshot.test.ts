@@ -5,6 +5,7 @@ import path from "path"
 import { Snapshot } from "../../src/snapshot"
 import { Instance } from "../../src/project/instance"
 import { Filesystem } from "../../src/util/filesystem"
+import { Global } from "../../src/global"
 import { tmpdir } from "../fixture/fixture"
 
 // Git always outputs /-separated paths internally. Snapshot.patch() joins them
@@ -1233,6 +1234,35 @@ test("revert with overlapping files across patches uses first patch hash", async
 
       const content = await fs.readFile(`${tmp.path}/shared.txt`, "utf-8")
       expect(content).toBe("v1")
+    },
+  })
+})
+
+test("what CyxCode learned is not a project change, and undo keeps it", async () => {
+  await using tmp = await bootstrap()
+  await Instance.provide({
+    directory: tmp.path,
+    fn: async () => {
+      // As an older version left it: a state file in the index, changed since.
+      await Snapshot.track()
+      const store = path.join(Global.Path.data, "snapshot", Instance.project.id)
+      await Filesystem.write(`${tmp.path}/.opencode/history/HEAD.json`, "1")
+      await $`git --git-dir ${store} --work-tree ${tmp.path} add -f .opencode/history/HEAD.json`.cwd(tmp.path).quiet()
+      await Filesystem.write(`${tmp.path}/.opencode/history/HEAD.json`, "2")
+
+      const before = await Snapshot.track()
+      const note = `${tmp.path}/.opencode/memory/note.md`
+      await Filesystem.write(note, "learned")
+      await Filesystem.write(`${tmp.path}/.cyxcode/history/HEAD.json`, "{}")
+      await Filesystem.write(`${tmp.path}/.opencode/command/mine.md`, "the user's own")
+      await Filesystem.write(`${tmp.path}/work.txt`, "work")
+
+      const diffs = await Snapshot.diffFull(before!, (await Snapshot.track())!)
+      expect(diffs.map((item) => item.file).sort()).toEqual([".opencode/command/mine.md", "work.txt"])
+
+      await Snapshot.revert([await Snapshot.patch(before!)])
+      expect(await Filesystem.exists(`${tmp.path}/work.txt`)).toBe(false)
+      expect(await Bun.file(note).text()).toBe("learned")
     },
   })
 })

@@ -58,6 +58,13 @@ export namespace Snapshot {
     readonly diffFull: (from: string, to: string) => Effect.Effect<Snapshot.FileDiff[]>
   }
 
+  // What CyxCode learned is not a change to the project: it is not listed as one, and /undo keeps it.
+  const own = ["opencode", "cyxcode"].flatMap((name) =>
+    ["history/", "cyxwatch/", "memory/", "wiki/", "patterns/", "recall.db*", "cyxcode-stats.json", "cyxcode-learned.json"].map(
+      (item) => `**/.${name}/${item}`,
+    ),
+  )
+
   export class Service extends ServiceMap.Service<Service, Interface>()("@opencode/Snapshot") {}
 
   export const layer: Layer.Layer<Service, never, AppFileSystem.Service | ChildProcessSpawner.ChildProcessSpawner> =
@@ -129,6 +136,7 @@ export namespace Snapshot {
               const target = path.join(state.gitdir, "info", "exclude")
               const text = [
                 file ? (yield* read(file)).trimEnd() : "",
+                ...own,
                 ...list.map((item) => `/${item.replaceAll("\\", "/")}`),
               ]
                 .filter(Boolean)
@@ -217,6 +225,15 @@ export namespace Snapshot {
                 yield* git(["--git-dir", state.gitdir, "config", "core.fsmonitor", "false"])
                 log.info("initialized")
               }
+              // Snapshots made by older versions still hold those files.
+              if (existed)
+                yield* git(
+                  args([
+                    ...["rm", "-r", "-f", "-q", "--cached", "--ignore-unmatch", "--"],
+                    ...own.map((item) => `:(glob)${item}${item.endsWith("/") ? "**" : ""}`),
+                  ]),
+                  { cwd: state.worktree },
+                )
               yield* add()
               const result = yield* git(args(["write-tree"]), { cwd: state.directory })
               const hash = result.text.trim()
