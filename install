@@ -125,7 +125,9 @@ else
              exit 1
         fi
     else
-        if ! command -v unzip >/dev/null 2>&1; then
+        # Git Bash does not always come with unzip; the tar that is part of Windows opens ZIP files too.
+        wintar=$(cygpath -u "${SYSTEMROOT:-C:\\Windows}")/System32/tar.exe
+        if ! command -v unzip >/dev/null 2>&1 && ! [ -x "$wintar" ]; then
             echo -e "${RED}Error: 'unzip' is required but not installed.${NC}"
             exit 1
         fi
@@ -288,7 +290,11 @@ download_and_install() {
     if [ "$archive_ext" = ".tar.gz" ]; then
         tar -xzf "$tmp_dir/$filename" -C "$tmp_dir"
     else
-        unzip -q "$tmp_dir/$filename" -d "$tmp_dir"
+        if command -v unzip >/dev/null 2>&1; then
+            unzip -q "$tmp_dir/$filename" -d "$tmp_dir"
+        else
+            "$wintar" -xf "$(cygpath -w "$tmp_dir/$filename")" -C "$(cygpath -w "$tmp_dir")"
+        fi
     fi
 
     rm -f "$tmp_dir/$filename"
