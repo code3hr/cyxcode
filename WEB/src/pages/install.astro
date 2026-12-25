@@ -19,7 +19,7 @@ import { install, releases, repo, docs } from "../data/site"
   <section class="setup" aria-label="Installation steps">
     <article class="setup-step">
       <div class="step-number">01</div><div>
-        <p class="kicker">Install</p><h2>One command. Your terminal.</h2><p class="step-copy">
+        <h2>One command. Your terminal.</h2><p class="step-copy">
           Run in a shell on macOS, Linux, or Windows with WSL / Git Bash.
         </p><InstallCommand command={install} /><p class="hint">
           Installs the latest release into <code>~/.opencode/bin</code>. The compatibility path is intentional.
@@ -34,7 +34,7 @@ import { install, releases, repo, docs } from "../data/site"
     </article>
     <article class="setup-step" id="models">
       <div class="step-number">02</div><div>
-        <p class="kicker">Connect</p><h2>Your model, connected.</h2><p class="step-copy">
+        <h2>Your model, connected.</h2><p class="step-copy">
           Launch <code>cyxcode</code> in your project. Run <code>/connect</code> to add a provider, then <code
             >/models</code
           > to select a model.
@@ -67,7 +67,7 @@ import { install, releases, repo, docs } from "../data/site"
     </article>
     <article class="setup-step">
       <div class="step-number">03</div><div>
-        <p class="kicker">Build</p><h2>Open your project and talk.</h2><p class="step-copy">
+        <h2>Open your project and talk.</h2><p class="step-copy">
           There is nothing to set up. Start CyxCode in your project folder and say what you need. Run <code>/cyxinit</code> only if
           you want the project folders created in advance.
         </p><div class="first-prompt">
@@ -82,7 +82,7 @@ import { install, releases, repo, docs } from "../data/site"
     </article>
   </section>
   <section class="content-band">
-    <SectionHeading kicker="Keep it yours" title="Update or build from source." /><div class="connection-grid">
+    <SectionHeading title="Update or build from source." /><div class="connection-grid">
       <article class="panel">
         <h3>Already using CyxCode?</h3><p>
           Run <code>/update</code> inside CyxCode to check for a release. For older installs with a broken update URL, rerun
@@ -131,11 +131,11 @@ import { install, releases, repo, docs } from "../data/site"
     color: var(--faint);
   }
   code {
-    color: var(--mint);
+    color: var(--mark);
     font-size: 0.9em;
   }
   .windows-note {
-    border-left: 2px solid #546e59;
+    border-left: 2px solid var(--accent);
     padding-left: 19px;
     margin-top: 25px;
   }
@@ -149,7 +149,7 @@ import { install, releases, repo, docs } from "../data/site"
     margin-top: 8px;
   }
   .windows-note a {
-    color: var(--mint);
+    color: var(--mark);
     text-decoration: underline;
     text-underline-offset: 3px;
   }
@@ -168,9 +168,9 @@ import { install, releases, repo, docs } from "../data/site"
     margin: 14px 0 20px;
   }
   .provider-note {
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 20px;
+    border-radius: 22px;
+    background: var(--bg-1);
+    padding: 20px 28px;
     margin-top: 20px;
   }
   summary {
@@ -187,19 +187,18 @@ import { install, releases, repo, docs } from "../data/site"
     margin-top: 17px;
   }
   .first-prompt {
-    border: 1px solid #435b49;
-    background: var(--mint-soft);
-    padding: 22px;
-    border-radius: 8px;
+    background: var(--bg-1);
+    padding: 24px 26px;
+    border-radius: 4px 20px 20px;
   }
   .first-prompt span {
-    color: var(--mint);
-    font: 13px var(--font-mono);
+    color: var(--muted);
+    font-size: 14px;
   }
   .first-prompt p {
-    font: 15px/1.7 var(--font-mono);
-    margin-top: 15px;
-    color: #d1dfd4;
+    font-size: 19px;
+    line-height: 1.5;
+    margin-top: 12px;
   }
   @media (max-width: 650px) {
     .setup-step {

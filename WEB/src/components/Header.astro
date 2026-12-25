@@ -13,7 +13,7 @@ const links = [
 ---
 
 <header class="site-header">
-  <div class="wrap header-inner">
+  <div class="wrap header-inner dark">
     <a href={route()} class="brand" aria-label="CyxCode home"><Logo /><span class="brand-tag">/ by CyxWiz Lab</span></a>
     <nav aria-label="Primary" class="desktop-nav">
       {
@@ -82,29 +82,21 @@ const links = [
     height: 88px;
     pointer-events: none;
   }
-  /* Page text fades out before it reaches the logo. Over the opening film nothing is hidden. */
-  .site-header::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 -16px;
-    background: linear-gradient(#0c110f 45%, #0c110f00);
-    transition: opacity 300ms;
-  }
-  :global(html[data-film]) .site-header::before {
-    opacity: 0;
-  }
   .header-inner {
     position: relative;
+    top: 22px;
+    width: min(100% - 60px, 1184px);
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 20px;
-    height: 100%;
+    height: 64px;
+    padding: 0 10px 0 26px;
+    border-radius: 999px;
+    background: #18181b;
+    box-shadow: inset 0 0 0 1px #ffffff1c;
   }
-  .brand,
-  .desktop-nav,
-  .header-actions,
-  .mobile-nav {
+  .header-inner {
     pointer-events: auto;
   }
   .brand,
@@ -120,7 +112,6 @@ const links = [
     width: 137px;
     height: auto;
     flex-shrink: 0;
-    filter: drop-shadow(0 0 14px #0c110f);
   }
   .brand-tag {
     font: 11px var(--font-mono);
@@ -131,16 +122,8 @@ const links = [
     display: flex;
     align-items: center;
     gap: 2px;
-    padding: 5px;
-    border: 1px solid #ffffff1f;
-    border-radius: 999px;
-    background: #111a15c7;
-    backdrop-filter: blur(18px) saturate(1.4);
-    box-shadow:
-      inset 0 1px #ffffff17,
-      0 14px 34px #0006;
-    font-size: 14px;
-    color: #d3dcd5;
+    font-size: 15px;
+    color: var(--muted);
   }
   .desktop-nav a {
     padding: 9px 17px;
@@ -156,7 +139,7 @@ const links = [
   }
   .desktop-nav a[aria-current="page"] {
     background: #ffffff1c;
-    color: var(--mint);
+    color: var(--text);
   }
   .header-actions {
     display: flex;
@@ -169,15 +152,12 @@ const links = [
     place-items: center;
     width: 44px;
     height: 44px;
-    border: 1px solid #ffffff1f;
     border-radius: 50%;
-    background: #111a15c7;
-    backdrop-filter: blur(18px);
-    color: #d3dcd5;
+    color: var(--muted);
     transition: color 200ms;
   }
   .github-link:hover {
-    color: var(--mint);
+    color: var(--text);
   }
   .nav-cta {
     min-height: 44px;
@@ -197,10 +177,8 @@ const links = [
     height: 48px;
     cursor: pointer;
     list-style: none;
-    border: 1px solid #ffffff26;
     border-radius: 50%;
-    background: #111a15d9;
-    backdrop-filter: blur(18px);
+    background: #ffffff17;
   }
   summary::-webkit-details-marker {
     display: none;
@@ -232,7 +210,7 @@ const links = [
     padding: 96px 28px 40px;
     overflow-y: auto;
     overscroll-behavior: contain;
-    background: radial-gradient(90% 50% at 85% 0, #1d3a29, transparent), #0c110f;
+    background: var(--bg-0);
   }
   .mobile-nav nav a {
     padding: 11px 0;
@@ -253,7 +231,7 @@ const links = [
     animation-delay: 150ms;
   }
   .mobile-nav nav a[aria-current="page"] {
-    color: var(--mint);
+    color: var(--mark);
   }
   :global(html[data-menu]) {
     overflow: hidden;
@@ -292,6 +270,12 @@ const links = [
     }
     .site-header {
       height: 72px;
+    }
+    .header-inner {
+      top: 18px;
+      width: calc(100% - 36px);
+      height: 60px;
+      padding: 0 6px 0 20px;
     }
     .brand :global(.logo) {
       width: 133px;

@@ -32,7 +32,7 @@ const groups = [
 ]
 ---
 
-<footer class="site-footer">
+<footer class="site-footer dark">
   <div class="wrap footer-main">
     <div class="footer-brand">
       <a href={route()} aria-label="CyxCode home"><Logo /></a><p>We automate the AI<br />that automates us.</p><span
@@ -68,14 +68,17 @@ const groups = [
 </footer>
 <style>
   .site-footer {
-    border-top: 1px solid var(--line);
-    margin-top: 110px;
+    margin: 110px var(--gap) var(--gap);
+    border-radius: var(--round);
+  }
+  :global(.site-main:has(> .last)) + .site-footer {
+    margin-top: 0;
   }
   .footer-main {
     display: grid;
     grid-template-columns: 1fr 1.2fr;
     gap: 50px;
-    padding-block: 60px;
+    padding-block: 80px 60px;
   }
   .footer-brand :global(.logo) {
     width: 155px;
@@ -83,8 +86,8 @@ const groups = [
   }
   .footer-brand p {
     color: var(--muted);
-    font-size: 14px;
-    line-height: 1.8;
+    font-size: 16px;
+    line-height: 1.6;
     margin: 19px 0 23px;
   }
   .footer-brand > span {
@@ -105,11 +108,11 @@ const groups = [
   .footer-links a {
     display: block;
     font-size: 14px;
-    color: #a7b3aa;
+    color: var(--muted);
     padding-block: 8px;
   }
   a:hover {
-    color: var(--mint);
+    color: var(--text);
   }
   .footer-bottom {
     display: flex;

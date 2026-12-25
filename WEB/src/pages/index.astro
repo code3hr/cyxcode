@@ -62,7 +62,7 @@ const vow = "You choose the model. Your rules decide what the agent may do. Your
     </div>
   </section>
 
-  <section class="vow" aria-label="Our promise">
+  <section class="vow dark" aria-label="Our promise">
     <p data-words>{vow}</p>
   </section>
 
@@ -79,7 +79,7 @@ const vow = "You choose the model. Your rules decide what the agent may do. Your
     </div>
   </section>
 
-  <section class="last" aria-labelledby="start-title">
+  <section class="last loud" aria-labelledby="start-title">
     <div data-rise>
       <h2 id="start-title">Start with the next error.</h2>
       <p>
@@ -157,10 +157,8 @@ const vow = "You choose the model. Your rules decide what the agent may do. Your
     padding-top: clamp(96px, 13vw, 184px);
   }
   h2 {
-    font-size: clamp(2.3rem, 5vw, 4.4rem);
-    font-weight: 500;
-    line-height: 1;
-    letter-spacing: -0.05em;
+    font-size: clamp(2.4rem, 5.4vw, 5rem);
+    line-height: 0.97;
   }
   .intro {
     display: flex;
@@ -182,7 +180,7 @@ const vow = "You choose the model. Your rules decide what the agent may do. Your
     text-wrap: pretty;
   }
   .intro code {
-    color: var(--mint);
+    color: var(--text);
     font-size: 0.92em;
   }
   .switch {
@@ -191,7 +189,6 @@ const vow = "You choose the model. Your rules decide what the agent may do. Your
     width: max-content;
     margin: 0 auto 28px;
     padding: 5px;
-    border: 1px solid var(--line);
     border-radius: 999px;
     background: var(--bg-1);
   }
@@ -210,8 +207,8 @@ const vow = "You choose the model. Your rules decide what the agent may do. Your
     color: var(--text);
   }
   .switch button[aria-selected="true"] {
-    background: var(--mint);
-    color: #0f1a13;
+    background: var(--text);
+    color: var(--bg-1);
   }
   .screen {
     display: grid;
@@ -244,12 +241,15 @@ const vow = "You choose the model. Your rules decide what the agent may do. Your
     aspect-ratio: 1440 / 1000;
     object-fit: cover;
     object-position: top;
-    border: 1px solid var(--line);
     border-radius: 20px;
+  }
+  .screen a {
+    border-radius: 20px;
+    box-shadow: 0 30px 80px -30px #0b0b0c66;
   }
   figcaption {
     margin-top: 20px;
-    color: #c4cfc6;
+    color: var(--muted);
     font-size: 16px;
     text-align: center;
   }
@@ -259,37 +259,44 @@ const vow = "You choose the model. Your rules decide what the agent may do. Your
     font-size: 13px;
     text-align: center;
   }
+  .vow,
+  .last {
+    width: calc(100vw - 2 * var(--gap));
+    margin-inline: calc(50% - 50vw + var(--gap));
+    border-radius: var(--round);
+  }
   .vow {
     display: grid;
     align-items: center;
-    padding-block: clamp(140px, 20vw, 280px) clamp(40px, 7vw, 100px);
+    margin-top: clamp(96px, 13vw, 184px);
+    padding: clamp(110px, 16vw, 230px) 24px;
   }
   .vow p {
-    max-width: 21ch;
+    max-width: 20ch;
     margin-inline: auto;
-    font-size: clamp(2.1rem, 5.4vw, 5rem);
-    font-weight: 500;
-    line-height: 1.06;
+    font-size: clamp(2.2rem, 6vw, 5.8rem);
+    font-weight: 600;
+    line-height: 1.02;
     letter-spacing: -0.045em;
   }
   .reel {
     overflow: hidden;
-    border: 1px solid var(--line);
     border-radius: 20px;
   }
   video {
     display: block;
     width: 100%;
     aspect-ratio: 16 / 9;
-    background: #0c100e;
+    background: #0a0a0b;
     object-fit: contain;
   }
   .last {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
     align-items: end;
-    gap: 40px 72px;
-    padding-block: clamp(120px, 17vw, 230px) clamp(40px, 6vw, 90px);
+    gap: 40px 56px;
+    margin-block: clamp(96px, 13vw, 184px) var(--gap);
+    padding: clamp(72px, 9vw, 130px) max(24px, calc(50vw - 592px - var(--gap))) clamp(56px, 7vw, 100px);
   }
   .last h2 {
     max-width: 9ch;
@@ -298,6 +305,8 @@ const vow = "You choose the model. Your rules decide what the agent may do. Your
   }
   .last p {
     margin-top: 26px;
+    font-size: 18px;
+    line-height: 1.5;
   }
   .last p a {
     color: var(--text);
@@ -307,7 +316,9 @@ const vow = "You choose the model. Your rules decide what the agent may do. Your
   .go {
     min-width: 0;
   }
-  .go :global(.command-line code),
+  .go :global(.command-line code) {
+    font-size: clamp(11.5px, 0.84vw, 13px);
+  }
   .go :global(.copy-btn) {
     font-size: 13px;
   }
@@ -320,8 +331,8 @@ const vow = "You choose the model. Your rules decide what the agent may do. Your
     flex-wrap: wrap;
     gap: 8px 28px;
     margin-top: 18px;
-    color: var(--mint);
-    font-size: 15px;
+    font-size: 16px;
+    font-weight: 500;
   }
   .links a {
     padding-block: 10px;

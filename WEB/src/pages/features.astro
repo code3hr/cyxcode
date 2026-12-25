@@ -192,7 +192,7 @@ const cmds = [
   {
     groups.map((group) => (
       <section id={group.id} class="content-band group">
-        <SectionHeading kicker={group.kicker} title={group.title} subtitle={group.text} />
+        <SectionHeading title={group.title} subtitle={group.text} />
         <div class="feature-grid">
           {group.items.map((item) => (
             <article class="feature reveal">
@@ -217,7 +217,6 @@ const cmds = [
 
   <section class="content-band showcase">
     <SectionHeading
-      kicker="Product views"
       title="The workflow, shown for real"
       subtitle="Real CyxCode screens, from a sample project and sample data."
     />
@@ -242,7 +241,6 @@ const cmds = [
 
   <section class="content-band">
     <SectionHeading
-      kicker="Commands"
       title="Commands, if you want them"
       subtitle="You never need these to chat. They are here for when you want to do something by hand."
       align="center"
@@ -269,7 +267,7 @@ const cmds = [
   </section>
 
   <section class="content-band">
-    <div class="panel panel--accent closing-cta reveal">
+    <div class="panel loud closing-cta reveal">
       <div>
         <h2>Put solved work back into the project.</h2><p>
           Install CyxCode, open your project and start talking.
@@ -295,9 +293,9 @@ const cmds = [
     transition: 0.2s ease;
   }
   .feature-nav a:hover {
-    border-color: var(--mint);
-    color: var(--mint);
-    background: var(--mint-soft);
+    border-color: var(--mark);
+    color: var(--mark);
+    background: var(--soft);
   }
   .group {
     grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
@@ -384,8 +382,8 @@ const cmds = [
   code {
     font-family: "JetBrains Mono", monospace;
     font-size: 0.88em;
-    color: var(--mint);
-    background: var(--mint-soft);
+    color: var(--text);
+    background: var(--soft);
     padding: 0.1em 0.4em;
     border-radius: 4px;
   }

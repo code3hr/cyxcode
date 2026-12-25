@@ -25,7 +25,7 @@ const policyDoc = doc("USAGE.md")
 
   <!-- What it tracks -->
   <section class="content-band">
-    <SectionHeading kicker="Observability" title="Local telemetry by default" subtitle="Coverage follows the shared runtime wrappers documented in the implementation guide." />
+    <SectionHeading title="Local telemetry by default" subtitle="Coverage follows the shared runtime wrappers documented in the implementation guide." />
     <div class="feature-grid pairs">
       <article class="feature reveal">
         <h3>Prompt turns</h3>
@@ -53,7 +53,6 @@ const policyDoc = doc("USAGE.md")
       </a>
     </figure>
     <div>
-      <p class="kicker">Dashboard</p>
       <h2>Runtime signals in one place.</h2>
       <p>See every file, command and web request the agent touched, what was sent to a model, and the rules that limit it.</p>
     </div>
@@ -62,7 +61,6 @@ const policyDoc = doc("USAGE.md")
   <!-- Memory firewall -->
   <section class="content-band">
     <SectionHeading
-      kicker="Memory firewall"
       title="Filter secrets before long-term state"
       subtitle="Persistent memory and audit writes pass through high-confidence secret detection and redaction."
     />
@@ -89,7 +87,7 @@ const policyDoc = doc("USAGE.md")
 
   <!-- Policy engine -->
   <section class="content-band">
-    <SectionHeading kicker="Policy engine" title="Decisions enforced before execution" />
+    <SectionHeading title="Decisions enforced before execution" />
     <div class="table-wrap reveal" role="region" aria-label="Policy decisions" tabindex="0">
       <table>
         <thead>
@@ -106,8 +104,8 @@ const policyDoc = doc("USAGE.md")
 
   <!-- CLI -->
   <section class="content-band">
-    <SectionHeading kicker="Surface" title="Inspect from the CLI or dashboard" />
-    <article class="panel reveal term-block">
+    <SectionHeading title="Inspect from the CLI or dashboard" />
+    <article class="panel dark reveal term-block">
       <pre><code><span class="t-prompt">$ </span>cyxcode watch recent          <span class="t-out"># recent telemetry</span>
 <span class="t-prompt">$ </span>cyxcode watch report          <span class="t-out"># observability report</span>
 <span class="t-prompt">$ </span>cyxcode watch alerts          <span class="t-out"># alert history</span>
@@ -122,7 +120,7 @@ const policyDoc = doc("USAGE.md")
   </section>
 
   <section class="content-band">
-    <div class="panel panel--accent closing-cta reveal">
+    <div class="panel loud closing-cta reveal">
       <div>
         <h2>Visibility before autonomy.</h2>
         <p>CyxWatch ships with CyxCode and keeps telemetry local. See the implementation guide for current coverage and known boundaries.</p>
@@ -143,7 +141,7 @@ const policyDoc = doc("USAGE.md")
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--mint);
+    color: var(--mark);
     font-size: 1.5rem;
   }
   .pairs { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
@@ -152,24 +150,23 @@ const policyDoc = doc("USAGE.md")
   .dashboard-shot { display: grid; grid-template-columns: minmax(20rem, 1.15fr) minmax(18rem, 0.85fr); gap: 3rem; align-items: center; }
   .dashboard-shot figure { margin: 0; padding: 0; overflow: hidden; }
   .dashboard-shot img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; }
-  .dashboard-shot p:not(.kicker) { margin-top: 0.75rem; color: var(--muted); line-height: 1.7; }
+  .dashboard-shot p { margin-top: 0.75rem; color: var(--muted); line-height: 1.7; }
   code {
     font-family: "JetBrains Mono", monospace;
     font-size: 0.88em;
-    color: var(--mint);
-    background: var(--mint-soft);
+    color: var(--text);
+    background: var(--soft);
     padding: 0.1em 0.4em;
     border-radius: 4px;
   }
   .term-block pre {
     margin: 0;
     padding: 1.25rem;
-    background: var(--bg-1);
     overflow-x: auto;
     font-size: 0.85rem;
     line-height: 1.9;
   }
-  .t-prompt { color: var(--mint); }
+  .t-prompt { color: var(--mark); }
   .t-out { color: var(--faint); }
   .closing-cta {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;

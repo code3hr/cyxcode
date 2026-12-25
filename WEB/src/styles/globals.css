@@ -3,26 +3,63 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: dark;
-  --bg-0: #0c110f;
-  --bg-1: #121915;
-  --bg-2: #19221c;
-  --bg-3: #222d25;
-  --line: #2b362e;
-  --line-soft: #232d26;
-  --text: #eef3ed;
-  --muted: #a7b3aa;
-  --faint: #8d9c90;
-  --mint: #b8f3bd;
-  --mint-soft: #b8f3bd0d;
-  --amber: #e8c383;
-  --amber-soft: #e8c38312;
-  --violet: #c3b5e5;
-  --violet-soft: #c3b5e512;
-  --logo-soft: #8d9c90;
-  --logo-ink: #b8f3bd;
-  --logo-bright: #eef3ed;
+  color-scheme: light;
+  --bg-0: #ebebe9;
+  --bg-1: #f9f9f8;
+  --line: #0b0b0c24;
+  --line-soft: #0b0b0c17;
+  --soft: #0b0b0c0f;
+  --text: #0b0b0c;
+  --muted: #4e4f53;
+  --faint: #626368;
+  /* One accent: the orange CyxCode uses in the terminal. "mark" is the same colour, dark enough to read as text. */
+  --accent: #ff5a26;
+  --mark: #b0330a;
+  --button: #0b0b0c;
+  --button-text: #ffffff;
+  --button-hover: #2b2b2e;
+  --logo-soft: #6f7075;
+  --logo-ink: #b0330a;
+  --logo-bright: #0b0b0c;
+  --gap: 10px;
+  --round: 28px;
   --font-mono: "JetBrains Mono", "SFMono-Regular", "Consolas", monospace;
+}
+/* Later rules must not undo a stage. */
+.panel.dark {
+  background: var(--bg-0);
+}
+/* A black stage on the light page. Everything inside takes the light-on-black set. */
+.dark {
+  color-scheme: dark;
+  --bg-0: #0a0a0b;
+  --bg-1: #161618;
+  --line: #ffffff26;
+  --line-soft: #ffffff1a;
+  --soft: #ffffff14;
+  --text: #f5f5f3;
+  --muted: #b4b5b8;
+  --faint: #8f9095;
+  --mark: #ff7a4d;
+  --button: #ff5a26;
+  --button-text: #0b0b0c;
+  --button-hover: #ff7a4d;
+  --logo-ink: #ff5a26;
+  --logo-bright: #f5f5f3;
+  background: var(--bg-0);
+  color: var(--text);
+}
+/* The one loud block of a page. */
+.loud,
+.panel.loud {
+  --line: #0b0b0c40;
+  --soft: #0b0b0c1a;
+  --text: #0b0b0c;
+  --muted: #26100a;
+  --faint: #3a1a10;
+  --mark: #0b0b0c;
+  background: var(--accent);
+  color: var(--text);
 }
 * {
   box-sizing: border-box;
@@ -37,13 +74,13 @@ body {
   margin: 0;
   background: var(--bg-0);
   color: var(--text);
-  font-family: "Space Grotesk", "Segoe UI", sans-serif;
+  font-family: "Schibsted Grotesk", "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
   min-width: 320px;
 }
 ::selection {
-  background: var(--mint);
-  color: var(--bg-0);
+  background: var(--accent);
+  color: #0b0b0c;
 }
 h1,
 h2,
@@ -51,22 +88,22 @@ h3 {
   text-wrap: balance;
 }
 h1 {
-  font-size: clamp(2.6rem, 5vw, 4.5rem);
-  line-height: 1.08;
-  letter-spacing: -0.055em;
-  font-weight: 500;
+  font-size: clamp(2.8rem, 6vw, 5.6rem);
+  line-height: 0.96;
+  letter-spacing: -0.045em;
+  font-weight: 600;
 }
 h2 {
-  font-size: clamp(2.1rem, 3.8vw, 3.4rem);
-  line-height: 1.05;
-  letter-spacing: -0.045em;
-  font-weight: 500;
+  font-size: clamp(2.2rem, 4.2vw, 3.9rem);
+  line-height: 1;
+  letter-spacing: -0.042em;
+  font-weight: 600;
 }
 h3 {
-  font-size: 1.2rem;
-  line-height: 1.4;
+  font-size: 1.3rem;
+  line-height: 1.25;
   letter-spacing: -0.025em;
-  font-weight: 500;
+  font-weight: 600;
 }
 a {
   color: inherit;
@@ -122,43 +159,27 @@ pre {
   gap: 12px;
   margin-top: 24px;
 }
-.eyebrow,
-.kicker {
+.eyebrow {
   display: inline-block;
   font: 13px var(--font-mono);
-  color: var(--mint);
-}
-.kicker {
-  margin-bottom: 18px;
+  color: var(--mark);
 }
 .eyebrow {
   border: 1px solid var(--line);
   border-radius: 5px;
   padding: 8px 11px;
-  background: var(--mint-soft);
+  background: var(--soft);
 }
 .panel,
 .feature {
   background: var(--bg-1);
-  border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: 22px;
 }
 .panel {
-  padding: 28px;
-}
-.panel--accent {
-  background: #151f17;
-  border-color: #3e5142;
+  padding: 30px;
 }
 .feature {
   padding: 30px;
-}
-a.feature,
-.feature-grid > .feature {
-  transition: border-color 250ms;
-}
-.feature-grid > .feature:hover {
-  border-color: #59725e;
 }
 .feature h3 {
   margin-bottom: 12px;
@@ -177,9 +198,6 @@ a.feature,
   border-radius: 8px;
   margin-bottom: 20px;
   border: 1px solid var(--line);
-}
-.feature--mint {
-  border-color: #59725e;
 }
 .feature--compact {
   padding: 20px;
@@ -206,12 +224,17 @@ a.feature,
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 15px;
-  color: var(--mint);
-}
-.text-link:hover {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text);
   text-decoration: underline;
-  text-underline-offset: 4px;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+.loud .text-link,
+.text-link:hover {
+  text-decoration-color: currentColor;
 }
 .btn {
   display: inline-flex;
@@ -230,36 +253,28 @@ a.feature,
   white-space: nowrap;
 }
 .cta {
-  background: var(--mint);
-  color: #142018;
-  border-color: var(--mint);
+  background: var(--button);
+  color: var(--button-text);
+  border-color: var(--button);
 }
 .cta:hover {
-  background: #cff8d1;
-  border-color: #cff8d1;
-}
-.ghost {
-  background: #ffffff03;
-  color: var(--text);
+  background: var(--button-hover);
+  border-color: var(--button-hover);
 }
 .ghost:hover {
-  background: #ffffff08;
-  border-color: #647c69;
+  background: var(--soft);
 }
 .command-line {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 17px;
-  background: var(--bg-1);
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  padding: 18px 18px 18px 24px;
+  border-radius: 18px;
 }
 .command-line code {
   white-space: pre-wrap;
   flex: 1;
   min-width: 0;
-  color: #c9d6cc;
   overflow-wrap: anywhere;
   font: 13px/1.8 var(--font-mono);
 }
@@ -268,14 +283,15 @@ a.feature,
   padding: 8px 10px;
   min-height: 44px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 999px;
+  padding-inline: 16px;
   color: var(--muted);
   font: 13px var(--font-mono);
 }
 .copy-btn:hover,
 .copy-btn.copied {
-  color: var(--mint);
-  border-color: var(--mint);
+  color: var(--mark);
+  border-color: var(--mark);
 }
 .copy-status {
   display: block;
@@ -303,7 +319,7 @@ a.feature,
 }
 .stat-value {
   font-size: 3rem;
-  color: var(--mint);
+  color: var(--mark);
 }
 .stat-label {
   color: var(--muted);
@@ -322,8 +338,8 @@ a.feature,
   min-width: 0;
   max-width: 100%;
   overflow-x: auto;
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 22px;
+  background: var(--bg-1);
 }
 table {
   border-collapse: collapse;
@@ -335,7 +351,6 @@ th {
   padding: 17px 22px;
   font: 13px var(--font-mono);
   color: var(--faint);
-  background: var(--bg-1);
 }
 td {
   padding: 18px 22px;
@@ -345,8 +360,8 @@ td {
   line-height: 1.7;
 }
 td strong {
-  color: var(--mint);
-  font-weight: 500;
+  color: var(--text);
+  font-weight: 600;
 }
 .gallery {
   display: grid;
@@ -354,8 +369,7 @@ td strong {
   gap: 20px;
 }
 .gallery figure {
-  border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: 22px;
   overflow: hidden;
   background: var(--bg-1);
 }
@@ -366,7 +380,6 @@ td strong {
   padding: 20px 24px;
   font-size: 15px;
   color: var(--muted);
-  border-top: 1px solid var(--line);
 }
 .install-grid {
   display: grid;
@@ -374,8 +387,9 @@ td strong {
   gap: 20px;
 }
 .panel-title {
-  color: var(--mint);
-  font: 13px var(--font-mono);
+  color: var(--mark);
+  font-size: 15px;
+  font-weight: 500;
   margin-bottom: 15px;
 }
 .closing-cta h2 {
@@ -397,15 +411,15 @@ pre,
   left: 10px;
   z-index: 100;
   padding: 12px;
-  background: var(--mint);
-  color: #142018;
+  background: var(--accent);
+  color: #0b0b0c;
   transform: translateY(-200%);
 }
 .skip-link:focus {
   transform: translateY(0);
 }
 :focus-visible {
-  outline: 2px solid var(--mint);
+  outline: 2px solid var(--mark);
   outline-offset: 5px;
 }
 /* Added by the script in BaseLayout, so without it everything is simply visible. */

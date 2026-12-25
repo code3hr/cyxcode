@@ -23,7 +23,7 @@ export default {
       },
       fontFamily: {
         sans: [
-          "Space Grotesk",
+          "Schibsted Grotesk",
           "Inter",
           "Avenir Next",
           "Avenir",

@@ -12,7 +12,7 @@ const { shape, title, lead } = Astro.props
   <script is:inline>
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.currentScript.parentElement.classList.add("live")
   </script>
-  <div class="stage">
+  <div class="stage dark">
     <canvas aria-hidden="true"></canvas>
     <div class="veil" aria-hidden="true"></div>
     <div class="copy">
@@ -32,26 +32,27 @@ const { shape, title, lead } = Astro.props
 <style>
   .hero {
     width: 100vw;
-    margin: -65px calc(50% - 50vw) 0;
+    margin: calc(-153px + var(--gap)) calc(50% - 50vw) 0;
   }
   .stage {
     position: relative;
+    margin: 0 var(--gap);
+    border-radius: var(--round);
   }
   .copy {
     width: min(100% - 96px, 1184px);
     margin-inline: auto;
-    padding-block: 90px 20px;
+    padding-block: 170px 72px;
   }
   h1 {
     max-width: 11ch;
-    font-size: clamp(2.7rem, 6vw, 5.9rem);
-    line-height: 0.98;
-    letter-spacing: -0.05em;
+    font-size: clamp(2.8rem, 6vw, 5.9rem);
+    line-height: 0.95;
   }
   p {
     max-width: 32rem;
     margin-top: 26px;
-    color: #c4cfc6;
+    color: var(--muted);
     font-size: clamp(1rem, 1.25vw, 1.15rem);
     line-height: 1.6;
     text-wrap: pretty;
@@ -69,9 +70,6 @@ const { shape, title, lead } = Astro.props
   .veil {
     display: none;
   }
-  .live {
-    margin-top: -148px;
-  }
   .live .stage {
     display: flex;
     align-items: flex-end;
@@ -88,8 +86,8 @@ const { shape, title, lead } = Astro.props
   }
   .live .veil {
     background:
-      linear-gradient(to top, var(--bg-0) 2%, #0c110f00 30%),
-      radial-gradient(62% 90% at 0% 85%, #0c110ff5 40%, #0c110f00 100%);
+      linear-gradient(to top, var(--bg-0) 2%, #0a0a0b00 30%),
+      radial-gradient(62% 90% at 0% 85%, #0a0a0bf5 40%, #0a0a0b00 100%);
     pointer-events: none;
   }
   .live .copy {
@@ -116,8 +114,8 @@ const { shape, title, lead } = Astro.props
     .copy {
       width: calc(100% - 40px);
     }
-    .live {
-      margin-top: -106px;
+    .hero {
+      margin-top: calc(-108px + var(--gap));
     }
     .live .stage {
       min-height: min(100svh, 800px);
@@ -126,7 +124,7 @@ const { shape, title, lead } = Astro.props
       padding-block: 340px 32px;
     }
     .live .veil {
-      background: linear-gradient(to top, var(--bg-0) 30%, #0c110fd9 52%, #0c110f00 72%);
+      background: linear-gradient(to top, var(--bg-0) 30%, #0a0a0bd9 52%, #0a0a0b00 72%);
     }
   }
 </style>

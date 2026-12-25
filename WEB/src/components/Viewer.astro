@@ -2,7 +2,7 @@
 /* Enlarges any picture in a link marked data-zoom. Without scripts the link still opens the picture. */
 ---
 
-<dialog class="viewer" aria-label="Enlarged picture">
+<dialog class="viewer dark" aria-label="Enlarged picture">
   <div class="pane"><img alt="" /></div>
   <button type="button" aria-label="Close picture" autofocus>
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -48,7 +48,7 @@
     cursor: zoom-out;
   }
   .viewer::backdrop {
-    background: #060a08f2;
+    background: #0a0a0bf2;
   }
   .viewer[open] {
     animation: open 260ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -80,13 +80,12 @@
     height: 48px;
     border: 1px solid var(--line);
     border-radius: 50%;
-    background: #0c110fe6;
+    background: #18181b;
     color: var(--text);
     cursor: pointer;
   }
   button:hover {
-    border-color: var(--mint);
-    color: var(--mint);
+    border-color: currentColor;
   }
   :global(html:has(.viewer[open])) {
     overflow: hidden;

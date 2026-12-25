@@ -34,7 +34,7 @@ const marks = ["Noise", "Error", "Fix", "Memory", "Watch"]
   <script is:inline>
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.currentScript.parentElement.classList.add("live")
   </script>
-  <div class="stage">
+  <div class="stage dark">
     <canvas aria-hidden="true"></canvas>
     <div class="veil" aria-hidden="true"></div>
     <div class="scenes">
@@ -76,8 +76,11 @@ const marks = ["Noise", "Error", "Fix", "Memory", "Watch"]
 <style>
   .film {
     width: 100vw;
-    margin: -65px calc(50% - 50vw) 0;
-    background: var(--bg-0);
+    margin: calc(-153px + var(--gap)) calc(50% - 50vw) 0;
+  }
+  .stage {
+    margin: 0 var(--gap);
+    border-radius: var(--round);
   }
   canvas,
   .marks,
@@ -89,16 +92,14 @@ const marks = ["Noise", "Error", "Fix", "Memory", "Watch"]
     gap: 72px;
     width: min(100% - 48px, 1184px);
     margin-inline: auto;
-    padding-block: 90px 40px;
+    padding-block: 170px 72px;
   }
   h1,
   h2 {
-    font-weight: 500;
-    line-height: 0.98;
-    letter-spacing: -0.05em;
+    line-height: 0.95;
   }
   h1 {
-    font-size: clamp(2.7rem, 6.6vw, 6.6rem);
+    font-size: clamp(2.8rem, 6.9vw, 6.9rem);
   }
   h1 span {
     display: block;
@@ -110,7 +111,7 @@ const marks = ["Noise", "Error", "Fix", "Memory", "Watch"]
   .scene p {
     max-width: 31rem;
     margin-top: 24px;
-    color: #c4cfc6;
+    color: var(--muted);
     font-size: clamp(1rem, 1.25vw, 1.15rem);
     line-height: 1.6;
   }
@@ -128,7 +129,7 @@ const marks = ["Noise", "Error", "Fix", "Memory", "Watch"]
     padding: 0 26px;
     border: 1px solid #ffffff2b;
     border-radius: 999px;
-    background: #0c110f8c;
+    background: #0a0a0b8c;
     font-size: 15px;
     font-weight: 500;
     transition:
@@ -143,21 +144,24 @@ const marks = ["Noise", "Error", "Fix", "Memory", "Watch"]
     transform: scale(0.97);
   }
   .pill.main {
-    border-color: var(--mint);
-    background: var(--mint);
-    color: #0f1a13;
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #0b0b0c;
   }
   .pill.main:hover {
-    background: #d5fad7;
+    background: var(--button-hover);
   }
   .more {
     display: inline-flex;
     gap: 10px;
     margin-top: 26px;
     padding-block: 10px;
-    color: var(--mint);
-    font-size: 15px;
+    color: var(--text);
+    font-size: 16px;
     font-weight: 500;
+  }
+  .more span {
+    color: var(--mark);
   }
   .more span {
     transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -168,13 +172,14 @@ const marks = ["Noise", "Error", "Fix", "Memory", "Watch"]
 
   .live {
     height: 620vh;
-    margin-top: -148px;
+    margin-top: -153px;
+    padding-top: var(--gap);
   }
   .live .stage {
     position: sticky;
-    top: 0;
-    height: 100vh;
-    height: 100svh;
+    top: var(--gap);
+    height: calc(100vh - 2 * var(--gap));
+    height: calc(100svh - 2 * var(--gap));
     overflow: hidden;
   }
   .live canvas,
@@ -187,8 +192,8 @@ const marks = ["Noise", "Error", "Fix", "Memory", "Watch"]
   }
   .live .veil {
     background:
-      linear-gradient(to top, var(--bg-0) 4%, #0c110fc7 24%, #0c110f00 48%),
-      radial-gradient(70% 74% at 4% 100%, #0c110ffa 38%, #0c110f00 100%);
+      linear-gradient(to top, var(--bg-0) 4%, #0a0a0bc7 24%, #0a0a0b00 48%),
+      radial-gradient(70% 74% at 4% 100%, #0a0a0bfa 38%, #0a0a0b00 100%);
     pointer-events: none;
   }
   .live .scenes {
@@ -266,16 +271,19 @@ const marks = ["Noise", "Error", "Fix", "Memory", "Watch"]
     transition: width 400ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .marks li[data-on] {
-    color: var(--mint);
+    color: var(--mark);
   }
   .marks li[data-on]::after {
     width: 40px;
   }
 
   @media (max-width: 800px) {
+    .film {
+      margin-top: calc(-108px + var(--gap));
+    }
     .live {
       height: 540vh;
-      margin-top: -106px;
+      margin-top: -108px;
     }
     .live .scenes {
       width: calc(100% - 40px);
@@ -285,7 +293,7 @@ const marks = ["Noise", "Error", "Fix", "Memory", "Watch"]
       bottom: max(36px, env(safe-area-inset-bottom));
     }
     .live .veil {
-      background: linear-gradient(to top, var(--bg-0) 18%, #0c110fd9 46%, #0c110f00 68%);
+      background: linear-gradient(to top, var(--bg-0) 18%, #0a0a0bd9 46%, #0a0a0b00 68%);
     }
     .live .marks {
       display: none;

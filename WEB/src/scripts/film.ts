@@ -88,34 +88,33 @@ void main() {
 
 const glyphs = "{}[]()<>/\\=+-*;:!?#$%&@_|~^01exitErrorfnimport:null=>&&||$!?".padEnd(64, "/.").slice(0, 64)
 
-const mint = [0.722, 0.953, 0.741]
-const amber = [0.91, 0.765, 0.514]
-const pale = [0.8, 0.9, 0.83]
-const white = [0.933, 0.953, 0.929]
+const ember = [1, 0.37, 0.16]
+const pale = [0.74, 0.74, 0.76]
+const white = [0.97, 0.97, 0.96]
 type Scene = { kind: number; ink: number[]; hot: number[]; shape: (count: number, size: Size) => Shape }
 
 const tall = (size: Size) => size.w < size.h
 const book: Record<string, Scene> = {
-  storm: { kind: 0, ink: pale, hot: amber, shape: storm },
+  storm: { kind: 0, ink: pale, hot: ember, shape: storm },
   error: {
     kind: 1,
-    ink: amber,
+    ink: ember,
     hot: white,
     shape: (count, size) => text(count, size, tall(size) ? ["refunded", "twice"] : ["refunded twice"]),
   },
   fix: {
     kind: 1,
-    ink: mint,
+    ink: white,
     hot: white,
     shape: (count, size) => text(count, size, tall(size) ? ["refunded", "once"] : ["refunded once"]),
   },
-  memory: { kind: 2, ink: mint, hot: white, shape: memory },
-  eye: { kind: 3, ink: white, hot: amber, shape: eye },
-  prompt: { kind: 4, ink: mint, hot: white, shape: (count, size) => sign(count, size, ">_") },
-  question: { kind: 4, ink: white, hot: amber, shape: (count, size) => sign(count, size, "?") },
-  loop: { kind: 4, ink: mint, hot: amber, shape: loop },
-  fork: { kind: 4, ink: mint, hot: white, shape: fork },
-  heart: { kind: 4, ink: amber, hot: white, shape: heart },
+  memory: { kind: 2, ink: white, hot: ember, shape: memory },
+  eye: { kind: 3, ink: white, hot: ember, shape: eye },
+  prompt: { kind: 4, ink: white, hot: ember, shape: (count, size) => sign(count, size, ">_") },
+  question: { kind: 4, ink: white, hot: ember, shape: (count, size) => sign(count, size, "?") },
+  loop: { kind: 4, ink: white, hot: ember, shape: loop },
+  fork: { kind: 4, ink: white, hot: ember, shape: fork },
+  heart: { kind: 4, ink: ember, hot: white, shape: heart },
 }
 
 const rand = Math.random
