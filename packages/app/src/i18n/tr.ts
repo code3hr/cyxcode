@@ -137,7 +137,7 @@ export const dict = {
   "provider.connect.CyxCodeZen.line2":
     "Tek bir API anahtarıyla Claude, GPT, Gemini, GLM ve daha fazlası gibi modellere erişebilirsiniz.",
   "provider.connect.CyxCodeZen.visit.prefix": "",
-  "provider.connect.CyxCodeZen.visit.link": "cyxcode.ai/zen",
+  "provider.connect.CyxCodeZen.visit.link": "opencode.ai/zen",
   "provider.connect.CyxCodeZen.visit.suffix": " adresini ziyaret ederek API anahtarınızı alın.",
   "provider.connect.oauth.code.visit.prefix":
     "Hesabınızı bağlamak ve CyxCode'da {{provider}} modellerini kullanmak için ",

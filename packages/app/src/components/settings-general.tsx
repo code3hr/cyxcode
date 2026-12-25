@@ -281,7 +281,7 @@ export const SettingsGeneral: Component = () => {
           description={
             <>
               {language.t("settings.general.row.theme.description")}{" "}
-              <Link href="https://cyxcode.ai/docs/themes/">{language.t("common.learnMore")}</Link>
+              <Link href="https://github.com/code3hr/cyxcode/blob/dev/packages/web/src/content/docs/themes.mdx">{language.t("common.learnMore")}</Link>
             </>
           }
         >

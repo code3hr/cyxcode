@@ -144,7 +144,7 @@ test("clears closed MCP clients from active state", async () => {
       await Bun.write(
         `${dir}/opencode.json`,
         JSON.stringify({
-          $schema: "https://cyxcode.ai/config.json",
+          $schema: "https://cyxcode.cyxwiz.ai/config.json",
           mcp: {
             "server.one": {
               type: "local",

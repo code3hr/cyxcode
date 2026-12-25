@@ -53,7 +53,7 @@ CyxCode config.
 
 ```json title="opencode.json" {3}
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "model": "lmstudio/google/gemma-3n-e4b"
 }
 ```
@@ -70,7 +70,7 @@ You can globally configure a model's options through the config.
 
 ```jsonc title="opencode.jsonc" {7-12,19-24}
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "openai": {
       "models": {
@@ -109,7 +109,7 @@ You can also define custom variants that extend built-in ones. Variants let you 
 
 ```jsonc title="opencode.jsonc" {6-21}
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "CyxCode": {
       "models": {
@@ -174,7 +174,7 @@ You can override existing variants or add your own:
 
 ```jsonc title="opencode.jsonc" {7-18}
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "openai": {
       "models": {
@@ -211,7 +211,7 @@ When CyxCode starts up, it checks for models in the following priority order:
 
    ```json title="opencode.json"
    {
-     "$schema": "https://cyxcode.ai/config.json",
+     "$schema": "https://cyxcode.cyxwiz.ai/config.json",
      "model": "anthropic/claude-sonnet-4-20250514"
    }
    ```

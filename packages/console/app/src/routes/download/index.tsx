@@ -118,10 +118,10 @@ export default function Download() {
             <div data-component="section-content">
               <button
                 data-component="cli-row"
-                onClick={handleCopyClick("curl -fsSL https://cyxcode.ai/install | bash")}
+                onClick={handleCopyClick("curl -fsSL https://raw.githubusercontent.com/code3hr/cyxcode/HEAD/install | bash")}
               >
                 <code>
-                  curl -fsSL https://<strong>cyxcode.ai/install</strong> | bash
+                  curl -fsSL https://<strong>raw.githubusercontent.com/code3hr/cyxcode/HEAD/install</strong> | bash
                 </code>
                 <CopyStatus />
               </button>

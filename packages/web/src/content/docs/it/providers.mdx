@@ -35,7 +35,7 @@ Puoi personalizzare l'URL base per qualsiasi provider impostando l'opzione `base
 
 ```json title="opencode.json" {6}
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "anthropic": {
       "options": {
@@ -57,7 +57,7 @@ verificati per funzionare bene con CyxCode. [Scopri di piu](/docs/zen).
 Se sei all'inizio, ti consigliamo di partire da CyxCode Zen.
 :::
 
-1. Esegui `/connect` nella TUI, seleziona opencode e vai su [cyxcode.ai/auth](https://cyxcode.ai/auth).
+1. Esegui `/connect` nella TUI, seleziona opencode e vai su [opencode.ai/auth](https://opencode.ai/auth).
 
    ```txt
    /connect
@@ -167,7 +167,7 @@ Per usare Amazon Bedrock con CyxCode:
 
    ```json title="opencode.json"
    {
-     "$schema": "https://cyxcode.ai/config.json",
+     "$schema": "https://cyxcode.cyxwiz.ai/config.json",
      "provider": {
        "amazon-bedrock": {
          "options": {
@@ -196,7 +196,7 @@ Per usare Amazon Bedrock con CyxCode:
 
    ```json title="opencode.json"
    {
-     "$schema": "https://cyxcode.ai/config.json",
+     "$schema": "https://cyxcode.cyxwiz.ai/config.json",
      "provider": {
        "amazon-bedrock": {
          "options": {
@@ -245,7 +245,7 @@ Per profili di inferenza personalizzati, usa il nome del modello e del provider 
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "amazon-bedrock": {
       // ...
@@ -495,7 +495,7 @@ Cloudflare AI Gateway ti permette di accedere a modelli di OpenAI, Anthropic, Wo
 
    ```json title="opencode.json"
    {
-     "$schema": "https://cyxcode.ai/config.json",
+     "$schema": "https://cyxcode.cyxwiz.ai/config.json",
      "provider": {
        "cloudflare-ai-gateway": {
          "models": {
@@ -701,7 +701,7 @@ file `opencode.json`.
 
 ```json
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "small_model": "gitlab/duo-chat-haiku-4-5"
 }
 ```
@@ -762,7 +762,7 @@ Personalizza tramite `opencode.json`:
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "gitlab": {
       "options": {
@@ -779,7 +779,7 @@ Per accedere agli strumenti GitLab (merge requests, issues, pipelines, CI/CD, ec
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "plugin": ["opencode-gitlab-plugin"]
 }
 ```
@@ -961,7 +961,7 @@ Ecco la [Model Directory di Helicone](https://helicone.ai/models), ti servirà p
 
 ```jsonc title="~/.config/opencode/opencode.jsonc"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "helicone": {
       "npm": "@ai-sdk/openai-compatible",
@@ -989,7 +989,7 @@ Helicone supporta header personalizzati per funzionalità come caching, user tra
 
 ```jsonc title="~/.config/opencode/opencode.jsonc"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "helicone": {
       "npm": "@ai-sdk/openai-compatible",
@@ -1043,7 +1043,7 @@ Puoi configurare opencode per usare modelli locali tramite l'utility llama-serve
 
 ```json title="opencode.json" "llama.cpp" {5, 6, 8, 10-15}
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "llama.cpp": {
       "npm": "@ai-sdk/openai-compatible",
@@ -1110,7 +1110,7 @@ Puoi configurare opencode per usare modelli locali tramite LM Studio.
 
 ```json title="opencode.json" "lmstudio" {5, 6, 8, 10-14}
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "lmstudio": {
       "npm": "@ai-sdk/openai-compatible",
@@ -1231,7 +1231,7 @@ Ollama può auto-configurarsi per CyxCode. Vedi la [documentazione di integrazio
 
 ```json title="opencode.json" "ollama" {5, 6, 8, 10-14}
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "ollama": {
       "npm": "@ai-sdk/openai-compatible",
@@ -1393,7 +1393,7 @@ CyxCode Zen è una lista di modelli testati e verificati forniti dal team CyxCod
 
    ```json title="opencode.json" {6}
    {
-     "$schema": "https://cyxcode.ai/config.json",
+     "$schema": "https://cyxcode.cyxwiz.ai/config.json",
      "provider": {
        "openrouter": {
          "models": {
@@ -1408,7 +1408,7 @@ CyxCode Zen è una lista di modelli testati e verificati forniti dal team CyxCod
 
    ```json title="opencode.json"
    {
-     "$schema": "https://cyxcode.ai/config.json",
+     "$schema": "https://cyxcode.cyxwiz.ai/config.json",
      "provider": {
        "openrouter": {
          "models": {
@@ -1657,7 +1657,7 @@ Puoi anche personalizzare i modelli tramite la tua configurazione di opencode. E
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "vercel": {
       "models": {
@@ -1767,7 +1767,7 @@ Alcune opzioni di routing utili:
 
    ```json title="opencode.json" {6}
    {
-     "$schema": "https://cyxcode.ai/config.json",
+     "$schema": "https://cyxcode.cyxwiz.ai/config.json",
      "provider": {
        "zenmux": {
          "models": {
@@ -1835,7 +1835,7 @@ Puoi usare qualsiasi provider OpenAI-compatible con opencode. La maggior parte d
 
    ```json title="opencode.json" ""myprovider"" {5-15}
    {
-     "$schema": "https://cyxcode.ai/config.json",
+     "$schema": "https://cyxcode.cyxwiz.ai/config.json",
      "provider": {
        "myprovider": {
          "npm": "@ai-sdk/openai-compatible",
@@ -1873,7 +1873,7 @@ Ecco un esempio che imposta le opzioni `apiKey`, `headers` e `limit` del modello
 
 ```json title="opencode.json" {9,11,17-20}
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "myprovider": {
       "npm": "@ai-sdk/openai-compatible",

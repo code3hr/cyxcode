@@ -136,7 +136,7 @@ export const dict = {
   "provider.connect.CyxCodeZen.line2":
     "Med én enkelt API-nøkkel får du tilgang til modeller som Claude, GPT, Gemini, GLM og flere.",
   "provider.connect.CyxCodeZen.visit.prefix": "Besøk ",
-  "provider.connect.CyxCodeZen.visit.link": "cyxcode.ai/zen",
+  "provider.connect.CyxCodeZen.visit.link": "opencode.ai/zen",
   "provider.connect.CyxCodeZen.visit.suffix": " for å hente API-nøkkelen din.",
   "provider.connect.oauth.code.visit.prefix": "Besøk ",
   "provider.connect.oauth.code.visit.link": "denne lenken",

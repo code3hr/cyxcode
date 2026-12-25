@@ -120,7 +120,7 @@ export const dict = {
     "CyxCode Zenは、コーディングエージェント向けに最適化された信頼性の高いモデルへのアクセスを提供します。",
   "provider.connect.CyxCodeZen.line2": "1つのAPIキーで、Claude、GPT、Gemini、GLMなどのモデルにアクセスできます。",
   "provider.connect.CyxCodeZen.visit.prefix": " ",
-  "provider.connect.CyxCodeZen.visit.link": "cyxcode.ai/zen",
+  "provider.connect.CyxCodeZen.visit.link": "opencode.ai/zen",
   "provider.connect.CyxCodeZen.visit.suffix": " にアクセスしてAPIキーを取得してください。",
   "provider.connect.oauth.code.visit.prefix": " ",
   "provider.connect.oauth.code.visit.link": "このリンク",

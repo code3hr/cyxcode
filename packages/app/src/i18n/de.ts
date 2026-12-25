@@ -125,7 +125,7 @@ export const dict = {
   "provider.connect.CyxCodeZen.line2":
     "Mit einem einzigen API-Schlüssel erhalten Sie Zugriff auf Modelle wie Claude, GPT, Gemini, GLM und mehr.",
   "provider.connect.CyxCodeZen.visit.prefix": "Besuchen Sie ",
-  "provider.connect.CyxCodeZen.visit.link": "cyxcode.ai/zen",
+  "provider.connect.CyxCodeZen.visit.link": "opencode.ai/zen",
   "provider.connect.CyxCodeZen.visit.suffix": ", um Ihren API-Schlüssel zu erhalten.",
   "provider.connect.oauth.code.visit.prefix": "Besuchen Sie ",
   "provider.connect.oauth.code.visit.link": "diesen Link",

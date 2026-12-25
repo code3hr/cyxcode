@@ -318,7 +318,7 @@ const createPlatform = (): Platform => {
         .then(() => {
           const notification = new Notification(title, {
             body: description ?? "",
-            icon: "https://cyxcode.ai/favicon-96x96-v3.png",
+            icon: "https://cyxcode.cyxwiz.ai/favicon-96x96-v3.png",
           })
           notification.onclick = () => {
             const win = getCurrentWindow()

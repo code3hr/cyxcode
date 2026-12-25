@@ -13,7 +13,7 @@ CyxCode는 **JSON**과 **JSONC**(주석이 포함된 JSON) 형식을 모두 지�
 
 ```jsonc title="opencode.jsonc"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "model": "anthropic/claude-sonnet-4-5",
   "autoupdate": true,
   "server": {
@@ -147,9 +147,9 @@ custom 디렉토리는 전역 config와 `.opencode` 디렉토리 뒤에 로드�
 
 ## Schema
 
-server/runtime config schema는 [**`cyxcode.ai/config.json`**](https://cyxcode.ai/config.json)에 정의되어 있습니다.
+server/runtime config schema는 [**`cyxcode.ai/config.json`**](https://cyxcode.cyxwiz.ai/config.json)에 정의되어 있습니다.
 
-TUI config는 [**`cyxcode.ai/tui.json`**](https://cyxcode.ai/tui.json)을 사용합니다.
+TUI config는 [**`cyxcode.ai/tui.json`**](https://cyxcode.cyxwiz.ai/tui.json)을 사용합니다.
 
 편집기에서 이 schema를 기반으로 validation과 autocomplete를 사용할 수 있습니다.
 
@@ -161,7 +161,7 @@ TUI 관련 설정에는 전용 `tui.json` (또는 `tui.jsonc`) 파일을 사용�
 
 ```json title="tui.json"
 {
-  "$schema": "https://cyxcode.ai/tui.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/tui.json",
   "scroll_speed": 3,
   "scroll_acceleration": {
     "enabled": true
@@ -184,7 +184,7 @@ TUI 관련 설정에는 전용 `tui.json` (또는 `tui.jsonc`) 파일을 사용�
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "server": {
     "port": 4096,
     "hostname": "0.0.0.0",
@@ -213,7 +213,7 @@ TUI 관련 설정에는 전용 `tui.json` (또는 `tui.jsonc`) 파일을 사용�
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "tools": {
     "write": false,
     "bash": false
@@ -231,7 +231,7 @@ CyxCode config의 `provider`, `model`, `small_model` 옵션으로 사용할 prov
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {},
   "model": "anthropic/claude-sonnet-4-5",
   "small_model": "anthropic/claude-haiku-4-5"
@@ -244,7 +244,7 @@ provider 옵션에는 `timeout`, `setCacheKey`를 포함할 수 있습니다.
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "anthropic": {
       "options": {
@@ -273,7 +273,7 @@ Amazon Bedrock은 AWS 전용 config를 지원합니다.
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "amazon-bedrock": {
       "options": {
@@ -304,7 +304,7 @@ Bearer token(`AWS_BEARER_TOKEN_BEDROCK` 또는 `/connect`)은 profile 기반 인
 
 ```json title="tui.json"
 {
-  "$schema": "https://cyxcode.ai/tui.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/tui.json",
   "theme": "tokyonight"
 }
 ```
@@ -319,7 +319,7 @@ Bearer token(`AWS_BEARER_TOKEN_BEDROCK` 또는 `/connect`)은 profile 기반 인
 
 ```jsonc title="opencode.jsonc"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "agent": {
     "code-reviewer": {
       "description": "Reviews code for best practices and potential issues",
@@ -345,7 +345,7 @@ Bearer token(`AWS_BEARER_TOKEN_BEDROCK` 또는 `/connect`)은 profile 기반 인
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "default_agent": "plan"
 }
 ```
@@ -362,7 +362,7 @@ Bearer token(`AWS_BEARER_TOKEN_BEDROCK` 또는 `/connect`)은 profile 기반 인
 
 ```jsonc title="opencode.jsonc"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "command": {
     "test": {
       "template": "Run the full test suite with coverage report and show any failures.\nFocus on the failing tests and suggest fixes.",
@@ -388,7 +388,7 @@ Bearer token(`AWS_BEARER_TOKEN_BEDROCK` 또는 `/connect`)은 profile 기반 인
 
 ```json title="tui.json"
 {
-  "$schema": "https://cyxcode.ai/tui.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/tui.json",
   "keybinds": {}
 }
 ```
@@ -403,7 +403,7 @@ CyxCode는 시작 시 새 업데이트를 자동으로 다운로드합니다. `a
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "autoupdate": false
 }
 ```
@@ -419,7 +419,7 @@ CyxCode는 시작 시 새 업데이트를 자동으로 다운로드합니다. `a
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "formatter": {
     "prettier": {
       "disabled": true
@@ -447,7 +447,7 @@ CyxCode는 시작 시 새 업데이트를 자동으로 다운로드합니다. `a
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "permission": {
     "edit": "ask",
     "bash": "ask"
@@ -465,7 +465,7 @@ CyxCode는 시작 시 새 업데이트를 자동으로 다운로드합니다. `a
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "compaction": {
     "auto": true,
     "prune": true,
@@ -486,7 +486,7 @@ CyxCode는 시작 시 새 업데이트를 자동으로 다운로드합니다. `a
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "watcher": {
     "ignore": ["node_modules/**", "dist/**", ".git/**"]
   }
@@ -503,7 +503,7 @@ CyxCode는 시작 시 새 업데이트를 자동으로 다운로드합니다. `a
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "mcp": {}
 }
 ```
@@ -520,7 +520,7 @@ plugin 파일은 `.opencode/plugins/` 또는 `~/.config/opencode/plugins/`에 �
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "plugin": ["opencode-helicone-session", "@my-org/custom-plugin"]
 }
 ```
@@ -535,7 +535,7 @@ plugin 파일은 `.opencode/plugins/` 또는 `~/.config/opencode/plugins/`에 �
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "instructions": ["CONTRIBUTING.md", "docs/guidelines.md", ".cursor/rules/*.md"]
 }
 ```
@@ -550,7 +550,7 @@ plugin 파일은 `.opencode/plugins/` 또는 `~/.config/opencode/plugins/`에 �
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "disabled_providers": ["openai", "gemini"]
 }
 ```
@@ -573,7 +573,7 @@ plugin 파일은 `.opencode/plugins/` 또는 `~/.config/opencode/plugins/`에 �
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "enabled_providers": ["anthropic", "openai"]
 }
 ```
@@ -594,7 +594,7 @@ provider를 하나씩 비활성화하는 대신, CyxCode가 특정 provider만 �
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "experimental": {}
 }
 ```
@@ -617,7 +617,7 @@ config 파일에서 환경 변수와 파일 내용을 참조할 수 있도록 �
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "model": "{env:OPENCODE_MODEL}",
   "provider": {
     "anthropic": {
@@ -640,7 +640,7 @@ config 파일에서 환경 변수와 파일 내용을 참조할 수 있도록 �
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "instructions": ["./custom-instructions.md"],
   "provider": {
     "openai": {

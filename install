@@ -20,8 +20,8 @@ Options:
         --no-modify-path    Don't modify shell config files (.zshrc, .bashrc, etc.)
 
 Examples:
-    curl -fsSL https://cyxcode.ai/install | bash
-    curl -fsSL https://cyxcode.ai/install | bash -s -- --version 1.0.180
+    curl -fsSL https://raw.githubusercontent.com/code3hr/cyxcode/HEAD/install | bash
+    curl -fsSL https://raw.githubusercontent.com/code3hr/cyxcode/HEAD/install | bash -s -- --version 1.0.180
     ./install --binary /path/to/cyxcode
 EOF
 }

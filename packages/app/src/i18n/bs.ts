@@ -133,7 +133,7 @@ export const dict = {
   "provider.connect.CyxCodeZen.line2":
     "Sa jednim API ključem dobijaš pristup modelima kao što su Claude, GPT, Gemini, GLM i drugi.",
   "provider.connect.CyxCodeZen.visit.prefix": "Posjeti ",
-  "provider.connect.CyxCodeZen.visit.link": "cyxcode.ai/zen",
+  "provider.connect.CyxCodeZen.visit.link": "opencode.ai/zen",
   "provider.connect.CyxCodeZen.visit.suffix": " da preuzmeš svoj API ključ.",
   "provider.connect.oauth.code.visit.prefix": "Posjeti ",
   "provider.connect.oauth.code.visit.link": "ovaj link",

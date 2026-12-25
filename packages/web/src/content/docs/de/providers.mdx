@@ -35,7 +35,7 @@ Sie können die Base URL für jeden Anbieter anpassen, indem Sie die Option `bas
 
 ```json title="opencode.json" {6}
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "anthropic": {
       "options": {
@@ -57,7 +57,7 @@ Getestet und verifiziert, dass es gut mit CyxCode funktioniert. [Learn more](/do
 Wenn Sie neu sind, empfehlen wir Ihnen, mit CyxCode Zen zu beginnen.
 :::
 
-1. Führen Sie den Befehl `/connect` in TUI aus, wählen Sie CyxCode aus und gehen Sie zu [cyxcode.ai/auth](https://cyxcode.ai/auth).
+1. Führen Sie den Befehl `/connect` in TUI aus, wählen Sie CyxCode aus und gehen Sie zu [opencode.ai/auth](https://opencode.ai/auth).
 
    ```txt
    /connect
@@ -88,7 +88,7 @@ Es funktioniert wie jeder andere Anbieter in CyxCode und ist völlig optional.
 
 CyxCode Go ist ein kostenguenstiges Abonnement, das zuverlaessigen Zugriff auf beliebte Open-Coding-Modelle bietet, die vom CyxCode-Team getestet und verifiziert wurden, dass sie gut mit CyxCode funktionieren.
 
-1. Führen Sie den Befehl `/connect` in der TUI aus, waehlen Sie `CyxCode Go` und gehen Sie zu [cyxcode.ai/auth](https://cyxcode.ai/zen).
+1. Führen Sie den Befehl `/connect` in der TUI aus, waehlen Sie `CyxCode Go` und gehen Sie zu [opencode.ai/auth](https://opencode.ai/zen).
 
    ```txt
    /connect
@@ -194,7 +194,7 @@ So verwenden Sie Amazon Bedrock mit CyxCode:
 
    ```json title="opencode.json"
    {
-     "$schema": "https://cyxcode.ai/config.json",
+     "$schema": "https://cyxcode.cyxwiz.ai/config.json",
      "provider": {
        "amazon-bedrock": {
          "options": {
@@ -221,7 +221,7 @@ So verwenden Sie Amazon Bedrock mit CyxCode:
 
    ```json title="opencode.json"
    {
-     "$schema": "https://cyxcode.ai/config.json",
+     "$schema": "https://cyxcode.cyxwiz.ai/config.json",
      "provider": {
        "amazon-bedrock": {
          "options": {
@@ -265,7 +265,7 @@ Verwenden Sie für benutzerdefinierte Inferenzprofile den Modell- und Anbieterna
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "amazon-bedrock": {
       // ...
@@ -517,7 +517,7 @@ Mit dem Cloudflare AI Gateway können Sie über einen einheitlichen Endpunkt auf
 
    ```json title="opencode.json"
    {
-     "$schema": "https://cyxcode.ai/config.json",
+     "$schema": "https://cyxcode.cyxwiz.ai/config.json",
      "provider": {
        "cloudflare-ai-gateway": {
          "models": {
@@ -723,7 +723,7 @@ Um nur Ihre eigene von GitLab gehostete Instanz zu verwenden, fügen Sie Folgend
 
 ```json
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "small_model": "gitlab/duo-chat-haiku-4-5"
 }
 ```
@@ -784,7 +784,7 @@ Anpassen über `opencode.json`:
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "gitlab": {
       "options": {
@@ -801,7 +801,7 @@ So greifen Sie auf GitLab-Tools zu (Zusammenführungsanfragen, Probleme, Pipelin
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "plugin": ["opencode-gitlab-plugin"]
 }
 ```
@@ -984,7 +984,7 @@ Hier ist [Helicone's Model Directory](https://helicone.ai/models). Sie benötige
 
 ```jsonc title="~/.config/opencode/opencode.jsonc"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "helicone": {
       "npm": "@ai-sdk/openai-compatible",
@@ -1012,7 +1012,7 @@ Helicone unterstützt benutzerdefinierte Header für Funktionen wie Caching, Ben
 
 ```jsonc title="~/.config/opencode/opencode.jsonc"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "helicone": {
       "npm": "@ai-sdk/openai-compatible",
@@ -1066,7 +1066,7 @@ Sie können CyxCode für die Verwendung lokaler Modelle über das Dienstprogramm
 
 ```json title="opencode.json" "llama.cpp" {5, 6, 8, 10-15}
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "llama.cpp": {
       "npm": "@ai-sdk/openai-compatible",
@@ -1133,7 +1133,7 @@ Sie können CyxCode über LM Studio für die Verwendung lokaler Modelle konfigur
 
 ```json title="opencode.json" "lmstudio" {5, 6, 8, 10-14}
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "lmstudio": {
       "npm": "@ai-sdk/openai-compatible",
@@ -1254,7 +1254,7 @@ Ollama kann sich automatisch für CyxCode konfigurieren. Weitere Informationen f
 
 ```json title="opencode.json" "ollama" {5, 6, 8, 10-14}
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "ollama": {
       "npm": "@ai-sdk/openai-compatible",
@@ -1416,7 +1416,7 @@ CyxCode Zen ist eine Liste getesteter und verifizierter Modelle, die vom CyxCode
 
    ```json title="opencode.json" {6}
    {
-     "$schema": "https://cyxcode.ai/config.json",
+     "$schema": "https://cyxcode.cyxwiz.ai/config.json",
      "provider": {
        "openrouter": {
          "models": {
@@ -1431,7 +1431,7 @@ CyxCode Zen ist eine Liste getesteter und verifizierter Modelle, die vom CyxCode
 
    ```json title="opencode.json"
    {
-     "$schema": "https://cyxcode.ai/config.json",
+     "$schema": "https://cyxcode.cyxwiz.ai/config.json",
      "provider": {
        "openrouter": {
          "models": {
@@ -1680,7 +1680,7 @@ Sie können Modelle auch über Ihre CyxCode-Konfiguration anpassen. Hier ist ein
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "vercel": {
       "models": {
@@ -1790,7 +1790,7 @@ Einige nützliche Routing-Optionen:
 
    ```json title="opencode.json" {6}
    {
-     "$schema": "https://cyxcode.ai/config.json",
+     "$schema": "https://cyxcode.cyxwiz.ai/config.json",
      "provider": {
        "zenmux": {
          "models": {
@@ -1858,7 +1858,7 @@ Sie können jeden OpenAI-kompatiblen Anbieter mit CyxCode verwenden. Die meisten
 
    ```json title="opencode.json" ""myprovider"" {5-15}
    {
-     "$schema": "https://cyxcode.ai/config.json",
+     "$schema": "https://cyxcode.cyxwiz.ai/config.json",
      "provider": {
        "myprovider": {
          "npm": "@ai-sdk/openai-compatible",
@@ -1896,7 +1896,7 @@ Hier ist ein Beispiel für die Einstellung der Optionen `apiKey`, `headers` und 
 
 ```json title="opencode.json" {9,11,17-20}
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "myprovider": {
       "npm": "@ai-sdk/openai-compatible",

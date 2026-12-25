@@ -44,7 +44,7 @@ export const ProjectIcon = (props: { project: LocalProject; class?: string; noti
         <Avatar
           fallback={name()}
           src={
-            props.project.id === CYXCODE_PROJECT_ID ? "https://cyxcode.ai/favicon.svg" : props.project.icon?.override
+            props.project.id === CYXCODE_PROJECT_ID ? "https://cyxcode.cyxwiz.ai/favicon.svg" : props.project.icon?.override
           }
           {...getAvatarColors(props.project.icon?.color)}
           class="size-full rounded"

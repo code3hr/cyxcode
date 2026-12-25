@@ -53,7 +53,7 @@ test("headers are passed to transports when oauth is enabled (default)", async (
       await Bun.write(
         `${dir}/opencode.json`,
         JSON.stringify({
-          $schema: "https://cyxcode.ai/config.json",
+          $schema: "https://cyxcode.cyxwiz.ai/config.json",
           mcp: {
             "test-server": {
               type: "remote",

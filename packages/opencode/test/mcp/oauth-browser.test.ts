@@ -152,7 +152,7 @@ test.each(["error", "completed"])("BrowserOpenFailed is published for launcher f
       await Bun.write(
         `${dir}/opencode.json`,
         JSON.stringify({
-          $schema: "https://cyxcode.ai/config.json",
+          $schema: "https://cyxcode.cyxwiz.ai/config.json",
           mcp: {
             "test-oauth-server": {
               type: "remote",
@@ -208,7 +208,7 @@ test.each([
       await Bun.write(
         `${dir}/opencode.json`,
         JSON.stringify({
-          $schema: "https://cyxcode.ai/config.json",
+          $schema: "https://cyxcode.cyxwiz.ai/config.json",
           mcp: {
             "test-oauth-server-2": {
               type: "remote",
@@ -258,7 +258,7 @@ test("open() is called with the authorization URL", async () => {
       await Bun.write(
         `${dir}/opencode.json`,
         JSON.stringify({
-          $schema: "https://cyxcode.ai/config.json",
+          $schema: "https://cyxcode.cyxwiz.ai/config.json",
           mcp: {
             "test-oauth-server-3": {
               type: "remote",
@@ -301,7 +301,7 @@ test("authorization callback receives the URL before browser open waits", async 
       await Bun.write(
         `${dir}/opencode.json`,
         JSON.stringify({
-          $schema: "https://cyxcode.ai/config.json",
+          $schema: "https://cyxcode.cyxwiz.ai/config.json",
           mcp: {
             "test-oauth-server-4": {
               type: "remote",

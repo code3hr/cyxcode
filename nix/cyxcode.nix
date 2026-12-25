@@ -89,7 +89,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
 
   meta = {
     description = "The open source coding agent";
-    homepage = "https://cyxcode.ai/";
+    homepage = "https://cyxcode.cyxwiz.ai/";
     license = lib.licenses.mit;
     mainProgram = "cyxcode";
     inherit (node_modules.meta) platforms;

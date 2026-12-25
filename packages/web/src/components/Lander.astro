@@ -30,7 +30,7 @@ const docsGithubHref = getRelativeLocaleUrl(locale, "github")
 
 const command = "curl -fsSL"
 const protocol = "https://"
-const url = "cyxcode.ai/install"
+const url = "raw.githubusercontent.com/code3hr/cyxcode/HEAD/install"
 const bash = "| bash"
 
 let darkImage: ImageMetadata | undefined;
@@ -94,9 +94,9 @@ if (image) {
     <section class="alternatives">
       <div class="col1">
         <h3>Install</h3>
-        <button class="command" data-command="curl -fsSL https://cyxcode.ai/install | bash">
+        <button class="command" data-command="curl -fsSL https://raw.githubusercontent.com/code3hr/cyxcode/HEAD/install | bash">
           <code>
-            <span>curl -fsSL</span> <span class="highlight">cyxcode.ai/install</span> <span>| bash</span>
+            <span>curl -fsSL</span> <span class="highlight">raw.githubusercontent.com/code3hr/cyxcode/HEAD/install</span> <span>| bash</span>
           </code>
           <span class="copy">
             <CopyIcon />

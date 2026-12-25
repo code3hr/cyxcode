@@ -157,7 +157,7 @@ export const dict = {
   "provider.connect.CyxCodeZen.line1": "CyxCode Zen 为你提供一组精选的可靠优化模型，用于代码智能体。",
   "provider.connect.CyxCodeZen.line2": "只需一个 API 密钥，你就能使用 Claude、GPT、Gemini、GLM 等模型。",
   "provider.connect.CyxCodeZen.visit.prefix": "访问 ",
-  "provider.connect.CyxCodeZen.visit.link": "cyxcode.ai/zen",
+  "provider.connect.CyxCodeZen.visit.link": "opencode.ai/zen",
   "provider.connect.CyxCodeZen.visit.suffix": " 获取你的 API 密钥。",
   "provider.connect.oauth.code.visit.prefix": "访问 ",
   "provider.connect.oauth.code.visit.link": "此链接",

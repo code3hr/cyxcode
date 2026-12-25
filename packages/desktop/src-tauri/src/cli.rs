@@ -403,7 +403,7 @@ pub fn spawn_command(
                 "BIN=\"$HOME/.opencode/bin/cyxcode\"".to_string(),
                 "if [ ! -x \"$BIN\" ]; then".to_string(),
                 format!(
-                    "  curl -fsSL https://cyxcode.ai/install | bash -s -- --version {} --no-modify-path",
+                    "  curl -fsSL https://raw.githubusercontent.com/code3hr/cyxcode/HEAD/install | bash -s -- --version {} --no-modify-path",
                     shell_escape(&version)
                 ),
                 "fi".to_string(),

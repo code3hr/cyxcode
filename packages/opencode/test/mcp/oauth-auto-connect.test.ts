@@ -111,7 +111,7 @@ test("first connect to OAuth server shows needs_auth instead of failed", async (
       await Bun.write(
         `${dir}/opencode.json`,
         JSON.stringify({
-          $schema: "https://cyxcode.ai/config.json",
+          $schema: "https://cyxcode.cyxwiz.ai/config.json",
           mcp: {
             "test-oauth": {
               type: "remote",
@@ -208,7 +208,7 @@ test("failed reauthentication preserves existing credentials", async () => {
       await Bun.write(
         `${dir}/opencode.json`,
         JSON.stringify({
-          $schema: "https://cyxcode.ai/config.json",
+          $schema: "https://cyxcode.cyxwiz.ai/config.json",
           mcp: {
             "test-reauth": {
               type: "remote",

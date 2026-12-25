@@ -158,7 +158,7 @@ export async function createMenu(trigger: (id: string) => void) {
         items: [
           // missing native macos search
           await MenuItem.new({
-            action: () => openUrl("https://cyxcode.ai/docs"),
+            action: () => openUrl("https://github.com/code3hr/cyxcode/tree/dev/docs"),
             text: t("desktop.menu.help.documentation"),
           }),
           await MenuItem.new({

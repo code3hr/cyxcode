@@ -390,7 +390,7 @@ export namespace Provider {
         autoload: false,
         options: {
           headers: {
-            "HTTP-Referer": "https://cyxcode.ai/",
+            "HTTP-Referer": "https://cyxcode.cyxwiz.ai/",
             "X-Title": "opencode",
           },
         },
@@ -401,7 +401,7 @@ export namespace Provider {
         autoload: false,
         options: {
           headers: {
-            "http-referer": "https://cyxcode.ai/",
+            "http-referer": "https://cyxcode.cyxwiz.ai/",
             "x-title": "opencode",
           },
         },
@@ -504,7 +504,7 @@ export namespace Provider {
         autoload: false,
         options: {
           headers: {
-            "HTTP-Referer": "https://cyxcode.ai/",
+            "HTTP-Referer": "https://cyxcode.cyxwiz.ai/",
             "X-Title": "opencode",
           },
         },
@@ -731,7 +731,7 @@ export namespace Provider {
         autoload: false,
         options: {
           headers: {
-            "HTTP-Referer": "https://cyxcode.ai/",
+            "HTTP-Referer": "https://cyxcode.cyxwiz.ai/",
             "X-Title": "opencode",
           },
         },

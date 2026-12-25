@@ -23,12 +23,12 @@
   <content_rating type="oars-1.1" />
 
   <url type="bugtracker">https://github.com/code3hr/cyxcode/issues</url>
-  <url type="homepage">https://cyxcode.ai</url>
+  <url type="homepage">https://cyxcode.cyxwiz.ai</url>
   <url type="vcs-browser">https://github.com/code3hr/cyxcode</url>
 
   <screenshots>
     <screenshot type="default">
-      <image>https://cyxcode.ai/docs/_astro/screenshot.Bs5D4atL_ZvsvFu.webp</image>
+      <image>https://cyxcode.cyxwiz.ai/gallery/screenshot-cyxcode.png</image>
     </screenshot>
   </screenshots>
 

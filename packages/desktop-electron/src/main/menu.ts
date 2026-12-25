@@ -101,7 +101,7 @@ export function createMenu(deps: Deps) {
     {
       label: "Help",
       submenu: [
-        { label: "CyxCode Documentation", click: () => shell.openExternal("https://cyxcode.ai/docs") },
+        { label: "CyxCode Documentation", click: () => shell.openExternal("https://github.com/code3hr/cyxcode/tree/dev/docs") },
         { label: "Support Forum", click: () => shell.openExternal("https://discord.com/invite/opencode") },
         { type: "separator" },
         { type: "separator" },

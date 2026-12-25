@@ -143,7 +143,7 @@ Configure agents in your `opencode.json` config file:
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "agent": {
     "build": {
       "mode": "primary",
@@ -374,7 +374,7 @@ Allows you to control which tools are available in this agent. You can enable or
 
 ```json title="opencode.json" {3-6,9-12}
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "tools": {
     "write": true,
     "bash": true
@@ -398,7 +398,7 @@ You can also use wildcards in legacy `tools` entries to control multiple tools a
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "agent": {
     "readonly": {
       "tools": {
@@ -425,7 +425,7 @@ You can configure permissions to manage what actions an agent can take. Currentl
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "permission": {
     "edit": "deny"
   }
@@ -436,7 +436,7 @@ You can override these permissions per agent.
 
 ```json title="opencode.json" {3-5,8-10}
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "permission": {
     "edit": "deny"
   },
@@ -473,7 +473,7 @@ You can set permissions for specific bash commands.
 
 ```json title="opencode.json" {7}
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "agent": {
     "build": {
       "permission": {
@@ -491,7 +491,7 @@ This can take a glob pattern.
 
 ```json title="opencode.json" {7}
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "agent": {
     "build": {
       "permission": {
@@ -509,7 +509,7 @@ Since the last matching rule takes precedence, put the `*` wildcard first and sp
 
 ```json title="opencode.json" {8}
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "agent": {
     "build": {
       "permission": {

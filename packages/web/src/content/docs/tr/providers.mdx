@@ -35,7 +35,7 @@ config.
 
 ```json title="opencode.json" {6}
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "anthropic": {
       "options": {
@@ -57,7 +57,7 @@ cyxcode ile iyi çalıştığı test edilip doğrulandı. [Daha fazla bilgi](/do
 Yeniyseniz CyxCode Zen ile başlamanızı öneririz.
 :::
 
-1. TUI'de `/connect` komutunu çalıştırın, opencode'u seçin ve [cyxcode.ai/auth](https://cyxcode.ai/auth)'ye gidin.
+1. TUI'de `/connect` komutunu çalıştırın, opencode'u seçin ve [opencode.ai/auth](https://opencode.ai/auth)'ye gidin.
 
    ```txt
    /connect
@@ -88,7 +88,7 @@ cyxcode'daki diğer sağlayıcılar gibi çalışır ve kullanımı tamamen iste
 
 CyxCode Go, opencode ile iyi çalıştığı test edilmiş ve doğrulanmış, opencode ekibi tarafından sağlanan popüler açık kodlama modellerine güvenilir erişim sağlayan düşük maliyetli bir abonelik planıdır.
 
-1. TUI'de `/connect` komutunu çalıştırın, `CyxCode Go`'yu seçin ve [cyxcode.ai/auth](https://cyxcode.ai/zen) adresine gidin.
+1. TUI'de `/connect` komutunu çalıştırın, `CyxCode Go`'yu seçin ve [opencode.ai/auth](https://opencode.ai/zen) adresine gidin.
 
    ```txt
    /connect
@@ -194,7 +194,7 @@ Amazon Bedrock'u opencode ile kullanmak için:
 
    ```json title="opencode.json"
    {
-     "$schema": "https://cyxcode.ai/config.json",
+     "$schema": "https://cyxcode.cyxwiz.ai/config.json",
      "provider": {
        "amazon-bedrock": {
          "options": {
@@ -221,7 +221,7 @@ Bedrock için VPC uç noktaları kullanıyorsanız:
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "amazon-bedrock": {
       "options": {
@@ -267,7 +267,7 @@ Bir taşıyıcı belirteç ayarlandığında (`/connect` veya `AWS_BEARER_TOKEN_
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "amazon-bedrock": {
       // ...
@@ -519,7 +519,7 @@ Cloudflare AI Gateway, OpenAI, Anthropic, Workers AI ve daha fazlasındaki model
 
    ```json title="opencode.json"
    {
-     "$schema": "https://cyxcode.ai/config.json",
+     "$schema": "https://cyxcode.cyxwiz.ai/config.json",
      "provider": {
        "cloudflare-ai-gateway": {
          "models": {
@@ -725,7 +725,7 @@ yalnızca kendi GitLab tarafından barındırılan örneğinizi kullanmak için 
 
 ```json
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "small_model": "gitlab/duo-chat-haiku-4-5"
 }
 ```
@@ -786,7 +786,7 @@ Daha fazla belge [opencode-gitlab-auth](https://www.npmjs.com/package/opencode-g
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "gitlab": {
       "options": {
@@ -803,7 +803,7 @@ GitLab araçlarına (birleştirme istekleri, sorunlar, işlem hatları, CI/CD vb
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "plugin": ["opencode-gitlab-plugin"]
 }
 ```
@@ -985,7 +985,7 @@ Helicone'un opencode aracılığıyla otomatik olarak yapılandırılmayan bir �
 
 ```jsonc title="~/.config/opencode/opencode.jsonc"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "helicone": {
       "npm": "@ai-sdk/openai-compatible",
@@ -1013,7 +1013,7 @@ Helicone, önbelleğe alma, kullanıcı izleme ve oturum yönetimi gibi özellik
 
 ```jsonc title="~/.config/opencode/opencode.jsonc"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "helicone": {
       "npm": "@ai-sdk/openai-compatible",
@@ -1067,7 +1067,7 @@ cyxcode'u yerel modelleri kullanacak şekilde [llama.cpp's](https://github.com/g
 
 ```json title="opencode.json" "llama.cpp" {5, 6, 8, 10-15}
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "llama.cpp": {
       "npm": "@ai-sdk/openai-compatible",
@@ -1134,7 +1134,7 @@ LM Studio aracılığıyla opencode'u yerel modelleri kullanacak şekilde yapıl
 
 ```json title="opencode.json" "lmstudio" {5, 6, 8, 10-14}
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "lmstudio": {
       "npm": "@ai-sdk/openai-compatible",
@@ -1255,7 +1255,7 @@ Ollama kendisini opencode için otomatik olarak yapılandırabilir. Ayrıntılar
 
 ```json title="opencode.json" "ollama" {5, 6, 8, 10-14}
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "ollama": {
       "npm": "@ai-sdk/openai-compatible",
@@ -1417,7 +1417,7 @@ CyxCode Zen, opencode ekibinin test edip doğruladığı modellerin bir listesid
 
    ```json title="opencode.json" {6}
    {
-     "$schema": "https://cyxcode.ai/config.json",
+     "$schema": "https://cyxcode.cyxwiz.ai/config.json",
      "provider": {
        "openrouter": {
          "models": {
@@ -1432,7 +1432,7 @@ CyxCode Zen, opencode ekibinin test edip doğruladığı modellerin bir listesid
 
    ```json title="opencode.json"
    {
-     "$schema": "https://cyxcode.ai/config.json",
+     "$schema": "https://cyxcode.cyxwiz.ai/config.json",
      "provider": {
        "openrouter": {
          "models": {
@@ -1681,7 +1681,7 @@ Modelleri opencode yapılandırmanız aracılığıyla da özelleştirebilirsini
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "vercel": {
       "models": {
@@ -1791,7 +1791,7 @@ Bazı yararlı yönlendirme seçenekleri:
 
    ```json title="opencode.json" {6}
    {
-     "$schema": "https://cyxcode.ai/config.json",
+     "$schema": "https://cyxcode.cyxwiz.ai/config.json",
      "provider": {
        "zenmux": {
          "models": {
@@ -1859,7 +1859,7 @@ OpenAI uyumlu herhangi bir sağlayıcıyı opencode ile kullanabilirsiniz. Çoğ
 
    ```json title="opencode.json" ""myprovider"" {5-15}
    {
-     "$schema": "https://cyxcode.ai/config.json",
+     "$schema": "https://cyxcode.cyxwiz.ai/config.json",
      "provider": {
        "myprovider": {
          "npm": "@ai-sdk/openai-compatible",
@@ -1897,7 +1897,7 @@ Burada `apiKey`, `headers` ve model `limit` seçeneklerini ayarlayan bir örnek 
 
 ```json title="opencode.json" {9,11,17-20}
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "provider": {
     "myprovider": {
       "npm": "@ai-sdk/openai-compatible",

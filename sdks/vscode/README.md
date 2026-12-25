@@ -1,10 +1,10 @@
 # CyxCode VS Code Extension
 
-A Visual Studio Code extension that integrates [CyxCode](https://cyxcode.ai) directly into your development workflow.
+A Visual Studio Code extension that integrates [CyxCode](https://cyxcode.cyxwiz.ai) directly into your development workflow.
 
 ## Prerequisites
 
-This extension requires the [CyxCode CLI](https://cyxcode.ai) to be installed on your system. Visit [cyxcode.ai](https://cyxcode.ai) for installation instructions.
+This extension requires the [CyxCode CLI](https://cyxcode.cyxwiz.ai) to be installed on your system. Visit [cyxcode.ai](https://cyxcode.cyxwiz.ai) for installation instructions.
 
 ## Features
 

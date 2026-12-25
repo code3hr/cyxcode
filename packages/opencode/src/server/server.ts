@@ -253,10 +253,7 @@ export namespace Server {
             )
               return input
 
-            // *.cyxcode.ai (https only, adjust if needed)
-            if (/^https:\/\/([a-z0-9-]+\.)*opencode\.ai$/.test(input)) {
-              return input
-            }
+            // No public website is trusted here: this server can run commands. Use --cors to allow one.
             if (opts?.cors?.includes(input)) {
               return input
             }

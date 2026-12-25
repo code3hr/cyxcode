@@ -252,7 +252,7 @@ function ApiMethod(props: ApiMethodProps) {
                 with generous usage limits.
               </text>
               <text fg={theme.text}>
-                Go to <span style={{ fg: theme.primary }}>https://cyxcode.ai/zen</span> and enable CyxCode Go
+                Go to <span style={{ fg: theme.primary }}>https://opencode.ai/zen</span> and enable CyxCode Go
               </text>
             </box>
           ),

@@ -50,7 +50,7 @@ export async function tmpdir<T>(options?: TmpDirOptions<T>) {
     await Bun.write(
       path.join(dirpath, "opencode.json"),
       JSON.stringify({
-        $schema: "https://cyxcode.ai/config.json",
+        $schema: "https://cyxcode.cyxwiz.ai/config.json",
         ...options.config,
       }),
     )
