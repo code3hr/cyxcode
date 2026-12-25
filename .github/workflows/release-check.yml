@@ -52,7 +52,7 @@ jobs:
           test "$($sum < "$FILE" | cut -d' ' -f1)" = "$want"
           mkdir pkg
           case "$FILE" in
-            *.zip) unzip -q "$FILE" -d pkg ;;
+            *.zip) 7z x -opkg "$FILE" > /dev/null ;;
             *) tar -xzf "$FILE" -C pkg ;;
           esac
 
