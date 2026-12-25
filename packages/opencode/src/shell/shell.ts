@@ -46,10 +46,12 @@ export namespace Shell {
       if (Flag.CYXCODE_GIT_BASH_PATH) return Flag.CYXCODE_GIT_BASH_PATH
       const git = which("git")
       if (git) {
-        // git.exe is typically at: C:\Program Files\Git\cmd\git.exe
+        // git.exe is typically at: C:\Program Files\Git\cmd\git.exe, or in Git\mingw64\bin
         // bash.exe is at: C:\Program Files\Git\bin\bash.exe
-        const bash = path.join(git, "..", "..", "bin", "bash.exe")
-        if (Filesystem.stat(bash)?.size) return bash
+        const bash = [path.join(git, "..", ".."), path.join(git, "..", "..", "..")]
+          .map((dir) => path.join(dir, "bin", "bash.exe"))
+          .find((file) => Filesystem.stat(file)?.size)
+        if (bash) return bash
       }
       return process.env.COMSPEC || "cmd.exe"
     }
