@@ -25,7 +25,7 @@ You can set permissions globally (with `*`), and override specific tools.
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "permission": {
     "*": "ask",
     "bash": "allow",
@@ -38,7 +38,7 @@ You can also set all permissions at once:
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "permission": "allow"
 }
 ```
@@ -51,7 +51,7 @@ For most permissions, you can use an object to apply different actions based on 
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "permission": {
     "bash": {
       "*": "ask",
@@ -96,7 +96,7 @@ For example, this allows access to everything under `~/projects/personal/`:
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "permission": {
     "external_directory": {
       "~/projects/personal/**": "allow"
@@ -109,7 +109,7 @@ Any directory allowed here inherits the same defaults as the current workspace. 
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "permission": {
     "external_directory": {
       "~/projects/personal/**": "allow"
@@ -140,6 +140,7 @@ cyxcode permissions are keyed by tool name, plus a couple of safety guards:
 - `lsp` — running LSP queries (currently non-granular)
 - `todoread`, `todowrite` — reading/updating the todo list
 - `wikiread`, `wikiwrite` — reading/updating project wiki notes
+- `remember` — saving what a task taught (matches `memory`, `rule` or `fix`; `rule` and `fix` ask by default)
 - `webfetch` — fetching a URL (matches the URL)
 - `websearch`, `codesearch` — web/code search (matches the query)
 - `external_directory` — triggered when a tool touches paths outside the project working directory
@@ -192,7 +193,7 @@ Refer to the [Granular Rules (Object Syntax)](#granular-rules-object-syntax) sec
 
 ```json title="opencode.json"
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "permission": {
     "bash": {
       "*": "ask",

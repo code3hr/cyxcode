@@ -2,7 +2,7 @@
 
 *We automate the AI that automates us.*
 
-**Website:** [code3hr.github.io/cyxcode](https://code3hr.github.io/cyxcode/)
+**Website:** [cyxcode.cyxwiz.ai](https://cyxcode.cyxwiz.ai)
 
 **Sponsor:** [github.com/sponsors/CYXWIZ-Lab](https://github.com/sponsors/CYXWIZ-Lab)
 [![CyxCode Terminal UI](packages/web/src/assets/lander/screenshot-cyxcode.png)](https://github.com/code3hr/cyxcode)
@@ -349,6 +349,10 @@ The screenshot shows a bun 404 error being caught by a **learned** pattern. This
 ## Project Memory
 
 The AI forgets everything between sessions. CyxCode fixes that with **indexed project memory** — small files that load selectively based on what you're working on.
+
+### Learning While You Chat
+
+You do not need the commands in this section. When a task teaches CyxCode a cause, a decision, a rule or a fix that can be reused, it saves that itself. It asks you before it saves a rule or a fix. The commands are there for when you want to do it by hand.
 
 ### Saving Memories (`/remember`)
 

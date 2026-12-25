@@ -1205,7 +1205,7 @@ export type Config = {
     diff_style?: "auto" | "stacked"
   }
   /**
-   * Command configuration, see https://cyxcode.ai/docs/commands
+   * Command configuration, see https://github.com/code3hr/cyxcode/blob/dev/packages/web/src/content/docs/commands.mdx
    */
   command?: {
     [key: string]: {
@@ -1262,7 +1262,7 @@ export type Config = {
     [key: string]: AgentConfig | undefined
   }
   /**
-   * Agent configuration, see https://cyxcode.ai/docs/agent
+   * Agent configuration, see https://github.com/code3hr/cyxcode/tree/dev/packages/web/src/content/docs
    */
   agent?: {
     plan?: AgentConfig

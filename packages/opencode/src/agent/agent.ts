@@ -85,6 +85,8 @@ export namespace Agent {
           const defaults = Permission.fromConfig({
             "*": "allow",
             doom_loop: "ask",
+            // Rules and fixes steer every later session, so the user confirms them.
+            remember: { "*": "allow", rule: "ask", fix: "ask" },
             external_directory: {
               "*": "ask",
               ...Object.fromEntries(whitelistedDirs.map((dir) => [dir, "allow"])),
@@ -153,6 +155,7 @@ export namespace Agent {
                   todowrite: "deny",
                   wikiread: "deny",
                   wikiwrite: "deny",
+                  remember: "deny",
                 }),
                 user,
               ),

@@ -45,6 +45,7 @@ import type { ApplyPatchTool } from "@/tool/apply_patch"
 import type { WebFetchTool } from "@/tool/webfetch"
 import type { TaskTool } from "@/tool/task"
 import type { QuestionTool } from "@/tool/question"
+import type { RememberTool } from "@/tool/remember"
 import type { SkillTool } from "@/tool/skill"
 import { useKeyboard, useRenderer, useTerminalDimensions, type JSX } from "@opentui/solid"
 import { useSDK } from "@tui/context/sdk"
@@ -1511,6 +1512,9 @@ function ToolPart(props: { last: boolean; part: ToolPart; message: AssistantMess
         <Match when={props.part.tool === "skill"}>
           <Skill {...toolprops} />
         </Match>
+        <Match when={props.part.tool === "remember"}>
+          <Remember {...toolprops} />
+        </Match>
         <Match when={true}>
           <GenericTool {...toolprops} />
         </Match>
@@ -2172,6 +2176,17 @@ function Skill(props: ToolProps<typeof SkillTool>) {
   return (
     <InlineTool icon="→" pending="Loading skill..." complete={props.input.name} part={props.part}>
       Skill "{props.input.name}"
+    </InlineTool>
+  )
+}
+
+function Remember(props: ToolProps<typeof RememberTool>) {
+  const label = () =>
+    props.input.kind === "fix" ? "Learned fix" : props.input.kind === "rule" ? "New rule" : "Remembered"
+  return (
+    <InlineTool icon="✦" pending="Remembering..." complete={props.output} part={props.part}>
+      {label()}: {props.input.text}
+      <Show when={props.input.command}> → {props.input.command}</Show>
     </InlineTool>
   )
 }

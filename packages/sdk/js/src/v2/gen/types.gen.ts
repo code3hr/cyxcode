@@ -1566,6 +1566,7 @@ export type PermissionConfig =
       todoread?: PermissionActionConfig
       wikiwrite?: PermissionActionConfig
       wikiread?: PermissionActionConfig
+      remember?: PermissionRuleConfig
       question?: PermissionActionConfig
       webfetch?: PermissionActionConfig
       websearch?: PermissionActionConfig
@@ -1843,7 +1844,7 @@ export type Config = {
   logLevel?: LogLevel
   server?: ServerConfig
   /**
-   * Command configuration, see https://cyxcode.ai/docs/commands
+   * Command configuration, see https://github.com/code3hr/cyxcode/blob/dev/packages/web/src/content/docs/commands.mdx
    */
   command?: {
     [key: string]: {
@@ -1920,7 +1921,7 @@ export type Config = {
     [key: string]: AgentConfig | undefined
   }
   /**
-   * Agent configuration, see https://cyxcode.ai/docs/agents
+   * Agent configuration, see https://github.com/code3hr/cyxcode/blob/dev/packages/web/src/content/docs/agents.mdx
    */
   agent?: {
     plan?: AgentConfig

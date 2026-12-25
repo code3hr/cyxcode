@@ -163,7 +163,7 @@ export namespace LearnedPatterns {
     aiFixText: string
     failedCommand: string
     exitCode: number
-  }): Promise<void> {
+  }): Promise<string | undefined> {
     const pattern = generatePattern(entry.errorOutput, entry.aiFixText, entry.failedCommand)
     if (!pattern) return
 
@@ -190,7 +190,9 @@ export namespace LearnedPatterns {
 
       return true
     })
-    if (added) log.info("Saved pending learned pattern", { id: pattern.id, regex: pattern.regex })
+    if (!added) return
+    log.info("Saved pending learned pattern", { id: pattern.id, regex: pattern.regex })
+    return pattern.id
   }
 
   /** Load approved patterns. Optionally pass a custom file path (for global tier). */
@@ -248,7 +250,7 @@ export namespace LearnedPatterns {
       .then(({ CyxAudit }) =>
         CyxAudit.record("cyxcode.pattern.learned", {
           patternId: id,
-          message: "Pattern approved via /learn-patterns",
+          message: "Pattern approved",
         }),
       )
       .catch(() => {})

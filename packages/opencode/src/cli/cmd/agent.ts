@@ -28,6 +28,7 @@ const AVAILABLE_TOOLS = [
   "todoread",
   "wikiwrite",
   "wikiread",
+  "remember",
 ]
 
 const AgentCreateCommand = cmd({

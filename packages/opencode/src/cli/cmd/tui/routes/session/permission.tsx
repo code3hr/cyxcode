@@ -398,6 +398,23 @@ export function PermissionPrompt(props: { request: PermissionRequest }) {
               }
             }
 
+            if (permission === "remember") {
+              const meta = props.request.metadata ?? {}
+              const rule = meta["kind"] === "rule"
+              return {
+                icon: "✦",
+                title: rule ? "Follow this rule from now on" : "Keep this fix for next time",
+                body: (
+                  <box paddingLeft={1}>
+                    <text fg={theme.text}>{String(meta["text"] ?? "")}</text>
+                    <Show when={meta["command"]}>
+                      <text fg={theme.success}>{"→ " + String(meta["command"])}</text>
+                    </Show>
+                  </box>
+                ),
+              }
+            }
+
             return {
               icon: "⚙",
               title: `Call tool ${permission}`,

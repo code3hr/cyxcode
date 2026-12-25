@@ -13754,7 +13754,7 @@
             "$ref": "#/components/schemas/ServerConfig"
           },
           "command": {
-            "description": "Command configuration, see https://cyxcode.ai/docs/commands",
+            "description": "Command configuration, see https://github.com/code3hr/cyxcode/blob/dev/packages/web/src/content/docs/commands.mdx",
             "type": "object",
             "propertyNames": {
               "type": "string"
@@ -13889,7 +13889,7 @@
             }
           },
           "agent": {
-            "description": "Agent configuration, see https://cyxcode.ai/docs/agents",
+            "description": "Agent configuration, see https://github.com/code3hr/cyxcode/blob/dev/packages/web/src/content/docs/agents.mdx",
             "type": "object",
             "properties": {
               "plan": {

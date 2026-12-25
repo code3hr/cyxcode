@@ -9,6 +9,7 @@ import { ReadTool } from "./read"
 import { TaskTool } from "./task"
 import { TodoWriteTool } from "./todo"
 import { WikiReadTool, WikiWriteTool } from "./wiki"
+import { RememberTool } from "./remember"
 import { WebFetchTool } from "./webfetch"
 import { WriteTool } from "./write"
 import { InvalidTool } from "./invalid"
@@ -144,6 +145,7 @@ export namespace ToolRegistry {
           TodoWriteTool,
           WikiReadTool,
           WikiWriteTool,
+          RememberTool,
           WebSearchTool,
           CodeSearchTool,
           VulnScanTool,

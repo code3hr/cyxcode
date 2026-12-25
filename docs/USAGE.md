@@ -141,6 +141,16 @@ When CyxCode misses a pattern, the AI handles it. But CyxCode **captures the int
 
 CyxCode remembers project knowledge across sessions via indexed memory files.
 
+**You only have to chat.** When the work teaches CyxCode something, it keeps it with its `remember` tool, and later sessions start with it:
+
+| What it learned | What happens |
+| --- | --- |
+| A cause, a decision, a convention | Saved by itself |
+| A rule you gave ("always use bun") | Saved after you confirm |
+| A command that solved an error that can come back | Saved after you confirm; the next time, the error is recognised without asking a model |
+
+To change this, set the `remember` permission, for example `"remember": { "*": "ask" }` or `"remember": "deny"`. Sessions marked confidential save nothing. The commands below do the same by hand.
+
 ### Save memories
 ```
 /remember auth.ts uses JWT with bcrypt, middleware at line 50
@@ -683,7 +693,7 @@ Example:
 
 ```json
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "server": {
     "hostname": "127.0.0.1",
     "port": 4096,
@@ -720,7 +730,7 @@ Local model example with Ollama:
 
 ```json
 {
-  "$schema": "https://cyxcode.ai/config.json",
+  "$schema": "https://cyxcode.cyxwiz.ai/config.json",
   "model": "ollama/qwen2.5-coder:7b",
   "provider": {
     "ollama": {
