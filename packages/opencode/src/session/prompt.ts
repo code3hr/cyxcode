@@ -868,7 +868,7 @@ export namespace SessionPrompt {
         } catch {}
       }
 
-      // CyxCode short-circuit: skip LLM when pattern matched
+      // Optional: stop at a known error and only show its fix
       if (Flag.CYXCODE_SHORT_CIRCUIT && !skipPattern && result === "continue") {
         const parts = await MessageV2.parts(processor.message.id)
         const cyxPart = parts.find(

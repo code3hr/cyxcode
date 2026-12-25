@@ -41,7 +41,8 @@ export namespace Flag {
   export const CYXCODE_SERVER_USERNAME = process.env["CYXCODE_SERVER_USERNAME"]
   export const CYXCODE_ENABLE_QUESTION_TOOL = truthy("CYXCODE_ENABLE_QUESTION_TOOL")
   export const CYXCODE_DEBUG = truthy("CYXCODE_DEBUG")
-  export const CYXCODE_SHORT_CIRCUIT = !falsy("CYXCODE_SHORT_CIRCUIT")
+  /** End the turn at a known error. Off, because the user asked for a result, not for a tip. */
+  export const CYXCODE_SHORT_CIRCUIT = truthy("CYXCODE_SHORT_CIRCUIT")
 
   // Experimental
   export const CYXCODE_EXPERIMENTAL = truthy("CYXCODE_EXPERIMENTAL")

@@ -21,13 +21,8 @@ describe("pattern-match", () => {
     return (await new Response(proc.stdout).text()).trim()
   }
 
-  test("imports short-circuit flag as enabled by default", async () => {
-    expect(await flag(undefined)).toBe("true")
-  })
-
-  test("imports short-circuit flag as disabled for falsey env values", async () => {
-    expect(await flag("false")).toBe("false")
-    expect(await flag("0")).toBe("false")
+  test("a known error does not end the turn unless asked", async () => {
+    expect(await Promise.all([undefined, "false", "true"].map(flag))).toEqual(["false", "false", "true"])
   })
 
   test("returns true for environment disable flag", () => {

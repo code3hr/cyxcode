@@ -10,8 +10,8 @@ import { Session } from "../../src/session"
 import { SessionPrompt } from "../../src/session/prompt"
 import { tmpdir } from "../fixture/fixture"
 
-test("a specific diagnosis saves the next AI request, a hint does not", async () => {
-  const state = { file: "", requests: 0 }
+test("a known fix reaches the AI, which goes on with the request", async () => {
+  const state = { file: "", requests: 0, seen: "" }
   const reply = (delta: object, finish: string) =>
     new Response(
       [
@@ -29,6 +29,7 @@ test("a specific diagnosis saves the next AI request, a hint does not", async ()
       const body = (await req.json()) as { tools?: unknown[] }
       if (!body.tools?.length) return reply({ content: "Title" }, "stop")
       state.requests++
+      state.seen = JSON.stringify(body)
       if (state.requests > 1) return reply({ content: "I will look into it." }, "stop")
       const args = JSON.stringify({ command: `bun run ${state.file}`, description: "Fail on purpose" })
       return reply(
@@ -86,14 +87,17 @@ test("a specific diagnosis saves the next AI request, a hint does not", async ()
             if (all.some((msg) => msg.info.role === "user" && msg.info.summary)) break
             await Bun.sleep(50)
           }
-          return { text, requests: state.requests }
+          return { text, requests: state.requests, seen: state.seen }
         }
         const exact = await run("exact.ts")
-        expect(exact.requests).toBe(1)
-        expect(exact.text).toContain("add express")
+        expect(exact.requests).toBe(2)
+        expect(exact.seen).toContain("add express")
+        expect(exact.seen).toContain("finish the user's request")
+        expect(exact.text).toContain("I will look into it.")
 
         const broad = await run("broad.ts")
         expect(broad.requests).toBe(2)
+        expect(broad.seen).not.toContain("finish the user's request")
         expect(broad.text).toContain("I will look into it.")
         await Instance.dispose()
         const stats = await Bun.file(path.join(tmp.path, ".cyxcode", "stats.json")).json()

@@ -133,7 +133,7 @@ When CyxCode misses a pattern, the AI handles it. But CyxCode **captures the int
 2. A regex pattern is auto-generated
 3. Run `/learn-patterns` to review and approve
 4. Approved patterns are active from the next failed command
-5. **Same error = zero tokens forever**
+5. **Same error = the fix is known, with no tokens spent on finding it**
 
 ---
 
@@ -835,7 +835,7 @@ All audit entries are automatically scrubbed of secrets (API keys, JWTs, passwor
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `CYXCODE_DEBUG` | `false` | Enable verbose logging (pattern matching, database, bus events, startup details) |
-| `CYXCODE_SHORT_CIRCUIT` | `true` | Skip LLM on pattern match. `false` to always use AI |
+| `CYXCODE_SHORT_CIRCUIT` | `false` | `true` ends the turn at a known error and only shows its fix |
 | `CYXCODE_CONFIG_DIR` | — | Additional config directory to load |
 | `CYXCODE_CONFIG_CONTENT` | — | Inline JSON/JSONC config content |
 | `CYXCODE_DISABLE_PROJECT_CONFIG` | `false` | Ignore project `.cyxcode` and `.opencode` config |

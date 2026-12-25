@@ -185,6 +185,7 @@ test("the shell tool ends the turn only for a specific diagnosis", async () => {
         )
       const exact = await run("exact.ts")
       expect(exact.metadata.cyxcodeMatched).toBe(true)
+      expect(exact.output).toContain("finish the user's request")
       expect(exact.output).toContain("[CyxCode] Pattern matched:")
       const broad = await run("broad.ts")
       expect(broad.metadata.cyxcodeMatched).toBe(false)

@@ -38,11 +38,11 @@ const groups = [
     items: [
       {
         q: "Why not a plugin? Will you maintain all OpenCode changes forever?",
-        a: "Plugins extend OpenCode; CyxCode changes the runtime, memory, governance, and product boundary. The short-circuit needs control-flow ownership to stop a known error before another LLM call. Shell mode is core behavior. Pattern learning needs message and tool internals. Recall, memory, and dream are persistent state systems. CyxWatch needs enforcement near shared process/filesystem/network wrappers so library calls can't bypass policy. When a feature <em>can</em> be a plugin, it should be — but these boundaries can't.",
+        a: "Plugins extend OpenCode; CyxCode changes the runtime, memory, governance, and product boundary. Recognising an error before a model sees it needs to sit inside the tool that runs commands. Shell mode is core behavior. Pattern learning needs message and tool internals. Recall, memory, and dream are persistent state systems. CyxWatch needs enforcement near shared process/filesystem/network wrappers so library calls can't bypass policy. When a feature <em>can</em> be a plugin, it should be — but these boundaries can't.",
       },
       {
         q: "What about a pre-process wrapper instead of a fork?",
-        a: "A wrapper can intercept input but can't stop the LLM from being called after a tool returns an error, can't reach shell-mode's direct execution path, and can't reliably control recall, compaction, or the context assembled inside the app before a model call. It's the right shape for some things, not for these.",
+        a: "A wrapper can intercept input but can't add the known fix to a failed command inside the agent's loop, can't reach shell-mode's direct execution path, and can't reliably control recall, compaction, or the context assembled inside the app before a model call. It's the right shape for some things, not for these.",
       },
       {
         q: "Why not contribute upstream?",

@@ -283,38 +283,34 @@ Secrets are handled separately and need no setup: API keys, tokens, private keys
   -> Tokens: ZERO
 ```
 
-### Normal Mode — AI + Short-Circuit
+### Chat — The Known Fix, Then the Job Goes On
 
 ```
-python3 -c 'import flask'
-  -> AI thinks "let me run this" (LLM Call #1)
-  -> CyxCode matches -> LLM Call #2 SKIPPED
-  -> Tokens saved: ~800-1600 per error
+"The import script fails, can you fix it?"
+  -> AI runs it, it fails
+  -> CyxCode recognises the error and hands over the exact fix
+  -> AI applies it, checks it, and finishes what you asked
 ```
 
-| Mode | LLM Calls | Tokens | Time | Cost |
-|------|-----------|--------|------|------|
-| Shell (`!`) + match | **0** | **0** | instant | **$0.00** |
-| Normal + match | 1 | ~600 | ~3-5s | ~$0.001 |
-| Normal + no match | 2 | ~1,200 | ~5-8s | ~$0.002 |
+A known error costs no model call to diagnose. In shell mode that is the whole cost: zero. In chat, the AI still spends tokens on applying the fix and finishing your request.
 
-### Controlling Short-Circuit Behavior
+### Controlling Pattern Matching
 
-CyxCode short-circuits when a known error pattern matches, so the fix is shown without spending another LLM call. You can turn this off when you want the AI to inspect the failure itself.
+You can turn matching off when you want the AI to inspect the failure itself.
 
 Per turn, say it naturally:
 
 ```
 please no pattern matching for this run
 skip cyxcode recovery now
-turn off short-circuit behavior
+turn off pattern matching
 ```
 
 Environment controls:
 
 | Setting | Effect |
 |---------|--------|
-| `CYXCODE_SHORT_CIRCUIT=false` or `CYXCODE_SHORT_CIRCUIT=0` | Disable the normal-mode LLM short-circuit. Pattern matching can still report shell recovery hints. |
+| `CYXCODE_SHORT_CIRCUIT=true` or `CYXCODE_SHORT_CIRCUIT=1` | Stop at a known error in chat and only show its fix, instead of applying it. |
 | `CYXCODE_DISABLE_PATTERN_MATCHING=true` or `CYXCODE_DISABLE_PATTERN_MATCHING=1` | Disable CyxCode pattern matching/recovery globally. |
 
 ---
@@ -328,7 +324,7 @@ When CyxCode misses a pattern, the AI handles it. But CyxCode **learns from that
 3. Generates a regex pattern automatically
 4. Saves to `.cyxcode/patterns/learned.json` as pending, with `.opencode/cyxcode-learned.json` still supported as the legacy path
 5. Run `/learn-patterns` to review and approve
-6. Next time same error occurs -> **zero tokens**
+6. Next time the same error occurs, its fix is known -> **no tokens spent on finding it**
 
 ### Reviewing Learned Patterns (`/learn-patterns`)
 
@@ -340,9 +336,9 @@ Run `/learn-patterns` to review pending patterns. Each shows the error, generate
 
 ![CyxCode Learned Pattern Match](packages/web/src/assets/lander/screenshot-cyxcode-learned.png)
 
-The screenshot shows a bun 404 error being caught by a **learned** pattern. This error was handled by the AI the first time (costing tokens). CyxCode captured it, generated a pattern, and after approval via `/learn-patterns`, it now matches automatically — the AI is short-circuited and the fix is displayed directly.
+The screenshot shows a bun 404 error being caught by a **learned** pattern. This error was handled by the AI the first time (costing tokens). CyxCode captured it, generated a pattern, and after approval via `/learn-patterns`, it now matches automatically, and the fix is there at once.
 
-**Every AI-handled error becomes an investment — that error never costs tokens again.**
+**Every error the AI solves becomes an investment: nobody has to work it out again.**
 
 ---
 
@@ -623,7 +619,7 @@ Full pattern breakdown: [docs/ADDING-PATTERNS.md](docs/ADDING-PATTERNS.md)
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `CYXCODE_DEBUG` | `false` | Debug output (router state, learning) |
-| `CYXCODE_SHORT_CIRCUIT` | `true` | Skip LLM on pattern match. `false` to always use AI |
+| `CYXCODE_SHORT_CIRCUIT` | `false` | `true` ends the turn at a known error and only shows its fix |
 | `ANTHROPIC_API_KEY` | — | Claude API key |
 | `OPENAI_API_KEY` | — | OpenAI API key |
 | `CYXCODE_SERVER_PASSWORD` | — | Server mode password |
@@ -729,7 +725,7 @@ See [docs/USAGE.md](docs/USAGE.md#web-dashboard) for how to use it and [docs/PEN
 |-------|-------|--------|
 | 1-6 | Skill system, router, built-in patterns, bash integration | **Done** |
 | 7 | Debug mode (`CYXCODE_DEBUG`) | **Done** |
-| 8 | LLM short-circuit on pattern match | **Done** |
+| 8 | Known fix handed to the AI on pattern match | **Done** |
 | 9 | Shell mode (`!`) zero-token matching | **Done** |
 | 10 | Capture substitution (`$1` -> actual values) | **Done** |
 | 11 | Pattern learning system | **Done** |

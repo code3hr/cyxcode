@@ -278,6 +278,8 @@ export const BashTool = Tool.define("bash", async () => {
         if (found) output += "\n\n" + found.text
         if (found?.final) {
           cyxMatched = true
+          output +=
+            "[CyxCode] This error is known. Apply the fix that fits this project without analysing it again, check that it worked, and finish the user's request.\n"
           router.recordMatch(found.skill, found.id, raw)
           log.info("cyxcode pattern matched", { pattern: found.id, fixes: found.fixes.length })
         }
