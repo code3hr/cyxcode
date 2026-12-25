@@ -2,6 +2,7 @@
 import "../styles/globals.css"
 import Header from "./Header.astro"
 import Footer from "./Footer.astro"
+import Viewer from "./Viewer.astro"
 import { route } from "../data/site"
 interface Props {
   title: string
@@ -52,6 +53,7 @@ const image = new URL(route("/gallery/social.png"), Astro.site)
     <Header path={path} />
     <main class="wrap site-main" id="main" tabindex="-1"><slot /></main>
     <Footer />
+    <Viewer />
     <script>
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
         const seen = new IntersectionObserver(

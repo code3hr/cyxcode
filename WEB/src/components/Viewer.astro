@@ -1,0 +1,116 @@
+---
+/* Enlarges any picture in a link marked data-zoom. Without scripts the link still opens the picture. */
+---
+
+<dialog class="viewer" aria-label="Enlarged picture">
+  <div class="pane"><img alt="" /></div>
+  <button type="button" aria-label="Close picture" autofocus>
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+      <path d="M6 6l12 12M18 6L6 18"></path>
+    </svg>
+  </button>
+</dialog>
+
+<script>
+  const box = document.querySelector<HTMLDialogElement>(".viewer")!
+  const image = box.querySelector("img")!
+  document.querySelectorAll<HTMLAnchorElement>("a[data-zoom]").forEach((link) =>
+    link.addEventListener("click", (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+      event.preventDefault()
+      const small = link.querySelector("img")
+      image.width = small?.naturalWidth || 1440
+      image.height = small?.naturalHeight || 1200
+      image.style.setProperty("--ratio", String(image.width / image.height))
+      // A picture that already fills the page would get smaller if all of it had to fit, so it takes the full width.
+      const fits = innerHeight * 0.94 * (image.width / image.height) > (small?.clientWidth ?? 0) * 1.1
+      image.classList.toggle("wide", !fits)
+      image.alt = small?.alt ?? ""
+      image.src = link.href
+      box.showModal()
+      image.parentElement!.scrollTo(0, 0)
+    }),
+  )
+  box.addEventListener("click", () => box.close())
+</script>
+
+<style>
+  .viewer {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    cursor: zoom-out;
+  }
+  .viewer::backdrop {
+    background: #060a08f2;
+  }
+  .viewer[open] {
+    animation: open 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .pane {
+    display: grid;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  img {
+    width: min(96vw, 94dvh * var(--ratio, 1.33));
+    max-width: none;
+    height: auto;
+    margin: auto;
+    border-radius: 10px;
+  }
+  img.wide {
+    width: 97vw;
+  }
+  button {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: #0c110fe6;
+    color: var(--text);
+    cursor: pointer;
+  }
+  button:hover {
+    border-color: var(--mint);
+    color: var(--mint);
+  }
+  :global(html:has(.viewer[open])) {
+    overflow: hidden;
+  }
+  :global(a[data-zoom]) {
+    cursor: zoom-in;
+  }
+  @keyframes open {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+  /* On a phone the whole picture is already as wide as the screen, so show it larger and let people move around in it. */
+  @media (max-width: 800px) and (orientation: portrait) {
+    img,
+    img.wide {
+      width: 860px;
+      border-radius: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .viewer[open] {
+      animation: none;
+    }
+  }
+</style>

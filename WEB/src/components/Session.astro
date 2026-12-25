@@ -34,7 +34,7 @@ const steps = [
           {step.said && <blockquote>{step.said}</blockquote>}
           <p>{step.text}</p>
         </div>
-        <a href={route(`/gallery/session-${step.id}.webp`)} target="_blank" rel="noreferrer noopener" aria-label={`${step.label}: open the picture at full size`}>
+        <a href={route(`/gallery/session-${step.id}.webp`)} data-zoom aria-label={`${step.label}: enlarge the picture`}>
           <img src={route(`/gallery/session-${step.id}.webp`)} width="1920" height="1440" alt={step.alt} loading="lazy" decoding="async" />
         </a>
       </li>

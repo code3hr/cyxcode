@@ -225,7 +225,7 @@ const cmds = [
       {
         shots.map((shot) => (
           <figure class:list={["reveal", `shot-${shot.kind}`]}>
-            <a class="shot-link" href={route(shot.src)} target="_blank" rel="noreferrer noopener">
+            <a class="shot-link" href={route(shot.src)} data-zoom>
               <img src={route(shot.src)} alt={shot.alt} loading="lazy" />
             </a>
             <figcaption>

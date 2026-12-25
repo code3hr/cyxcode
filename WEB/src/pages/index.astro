@@ -50,7 +50,9 @@ const vow = "You choose the model. Your rules decide what the agent may do. Your
         {
           views.map((view, i) => (
             <figure id={`view-${view.id}`} role="tabpanel" aria-labelledby={`tab-${view.id}`} data-on={i === 0 ? "" : undefined}>
-              <img src={route(view.image)} width="1440" height="1200" alt={`The ${view.label} page of the CyxCode dashboard`} loading="lazy" decoding="async" />
+              <a href={route(view.image)} data-zoom>
+                <img src={route(view.image)} width="1440" height="1200" alt={`The ${view.label} page of the CyxCode dashboard`} loading="lazy" decoding="async" />
+              </a>
               <figcaption>{view.text}</figcaption>
             </figure>
           ))
@@ -231,6 +233,9 @@ const vow = "You choose the model. Your rules decide what the agent may do. Your
     visibility: visible;
     transform: none;
     transition-delay: 0s;
+  }
+  .screen a {
+    display: block;
   }
   .screen img {
     display: block;
