@@ -269,8 +269,9 @@ export namespace Installation {
             return data.version
           }
 
+          // The page itself also answers in JSON. The API refuses after 60 requests an hour from one network.
           const response = yield* httpOk.execute(
-            HttpClientRequest.get(`https://api.github.com/repos/${REPO}/releases/latest`).pipe(
+            HttpClientRequest.get(`https://github.com/${REPO}/releases/latest`).pipe(
               HttpClientRequest.acceptJson,
             ),
           )

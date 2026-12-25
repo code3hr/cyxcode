@@ -58,6 +58,18 @@ describe("installation", () => {
       expect(result).toBe("1.2.3")
     })
 
+    test("asks GitHub for JSON without its rate-limited API", async () => {
+      const seen: HttpClientRequest.HttpClientRequest[] = []
+      const layer = testLayer((request) => {
+        seen.push(request)
+        return jsonResponse({ tag_name: "v1.2.3" })
+      })
+
+      await Effect.runPromise(Installation.Service.use((svc) => svc.latest("curl")).pipe(Effect.provide(layer)))
+      expect(seen.map((item) => new URL(item.url).host)).toEqual(["github.com"])
+      expect(seen[0].headers.accept).toBe("application/json")
+    })
+
     test("strips v prefix from GitHub release tag", async () => {
       const layer = testLayer(() => jsonResponse({ tag_name: "v4.0.0-beta.1" }))
 
