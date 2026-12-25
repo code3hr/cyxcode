@@ -54,7 +54,11 @@ jobs:
 
       - name: Download and verify
         run: |
-          gh release download "$TAG" -p "$FILE" -p checksums.sha256
+          for i in 1 2 3; do
+            gh release download "$TAG" -p "$FILE" -p checksums.sha256 --clobber && break
+            test $i -lt 3
+            sleep 10
+          done
           want=$(grep -F "$FILE" checksums.sha256 | cut -d' ' -f1)
           sum=$(command -v sha256sum || echo "shasum -a 256")
           test -n "$want"
