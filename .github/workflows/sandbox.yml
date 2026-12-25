@@ -36,6 +36,10 @@ jobs:
           bwrap --ro-bind / / true && echo "works as installed" || echo "blocked by AppArmor"
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
+      - name: Try each macOS rule
+        if: runner.os == 'macOS'
+        run: bash packages/opencode/test/cyxcode/fixture/sandbox-mac.sh
+
       - name: Try to get out
         working-directory: packages/opencode
         env:

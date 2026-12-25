@@ -215,6 +215,23 @@ describe.skipIf(!works)("sandbox at work", () => {
     proc.kill()
   })
 
+  test.skipIf(process.platform !== "darwin")("a Mac's own services cannot do it either", async () => {
+    await at(async () => {
+      const mark = path.join(other, "escaped")
+      await run(
+        [
+          `launchctl submit -l cyxcode.test.$$ -- /usr/bin/touch "${mark}1"`,
+          `osascript -e 'tell application "Finder" to activate' -e 'do shell script "touch ${mark}2"'`,
+          `printf '#!/bin/sh\\ntouch "${mark}3"\\n' > go.command; chmod +x go.command; open go.command`,
+          `echo "touch ${mark}4" | at now`,
+          `echo "* * * * * touch ${mark}5" | crontab -`,
+        ].join("; "),
+      )
+      await Bun.sleep(3000)
+      expect((await fs.readdir(other)).filter((item) => item !== "file" && item !== "escaped2")).toEqual([])
+    })
+  })
+
   test("leaving the sandbox asks the user and gives the reason", async () => {
     await at(async () => {
       const asked: any[] = []

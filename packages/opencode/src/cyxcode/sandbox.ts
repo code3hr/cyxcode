@@ -121,8 +121,10 @@ export namespace Sandbox {
   }
 
   const real = (file: string) => {
-    if (existsSync(file)) return realpathSync(file)
-    return path.resolve(file)
+    if (!existsSync(file)) return path.resolve(file)
+    // Bun on macOS cannot resolve a socket itself, only the folder it is in.
+    if (statSync(file).isSocket()) return path.join(realpathSync(path.dirname(file)), path.basename(file))
+    return realpathSync(file)
   }
   const inside = (root: string, file: string) => file === root || file.startsWith(root === "/" ? root : root + "/")
   const uniq = (list: string[]) => [...new Set(list)]
