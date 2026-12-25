@@ -170,6 +170,18 @@ Check `.cyxcode/memory/index.json` (or `.opencode/memory/index.json`) for all st
 
 ---
 
+## How Models Stay Up To Date
+
+You never have to update a list of models.
+
+- **ChatGPT and GitHub Copilot sign-ins:** CyxCode asks your account which models it may use, at most every 10 minutes when it starts. A new model appears, and a retired one goes away, without a CyxCode release.
+- **API keys:** names, prices and limits come from [models.dev](https://models.dev), refreshed at start and then every hour.
+- **Offline:** the last known list is used.
+
+Set `CYXCODE_DISABLE_MODELS_FETCH=1` to turn both off.
+
+---
+
 ## Knowledge Wiki
 
 CyxCode also keeps markdown notes as a local wiki.

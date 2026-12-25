@@ -139,8 +139,9 @@ export namespace ModelsDev {
 const cmd = process.argv.slice(2).find((item) => !item.startsWith("-"))
 const cold = ["serve", "web", "workspace-serve"]
 
-if (!Flag.CYXCODE_DISABLE_MODELS_FETCH && !process.argv.includes("--get-yargs-completions") && !cold.includes(cmd ?? "")) {
-  ModelsDev.refresh()
+if (!Flag.CYXCODE_DISABLE_MODELS_FETCH && !process.argv.includes("--get-yargs-completions")) {
+  // A server starts without waiting on the network, but it runs for days and needs new models too.
+  setTimeout(() => ModelsDev.refresh(), cold.includes(cmd ?? "") ? 30 * 1000 : 0).unref()
   setInterval(
     async () => {
       await ModelsDev.refresh()

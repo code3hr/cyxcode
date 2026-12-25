@@ -3,9 +3,8 @@ import { Log } from "../util/log"
 import { Installation } from "../installation"
 import { Auth, OAUTH_DUMMY_KEY } from "../auth"
 import os from "os"
-import { ProviderTransform } from "@/provider/transform"
-import { ModelID, ProviderID } from "@/provider/schema"
 import { Http } from "@/util/http"
+import { Entitled } from "./entitled"
 import { setTimeout as sleep } from "node:timers/promises"
 
 const log = Log.create({ service: "plugin.codex" })
@@ -15,23 +14,6 @@ const ISSUER = "https://auth.openai.com"
 const CODEX_API_ENDPOINT = "https://chatgpt.com/backend-api/codex/responses"
 const OAUTH_PORT = 1455
 const OAUTH_POLLING_SAFETY_MARGIN_MS = 3000
-const ALLOWED_MODELS = new Set([
-  "gpt-5-codex",
-  "gpt-5.1-codex",
-  "gpt-5.1-codex-max",
-  "gpt-5.1-codex-mini",
-  "gpt-5.2",
-  "gpt-5.2-codex",
-  "gpt-5.3-codex",
-  "gpt-5.3-codex-spark",
-  "gpt-5.4",
-  "gpt-5.4-mini",
-  "gpt-5.5",
-  "gpt-6-sol",
-  "gpt-6-luna",
-])
-const DISALLOWED_MODELS = new Set(["gpt-5.5-pro"])
-
 interface PkceCodes {
   verifier: string
   challenge: string
@@ -367,12 +349,13 @@ function waitForOAuthCallback(pkce: PkceCodes, state: string): Promise<TokenResp
   })
 }
 
+// Used only when the account could not be asked. ChatGPT sign-ins no longer accept gpt-5.5 and older, or gpt-5.6 without a size. API keys still do.
 export function isAllowedCodexModel(id: string): boolean {
-  if (ALLOWED_MODELS.has(id)) return true
-  if (DISALLOWED_MODELS.has(id)) return false
-  const match = id.match(/^gpt-(\d+)\.(\d+)$/)
-  if (!match) return false
-  return Number(match[1]) === 5 && Number(match[2]) > 4
+  const match = id.match(/^gpt-(\d+)(?:\.(\d+))?(-[a-z]+)?$/)
+  if (!match || match[3] === "-pro") return false
+  const major = Number(match[1])
+  if (major > 5) return true
+  return major === 5 && Number(match[2]) > 5 && Boolean(match[3])
 }
 
 export async function CodexAuthPlugin(input: PluginInput): Promise<Hooks> {
@@ -383,45 +366,24 @@ export async function CodexAuthPlugin(input: PluginInput): Promise<Hooks> {
         const auth = await getAuth()
         if (auth.type !== "oauth") return {}
 
-        const add = (id: string, name: string, release: string) => {
-          if (provider.models[id]) return
-          const item = {
-            id: ModelID.make(id),
-            providerID: ProviderID.openai,
-            api: {
-              id,
-              url: "https://chatgpt.com/backend-api/codex",
-              npm: "@ai-sdk/openai",
-            },
-            name,
-            capabilities: {
-              temperature: false,
-              reasoning: true,
-              attachment: true,
-              toolcall: true,
-              input: { text: true, audio: false, image: true, video: false, pdf: false },
-              output: { text: true, audio: false, image: false, video: false, pdf: false },
-              interleaved: false,
-            },
-            cost: { input: 0, output: 0, cache: { read: 0, write: 0 } },
-            limit: { context: 400_000, input: 272_000, output: 128_000 },
-            status: "active" as const,
-            options: {},
-            headers: {},
-            release_date: release,
-            variants: {} as Record<string, Record<string, unknown>>,
-            family: "gpt-codex",
-          }
-          item.variants = ProviderTransform.variants(item)
-          provider.models[id] = item
-        }
-
-        add("gpt-5.5", "GPT-5.5", "2026-06-10")
-        add("gpt-5.3-codex", "GPT-5.3 Codex", "2026-02-05")
-        add("gpt-5.3-codex-spark", "GPT-5.3 Codex Spark", "2026-02-05")
+        const account = "accountId" in auth && typeof auth.accountId === "string" ? auth.accountId : undefined
+        const list =
+          auth.access && auth.expires > Date.now()
+            ? await Entitled.get({
+                account: account ?? auth.access,
+                url: `https://chatgpt.com/backend-api/codex/models?client_version=${Entitled.version()}`,
+                headers: {
+                  authorization: `Bearer ${auth.access}`,
+                  originator: "opencode",
+                  ...(account ? { "ChatGPT-Account-Id": account } : {}),
+                },
+                parse: Entitled.codex,
+              })
+            : undefined
 
         for (const modelId of Object.keys(provider.models)) {
-          if (isAllowedCodexModel(provider.models[modelId].api.id)) continue
+          const id = provider.models[modelId].api.id
+          if (list ? id in list : isAllowedCodexModel(id)) continue
           delete provider.models[modelId]
         }
 
@@ -432,9 +394,8 @@ export async function CodexAuthPlugin(input: PluginInput): Promise<Hooks> {
             output: 0,
             cache: { read: 0, write: 0 },
           }
-          if (model.api.id.includes("gpt-5.5")) {
-            model.limit = { context: 400_000, input: 272_000, output: 128_000 } as typeof model.limit
-          }
+          const input = list?.[model.api.id]
+          if (input) model.limit = { context: input + 128_000, input, output: 128_000 } as typeof model.limit
         }
 
         return {

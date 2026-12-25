@@ -1464,12 +1464,13 @@ export namespace Provider {
     return undefined
   }
 
-  const priority = ["gpt-5", "claude-sonnet-4", "big-pickle", "gemini-3-pro"]
+  const priority = ["gpt-5", "claude-sonnet-4", "big-pickle", "gemini-3-pro", "claude-sonnet-5", "-sol"]
   export function sort<T extends { id: string }>(models: T[]) {
     return sortBy(
       models,
       [(model) => priority.findIndex((filter) => model.id.includes(filter)), "desc"],
       [(model) => (model.id.includes("latest") ? 0 : 1), "asc"],
+      [(model) => (model.id.includes("healthcare") ? 1 : 0), "asc"],
       [(model) => model.id, "desc"],
     )
   }

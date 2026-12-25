@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import { Provider } from "../../src/provider/provider"
 import {
   parseJwtClaims,
   extractAccountIdFromClaims,
@@ -40,58 +41,30 @@ describe("plugin.codex", () => {
   })
 
   describe("isAllowedCodexModel", () => {
-    test("allows GPT-5.5", () => {
-      expect(isAllowedCodexModel("gpt-5.5")).toBe(true)
+    test("allows what a ChatGPT sign-in accepts", () => {
+      for (const id of ["gpt-5.6-sol", "gpt-6-sol", "gpt-6-luna", "gpt-6.1-terra", "gpt-6.2-sol", "gpt-7-sol"])
+        expect([id, isAllowedCodexModel(id)]).toEqual([id, true])
     })
 
-    test("allows future GPT-5.x models", () => {
-      expect(isAllowedCodexModel("gpt-5.6")).toBe(true)
-      expect(isAllowedCodexModel("gpt-5.10")).toBe(true)
+    test("rejects retired and unrelated models", () => {
+      const old = ["gpt-5", "gpt-5-codex", "gpt-5.2-codex", "gpt-5.3-codex-spark", "gpt-5.4-mini", "gpt-5.5", "gpt-5.6"]
+      for (const id of [...old, "gpt-5.5-pro", "gpt-6-pro", "gpt-6.2-sol-healthcare", "gpt-image-2", "claude-sonnet-4"])
+        expect([id, isAllowedCodexModel(id)]).toEqual([id, false])
     })
 
-    test("allows supported GPT-6 Codex models", () => {
-      expect(isAllowedCodexModel("gpt-6-sol")).toBe(true)
-      expect(isAllowedCodexModel("gpt-6-luna")).toBe(true)
-    })
-
-    test("preserves explicit Codex model variants", () => {
-      expect(isAllowedCodexModel("gpt-5-codex")).toBe(true)
-      expect(isAllowedCodexModel("gpt-5.1-codex-max")).toBe(true)
-      expect(isAllowedCodexModel("gpt-5.2-codex")).toBe(true)
-      expect(isAllowedCodexModel("gpt-5.3-codex-spark")).toBe(true)
-    })
-
-    test("rejects older and unrelated models", () => {
-      expect(isAllowedCodexModel("gpt-5.1")).toBe(false)
-      expect(isAllowedCodexModel("gpt-5.5-preview")).toBe(false)
-      expect(isAllowedCodexModel("gpt-5.5-pro")).toBe(false)
-      expect(isAllowedCodexModel("gpt-6.0")).toBe(false)
-      expect(isAllowedCodexModel("claude-sonnet-4")).toBe(false)
+    test("a ChatGPT sign-in never starts with a retired model", async () => {
+      const hooks = await CodexAuthPlugin({} as any)
+      const ids = ["gpt-5.5", "gpt-5.6", "gpt-5.6-sol", "gpt-6-luna", "gpt-6-sol", "gpt-6.2-sol", "gpt-6.2-sol-healthcare"]
+      const provider = { models: Object.fromEntries(ids.map((id) => [id, { id, api: { id }, cost: { input: 1 } }])) }
+      await hooks.auth!.loader!(async () => ({ type: "oauth" }) as any, provider as any)
+      expect(Provider.sort(Object.values(provider.models)).map((model) => model.id)).toEqual([
+        "gpt-6.2-sol",
+        "gpt-6-sol",
+        "gpt-5.6-sol",
+        "gpt-6-luna",
+      ])
     })
   })
-    test("overrides existing GPT-5.5 limits for Codex OAuth", async () => {
-      const hooks = await CodexAuthPlugin({} as any)
-      const provider = {
-        models: {
-          "gpt-5.5": {
-            id: "gpt-5.5",
-            providerID: "openai",
-            api: { id: "gpt-5.5", url: "https://api.openai.com", npm: "@ai-sdk/openai" },
-            name: "GPT-5.5",
-            capabilities: {},
-            cost: { input: 1, output: 1, cache: { read: 1, write: 1 } },
-            limit: { context: 128_000, output: 16_000 },
-            status: "active",
-            options: {},
-            headers: {},
-            variants: {},
-          },
-        },
-      }
-
-      await hooks.auth!.loader!(async () => ({ type: "oauth" }) as any, provider as any)
-      expect(provider.models["gpt-5.5"].limit as any).toEqual({ context: 400_000, input: 272_000, output: 128_000 })
-    })
 
   describe("extractAccountIdFromClaims", () => {
     test("extracts chatgpt_account_id from root", () => {

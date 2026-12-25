@@ -1,9 +1,12 @@
+import { Entitled } from "./entitled"
 import type { Hooks, PluginInput } from "@cyxcode/plugin"
 import { Installation } from "@/installation"
 import { iife } from "@/util/iife"
 import { Http } from "@/util/http"
+import { Log } from "@/util/log"
 import { setTimeout as sleep } from "node:timers/promises"
 
+const log = Log.create({ service: "plugin.copilot" })
 const CLIENT_ID = "Ov23li8tweQw6odWQebz"
 // Add a small safety buffer when polling to avoid hitting the server
 // slightly too early due to clock skew / timer drift.
@@ -32,7 +35,22 @@ export async function CopilotAuthPlugin(input: PluginInput): Promise<Hooks> {
         const baseURL = enterpriseUrl ? `https://copilot-api.${normalizeDomain(enterpriseUrl)}` : undefined
 
         if (provider && provider.models) {
-          for (const model of Object.values(provider.models)) {
+          const list = await Entitled.get({
+            account: info.refresh,
+            url: `${baseURL ?? "https://api.githubcopilot.com"}/models`,
+            headers: {
+              authorization: `Bearer ${info.refresh}`,
+              "User-Agent": `opencode/${Entitled.version()}`,
+              "X-GitHub-Api-Version": "2025-10-01",
+            },
+            parse: Entitled.copilot,
+          })
+          if (list && !Object.keys(list).length) log.warn("this GitHub account has no Copilot chat models")
+          for (const [id, model] of Object.entries(provider.models)) {
+            if (list && !(model.api.id in list)) {
+              delete provider.models[id]
+              continue
+            }
             model.cost = {
               input: 0,
               output: 0,
