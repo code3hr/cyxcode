@@ -271,6 +271,8 @@ export namespace Sandbox {
       "(deny job-creation)",
       "(deny signal)",
       "(allow signal (target same-sandbox))",
+      "(deny process-info*)",
+      "(allow process-info* (target same-sandbox))",
       '(deny network-outbound (literal "/private/var/run/docker.sock"))',
       ...(rule.network ? [] : [
             "(deny network*)",
