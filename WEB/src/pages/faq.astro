@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../components/BaseLayout.astro"
+import Hero from "../components/Hero.astro"
 import { doc } from "../data/site"
 
 const faqDoc = doc("FAQ.md")
@@ -83,14 +84,11 @@ const groups = [
   description="Honest answers about CyxCode — why it's a fork, how it's maintained, how it's tested, and what the technical approach is."
   path="/faq"
 >
-  <section class="page-hero reveal">
-    <p class="eyebrow">FAQ</p>
-    <h1>Honest answers.</h1>
-    <p class="lead">
-      The real questions — why a fork, how it stays maintained, and whether it's tested — with the real answers. Pulled
-      from the community FAQ and kept up to date in the repo.
-    </p>
-  </section>
+  <Hero
+    shape="question"
+    title="Honest answers."
+    lead="The real questions — why a fork, how it stays maintained, and whether it's tested — with the real answers. Pulled from the community FAQ and kept up to date in the repo."
+  />
 
   <div class="faq-layout">
     <!-- TOC -->
@@ -149,15 +147,6 @@ const groups = [
 </BaseLayout>
 
 <style>
-  .page-hero {
-    max-width: 56ch;
-    margin-bottom: 2.5rem;
-  }
-  .page-hero .lead {
-    font-size: 1.125rem;
-    line-height: 1.7;
-    color: var(--muted);
-  }
 
   .faq-layout {
     display: grid;
@@ -197,13 +186,13 @@ const groups = [
   .faq-item {
     border: 1px solid var(--line);
     border-radius: 12px;
-    background: rgba(13, 21, 37, 0.5);
+    background: var(--bg-1);
     margin-bottom: 0.75rem;
     overflow: hidden;
     transition: border-color 0.2s;
   }
   .faq-item[open] {
-    border-color: rgba(36, 209, 163, 0.35);
+    border-color: #59725e;
   }
   .faq-item summary {
     padding: 1.1rem 1.4rem;
@@ -240,7 +229,7 @@ const groups = [
     font-family: "JetBrains Mono", monospace;
     font-size: 0.88em;
     color: var(--mint);
-    background: rgba(36, 209, 163, 0.1);
+    background: var(--mint-soft);
     padding: 0.1em 0.4em;
     border-radius: 4px;
   }

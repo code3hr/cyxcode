@@ -34,6 +34,9 @@ Remove the environment override before resuming root-path development.
 
 - Shared colors, typography, focus states, and responsive layout: `src/styles/globals.css`.
 - Header, footer, metadata, and clipboard controls: `src/components/`.
+- Openings: every other page uses `src/components/Hero.astro` with one shape from `src/scripts/film.ts`.
+- Homepage film: `src/components/Film.astro` holds the scenes and their text, `src/scripts/film.ts` draws them (WebGL 2, no library). Visitors who prefer less motion, or whose browser lacks WebGL 2, get the same scenes as plain text.
+- Dashboard pictures use sample data. Never publish pictures of a real project.
 - Homepage terminal: a labeled, interactive illustration with no fabricated live usage counters.
 - The existing CyxCode recording loads on demand; `public/gallery/demo-poster.jpg` is a still from that recording.
 - Installation and provider access: `src/pages/install.astro`. Keep this aligned with the repository README. CyxCode does not promise access to OpenCode Zen's anonymous free tier.

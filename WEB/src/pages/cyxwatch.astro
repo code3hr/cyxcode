@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../components/BaseLayout.astro"
+import Hero from "../components/Hero.astro"
 import SectionHeading from "../components/SectionHeading.astro"
 import { doc, route } from "../data/site"
 
@@ -13,24 +14,19 @@ const policyDoc = doc("USAGE.md")
   description="CyxWatch is CyxCode's local runtime observability and policy layer for instrumented agent activity, persistent state, and high-confidence secret redaction."
   path="/cyxwatch"
 >
-  <section class="page-hero reveal">
-    <p class="eyebrow">Runtime security layer</p>
-    <h1>See and govern the agent's core runtime activity.</h1>
-    <p class="lead">
-      CyxWatch records instrumented prompt turns, shell commands, file operations, network attempts, and memory events locally.
-      Policy checks can flag, require approval for, or block covered operations before execution, while high-confidence secrets
-      are redacted before persistent storage.
-    </p>
-    <div class="hero-actions">
+  <Hero
+    shape="eye"
+    title="See and govern the agent's core runtime activity."
+    lead="CyxWatch records prompts, commands, file changes, network attempts and memory events on your machine. Rules can flag, ask about or block covered actions before they run, and high-confidence secrets are redacted before storage."
+  >
       <a class="btn cta" href={route("/install")}>Install CyxCode</a>
       <a class="btn ghost" href={watchDoc} target="_blank" rel="noreferrer noopener">Implementation doc ↗</a>
-    </div>
-  </section>
+  </Hero>
 
   <!-- What it tracks -->
   <section class="content-band">
     <SectionHeading kicker="Observability" title="Local telemetry by default" subtitle="Coverage follows the shared runtime wrappers documented in the implementation guide." />
-    <div class="feature-grid">
+    <div class="feature-grid pairs">
       <article class="feature reveal">
         <h3>Prompt turns</h3>
         <p>Correlated by session and message, so every model call is traceable back to its context.</p>
@@ -137,9 +133,6 @@ const policyDoc = doc("USAGE.md")
 </BaseLayout>
 
 <style>
-  .page-hero { max-width: 56ch; margin-bottom: 1rem; }
-  .page-hero .lead { font-size: 1.125rem; line-height: 1.7; color: var(--muted); }
-  .hero-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem; }
   .flow-cards {
     display: grid;
     grid-template-columns: 1fr auto 1fr auto 1fr;
@@ -153,6 +146,8 @@ const policyDoc = doc("USAGE.md")
     color: var(--mint);
     font-size: 1.5rem;
   }
+  .pairs { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+  .term-block code { padding: 0; background: none; }
   .doc-link { margin-top: 1rem; }
   .dashboard-shot { display: grid; grid-template-columns: minmax(20rem, 1.15fr) minmax(18rem, 0.85fr); gap: 3rem; align-items: center; }
   .dashboard-shot figure { margin: 0; padding: 0; overflow: hidden; }
@@ -162,14 +157,14 @@ const policyDoc = doc("USAGE.md")
     font-family: "JetBrains Mono", monospace;
     font-size: 0.88em;
     color: var(--mint);
-    background: rgba(36, 209, 163, 0.1);
+    background: var(--mint-soft);
     padding: 0.1em 0.4em;
     border-radius: 4px;
   }
   .term-block pre {
     margin: 0;
     padding: 1.25rem;
-    background: rgba(4, 8, 16, 0.6);
+    background: var(--bg-1);
     overflow-x: auto;
     font-size: 0.85rem;
     line-height: 1.9;

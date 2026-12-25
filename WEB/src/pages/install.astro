@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../components/BaseLayout.astro"
+import Hero from "../components/Hero.astro"
 import InstallCommand from "../components/InstallCommand.astro"
 import SectionHeading from "../components/SectionHeading.astro"
 import { install, releases, repo, docs } from "../data/site"
@@ -10,14 +11,11 @@ import { install, releases, repo, docs } from "../data/site"
   path="/install"
   description="Install CyxCode, connect your model provider, and start working in your repository. Setup for macOS, Linux, and Windows."
 >
-  <section class="page-hero">
-    <p class="eyebrow">From your terminal, forward</p><h1>Your next coding<br />environment starts here.</h1><p
-      class="lead"
-    >
-      Install CyxCode, connect a model, and open a project. Bring your own provider credentials or configure a local
-      model.
-    </p>
-  </section>
+  <Hero
+    shape="prompt"
+    title="Your next coding environment starts here."
+    lead="Install CyxCode, connect a model, and open a project. Bring your own provider credentials or configure a local model."
+  />
   <section class="setup" aria-label="Installation steps">
     <article class="setup-step">
       <div class="step-number">01</div><div>
@@ -73,7 +71,7 @@ import { install, releases, repo, docs } from "../data/site"
           Run <code>/cyxinit</code> inside CyxCode to create the project state structure. Then start with a small, concrete
           task.
         </p><div class="first-prompt">
-          <span>TRY YOUR FIRST PROMPT</span><p>
+          <span>Try your first prompt</span><p>
             Read this project's README and explain its structure. Don't modify any files yet.
           </p>
         </div><p class="hint">
@@ -101,14 +99,6 @@ import { install, releases, repo, docs } from "../data/site"
   </section>
 </BaseLayout>
 <style>
-  .page-hero {
-    max-width: 780px;
-  }
-  .lead {
-    color: var(--muted);
-    font-size: 17px;
-    line-height: 1.8;
-  }
   .setup {
     display: grid;
     gap: 55px;
@@ -128,14 +118,14 @@ import { install, releases, repo, docs } from "../data/site"
     padding-top: 5px;
   }
   .step-copy {
-    font-size: 15px;
-    line-height: 1.85;
+    font-size: 17px;
+    line-height: 1.65;
     color: var(--muted);
     margin: 20px 0 23px;
   }
   .hint {
-    font-size: 12px;
-    line-height: 1.85;
+    font-size: 14px;
+    line-height: 1.7;
     margin-top: 15px;
     color: var(--faint);
   }
@@ -152,8 +142,8 @@ import { install, releases, repo, docs } from "../data/site"
     font-size: 14px;
   }
   .windows-note p {
-    font-size: 13px;
-    line-height: 1.85;
+    font-size: 15px;
+    line-height: 1.7;
     color: var(--muted);
     margin-top: 8px;
   }
@@ -172,8 +162,8 @@ import { install, releases, repo, docs } from "../data/site"
   }
   .connection-grid p {
     color: var(--muted);
-    font-size: 14px;
-    line-height: 1.8;
+    font-size: 16px;
+    line-height: 1.65;
     margin: 14px 0 20px;
   }
   .provider-note {
@@ -188,8 +178,8 @@ import { install, releases, repo, docs } from "../data/site"
   }
   .provider-note p {
     color: var(--muted);
-    font-size: 13px;
-    line-height: 1.85;
+    font-size: 15px;
+    line-height: 1.7;
     margin-top: 15px;
   }
   .provider-note a {
@@ -203,11 +193,10 @@ import { install, releases, repo, docs } from "../data/site"
   }
   .first-prompt span {
     color: var(--mint);
-    font: 9px var(--font-mono);
-    letter-spacing: 1px;
+    font: 13px var(--font-mono);
   }
   .first-prompt p {
-    font: 13px/1.85 var(--font-mono);
+    font: 15px/1.7 var(--font-mono);
     margin-top: 15px;
     color: #d1dfd4;
   }

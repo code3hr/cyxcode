@@ -52,5 +52,25 @@ const image = new URL(route("/gallery/screenshot-cyxcode.png"), Astro.site)
     <Header path={path} />
     <main class="wrap site-main" id="main" tabindex="-1"><slot /></main>
     <Footer />
+    <script>
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        const seen = new IntersectionObserver(
+          (list) => {
+            list
+              .filter((item) => item.isIntersecting)
+              .forEach((item, i) => {
+                if (item.target instanceof HTMLElement) item.target.style.setProperty("--late", `${Math.min(i, 4) * 80}ms`)
+                item.target.classList.add("in")
+                seen.unobserve(item.target)
+              })
+          },
+          { rootMargin: "0px 0px -10% 0px" },
+        )
+        document.querySelectorAll("[data-rise], .reveal").forEach((item) => {
+          item.classList.add("wait")
+          seen.observe(item)
+        })
+      }
+    </script>
   </body>
 </html>

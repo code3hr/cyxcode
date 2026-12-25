@@ -1,0 +1,132 @@
+---
+interface Props {
+  /** A shape from src/scripts/film.ts. */
+  shape: string
+  title: string
+  lead: string
+}
+const { shape, title, lead } = Astro.props
+---
+
+<section class="hero" data-shapes={`storm ${shape}`} data-once>
+  <script is:inline>
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.currentScript.parentElement.classList.add("live")
+  </script>
+  <div class="stage">
+    <canvas aria-hidden="true"></canvas>
+    <div class="veil" aria-hidden="true"></div>
+    <div class="copy">
+      <h1>{title}</h1>
+      <p>{lead}</p>
+      <div class="acts"><slot /></div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { film } from "../scripts/film"
+  const root = document.querySelector<HTMLElement>(".hero.live")
+  if (root) film(root)
+</script>
+
+<style>
+  .hero {
+    width: 100vw;
+    margin: -65px calc(50% - 50vw) 0;
+  }
+  .stage {
+    position: relative;
+  }
+  .copy {
+    width: min(100% - 96px, 1184px);
+    margin-inline: auto;
+    padding-block: 90px 20px;
+  }
+  h1 {
+    max-width: 11ch;
+    font-size: clamp(2.7rem, 6vw, 5.9rem);
+    line-height: 0.98;
+    letter-spacing: -0.05em;
+  }
+  p {
+    max-width: 32rem;
+    margin-top: 26px;
+    color: #c4cfc6;
+    font-size: clamp(1rem, 1.25vw, 1.15rem);
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+  .acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 32px;
+  }
+  .acts:empty {
+    display: none;
+  }
+  canvas,
+  .veil {
+    display: none;
+  }
+  .live {
+    margin-top: -148px;
+  }
+  .live .stage {
+    display: flex;
+    align-items: flex-end;
+    min-height: min(100svh, 860px);
+    overflow: hidden;
+  }
+  .live canvas,
+  .live .veil {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .live .veil {
+    background:
+      linear-gradient(to top, var(--bg-0) 2%, #0c110f00 30%),
+      radial-gradient(62% 90% at 0% 85%, #0c110ff5 40%, #0c110f00 100%);
+    pointer-events: none;
+  }
+  .live .copy {
+    position: relative;
+    padding-block: 170px clamp(48px, 9vh, 96px);
+  }
+  .live .copy > * {
+    animation: rise 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .live p {
+    animation-delay: 140ms;
+  }
+  .live .copy .acts {
+    animation-delay: 260ms;
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      filter: blur(10px);
+      transform: translateY(28px);
+    }
+  }
+  @media (max-width: 800px) {
+    .copy {
+      width: calc(100% - 40px);
+    }
+    .live {
+      margin-top: -106px;
+    }
+    .live .stage {
+      min-height: min(100svh, 800px);
+    }
+    .live .copy {
+      padding-block: 340px 32px;
+    }
+    .live .veil {
+      background: linear-gradient(to top, var(--bg-0) 30%, #0c110fd9 52%, #0c110f00 72%);
+    }
+  }
+</style>

@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../components/BaseLayout.astro"
+import Hero from "../components/Hero.astro"
 import SectionHeading from "../components/SectionHeading.astro"
 import InstallCommand from "../components/InstallCommand.astro"
 import { docs, opencode, opencodeDocs, repo, sponsor } from "../data/site"
@@ -31,14 +32,11 @@ const pillars = [
   description="CyxCode is a terminal-native AI coding agent for real codebases. It helps developers explore, edit, run, remember, and improve repeated workflows over time."
   path="/about"
 >
-  <section class="page-hero reveal">
-    <p class="eyebrow">About CyxCode</p>
-    <h1>An AI coding agent that compounds project knowledge.</h1>
-    <p class="lead">
-      CyxCode is an open source developer tool for teams and builders who want an agent that works inside real
-      repositories, remembers useful context, and turns repeated debugging work into reusable behavior.
-    </p>
-  </section>
+  <Hero
+    shape="fork"
+    title="An AI coding agent that compounds project knowledge."
+    lead="CyxCode is an open source developer tool for teams and builders who want an agent that works inside real repositories, remembers useful context, and turns repeated debugging work into reusable behavior."
+  />
 
   <section class="about-grid">
     <article class="about-card reveal">
@@ -124,15 +122,6 @@ const pillars = [
 </BaseLayout>
 
 <style>
-  .page-hero {
-    max-width: 62ch;
-    margin-bottom: 1rem;
-  }
-  .page-hero .lead {
-    font-size: 1.125rem;
-    line-height: 1.7;
-    color: var(--muted);
-  }
   .about-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -142,8 +131,9 @@ const pillars = [
     padding-top: 1.5rem;
     border-top: 1px solid var(--line-soft);
   }
-  .about-card h2 {
-    margin-bottom: 1rem;
+  .about-card h2,
+  .upstream-note h2 {
+    margin-bottom: 1.25rem;
   }
   .about-card p:not(.panel-title),
   .story li,
@@ -156,9 +146,9 @@ const pillars = [
     border-top: 1px solid var(--line-soft);
   }
   .upstream-note {
-    padding: 1.5rem;
-    border-radius: 14px;
-    background: rgba(4, 8, 16, 0.28);
+    padding: 2.25rem;
+    border-radius: 20px;
+    background: var(--bg-1);
   }
   .upstream-note p:not(.panel-title) {
     color: var(--muted);

@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../components/BaseLayout.astro"
+import Hero from "../components/Hero.astro"
 import SectionHeading from "../components/SectionHeading.astro"
 import { route } from "../data/site"
 
@@ -178,14 +179,11 @@ const cmds = [
   description="Explore the shipped CyxCode workspace, learning, knowledge, security, and integration capabilities."
   path="/features"
 >
-  <section class="page-hero reveal">
-    <p class="eyebrow">Capabilities</p>
-    <h1>One agent loop, five practical systems.</h1>
-    <p class="lead">
-      CyxCode is more than a terminal prompt. It combines a coding workspace with reusable learning, connected project
-      knowledge, governed automation, and open integrations.
-    </p>
-  </section>
+  <Hero
+    shape="loop"
+    title="One agent loop, five practical systems."
+    lead="CyxCode is more than a terminal prompt. It combines a coding workspace with reusable learning, connected project knowledge, governed automation, and open integrations."
+  />
 
   <nav class="feature-nav reveal" aria-label="Feature groups">
     {groups.map((group) => <a href={`#${group.id}`}>{group.kicker}</a>)}
@@ -205,12 +203,12 @@ const cmds = [
         </div>
         {group.id === "knowledge" && (
           <a class="text-link reveal" href={route("/knowledge")}>
-            Explore the knowledge system -&gt;
+            Explore the knowledge system →
           </a>
         )}
         {group.id === "security" && (
           <a class="text-link reveal" href={route("/cyxwatch")}>
-            See current CyxWatch coverage -&gt;
+            See current CyxWatch coverage →
           </a>
         )}
       </section>
@@ -221,7 +219,7 @@ const cmds = [
     <SectionHeading
       kicker="Product views"
       title="The workflow, shown for real"
-      subtitle="These are CyxCode terminal and application captures from the repository."
+      subtitle="Real CyxCode screens. The dashboard pictures use sample data."
     />
     <div class="gallery">
       {
@@ -277,21 +275,12 @@ const cmds = [
           Install CyxCode, initialize the repo, and let useful context compound.
         </p>
       </div>
-      <a class="btn cta" href={route("/install")}>Install CyxCode -&gt;</a>
+      <a class="btn cta" href={route("/install")}>Install CyxCode →</a>
     </div>
   </section>
 </BaseLayout>
 
 <style>
-  .page-hero {
-    max-width: 64ch;
-    margin-bottom: 1rem;
-  }
-  .page-hero .lead {
-    font-size: 1.125rem;
-    line-height: 1.7;
-    color: var(--muted);
-  }
   .feature-nav {
     display: flex;
     flex-wrap: wrap;
@@ -311,7 +300,30 @@ const cmds = [
     background: var(--mint-soft);
   }
   .group {
-    padding-top: 1rem;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 24px 72px;
+    scroll-margin-top: 110px;
+  }
+  .group :global(.section-heading) {
+    position: sticky;
+    top: 120px;
+    align-self: start;
+  }
+  .group .feature-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .group .feature {
+    padding: 28px 0;
+    border-width: 1px 0 0;
+    border-radius: 0;
+    background: none;
+  }
+  .group .feature h3 {
+    font-size: 1.5rem;
+  }
+  .group > .text-link {
+    grid-column: 2;
   }
   .showcase {
     width: min(96vw, 100rem);
@@ -339,7 +351,7 @@ const cmds = [
     place-items: center;
     width: 100%;
     overflow: hidden;
-    background: #050912;
+    background: var(--bg-1);
   }
   .shot-terminal .shot-link {
     aspect-ratio: 4 / 5;
@@ -373,7 +385,7 @@ const cmds = [
     font-family: "JetBrains Mono", monospace;
     font-size: 0.88em;
     color: var(--mint);
-    background: rgba(36, 209, 163, 0.1);
+    background: var(--mint-soft);
     padding: 0.1em 0.4em;
     border-radius: 4px;
   }
@@ -387,6 +399,17 @@ const cmds = [
   }
   .closing-cta p {
     color: var(--muted);
+  }
+  @media (max-width: 860px) {
+    .group {
+      grid-template-columns: 1fr;
+    }
+    .group :global(.section-heading) {
+      position: static;
+    }
+    .group > .text-link {
+      grid-column: 1;
+    }
   }
   @media (max-width: 768px) {
     .showcase {

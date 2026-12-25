@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../components/BaseLayout.astro"
+import Hero from "../components/Hero.astro"
 import SectionHeading from "../components/SectionHeading.astro"
 const sponsorUrl = "https://github.com/sponsors/CYXWIZ-Lab"
 ---
@@ -9,20 +10,16 @@ const sponsorUrl = "https://github.com/sponsors/CYXWIZ-Lab"
   description="CyxCode is independent and open source. Sponsorship funds the build, the pattern library, and the roadmap."
   path="/sponsor"
 >
-  <section class="page-hero reveal">
-    <p class="eyebrow">Support the project</p>
-    <h1>Sponsor CyxCode.</h1>
-    <p class="lead">
-      CyxCode is an independent, open-source fork built by a small team. Sponsorship keeps development steady, the
-      pattern library growing, and the roadmap honest.
-    </p>
-    <div class="hero-actions">
+  <Hero
+    shape="heart"
+    title="Sponsor CyxCode."
+    lead="CyxCode is an independent, open-source fork built by a small team. Sponsorship keeps development steady, the pattern library growing, and the roadmap honest."
+  >
       <a class="btn cta" href={sponsorUrl} target="_blank" rel="noreferrer noopener">Become a sponsor →</a>
       <a class="btn ghost" href="https://github.com/code3hr/cyxcode" target="_blank" rel="noreferrer noopener"
         >Star on GitHub</a
       >
-    </div>
-  </section>
+  </Hero>
 
   <section class="content-band">
     <SectionHeading kicker="Where it goes" title="What sponsorship funds" />
@@ -86,26 +83,11 @@ const sponsorUrl = "https://github.com/sponsors/CYXWIZ-Lab"
 </BaseLayout>
 
 <style>
-  .page-hero {
-    max-width: 58ch;
-    margin-bottom: 2rem;
-  }
-  .page-hero .lead {
-    font-size: 1.125rem;
-    line-height: 1.7;
-    color: var(--muted);
-  }
-  .hero-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-    margin-top: 1.5rem;
-  }
   code {
     font-family: "JetBrains Mono", monospace;
     font-size: 0.88em;
     color: var(--mint);
-    background: rgba(36, 209, 163, 0.1);
+    background: var(--mint-soft);
     padding: 0.1em 0.4em;
     border-radius: 4px;
   }

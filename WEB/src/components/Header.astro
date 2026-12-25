@@ -32,7 +32,7 @@ const links = [
             d="M12 .8a11.3 11.3 0 0 0-3.57 22c.57.1.77-.25.77-.55v-2.17c-3.14.68-3.8-1.34-3.8-1.34-.51-1.3-1.26-1.65-1.26-1.65-1.03-.7.08-.68.08-.68 1.14.08 1.73 1.16 1.73 1.16 1.01 1.72 2.65 1.22 3.3.93.1-.73.39-1.23.72-1.51-2.5-.29-5.13-1.25-5.13-5.57 0-1.23.44-2.24 1.16-3.03-.12-.28-.5-1.43.11-2.98 0 0 .95-.3 3.1 1.16a10.8 10.8 0 0 1 5.65 0c2.15-1.46 3.09-1.16 3.09-1.16.62 1.55.23 2.7.12 2.98.72.79 1.16 1.8 1.16 3.03 0 4.33-2.64 5.27-5.15 5.55.4.35.77 1.04.77 2.1v3.18c0 .3.2.66.78.55A11.3 11.3 0 0 0 12 .8Z"
           ></path></svg
         ></a
-      ><a class="btn cta nav-cta" href={route("/install")}>Get started <span aria-hidden="true">↗</span></a>
+      ><a class="btn cta nav-cta" href={route("/install")}>Install</a>
     </div>
     <details class="mobile-nav">
       <summary aria-label="Open navigation menu">Menu <span aria-hidden="true">☰</span></summary>
@@ -74,6 +74,15 @@ const links = [
     border-bottom: 1px solid var(--line-soft);
     background: #0c110ff2;
     backdrop-filter: blur(16px);
+    transition:
+      background 300ms,
+      border-color 300ms;
+  }
+  /* Over the opening film the header is part of the picture. */
+  :global(html[data-film]) .site-header {
+    border-color: transparent;
+    background: linear-gradient(#0c110fcc, #0c110f00);
+    backdrop-filter: none;
   }
   .header-inner {
     display: flex;
@@ -92,7 +101,7 @@ const links = [
     height: auto;
   }
   .brand-tag {
-    font: 9px var(--font-mono);
+    font: 11px var(--font-mono);
     color: var(--faint);
   }
   .desktop-nav {
@@ -100,8 +109,8 @@ const links = [
     align-items: center;
     gap: 27px;
     margin-left: auto;
-    font-size: 12px;
-    color: var(--muted);
+    font-size: 14px;
+    color: #c4cfc6;
   }
   nav a:hover,
   nav a[aria-current="page"] {
@@ -120,10 +129,11 @@ const links = [
     color: var(--text);
   }
   .nav-cta {
-    min-height: 38px;
-    padding: 9px 13px;
-    font-size: 11px;
-    gap: 20px;
+    min-height: 42px;
+    padding: 9px 20px;
+    border-radius: 999px;
+    font-size: 14px;
+    gap: 10px;
   }
   .mobile-nav {
     display: none;
