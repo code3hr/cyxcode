@@ -138,6 +138,23 @@ describe("Project.fromDirectory git failure paths", () => {
 })
 
 describe("Project.fromDirectory with worktrees", () => {
+  test("keeps the project when a worktree is deleted during detection", async () => {
+    await using tmp = await tmpdir({ git: true })
+    const dir = path.join(tmp.path, "..", path.basename(tmp.path) + "-gone")
+    await $`git worktree add ${dir} -b gone-${Date.now()}`.cwd(tmp.path).quiet()
+    await Project.fromDirectory(tmp.path)
+
+    const { project } = await Effect.runPromise(
+      Project.Service.use((svc) => svc.fromDirectory(dir)).pipe(
+        Effect.provide(projectLayerWithFailure("--show-toplevel")),
+      ),
+    )
+
+    expect(project.worktree).toBe(tmp.path)
+    expect(project.vcs).toBe("git")
+    await $`git worktree remove --force ${dir}`.cwd(tmp.path).quiet().nothrow()
+  })
+
   test("should set worktree to root when called from root", async () => {
     await using tmp = await tmpdir({ git: true })
 

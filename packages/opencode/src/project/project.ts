@@ -261,10 +261,18 @@ export namespace Project {
         if (Flag.CYXCODE_EXPERIMENTAL_ICON_DISCOVERY)
           yield* discover(existing).pipe(Effect.ignore, Effect.forkIn(scope))
 
+        // Git fails partway when a workspace is deleted while a request for it is running. Do not replace a
+        // known project folder with the deleted one then.
+        const known =
+          !data.vcs &&
+          existing.vcs === "git" &&
+          existing.worktree !== data.worktree &&
+          (yield* fsys.exists(existing.worktree).pipe(Effect.orDie))
+
         const result: Info = {
           ...existing,
-          worktree: data.worktree,
-          vcs: data.vcs,
+          worktree: known ? existing.worktree : data.worktree,
+          vcs: known ? existing.vcs : data.vcs,
           time: { ...existing.time, updated: Date.now() },
         }
         if (data.sandbox !== result.worktree && !result.sandboxes.includes(data.sandbox))
