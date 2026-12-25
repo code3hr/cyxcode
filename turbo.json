@@ -4,6 +4,12 @@
   "globalPassThroughEnv": ["CI", "CYXCODE_DISABLE_SHARE"],
   "tasks": {
     "typecheck": {},
+    "@cyxcode/desktop#typecheck": {
+      "dependsOn": ["@cyxcode/app#typecheck"]
+    },
+    "@cyxcode/desktop-electron#typecheck": {
+      "dependsOn": ["@cyxcode/app#typecheck"]
+    },
     "build": {
       "dependsOn": [],
       "outputs": ["dist/**"]
