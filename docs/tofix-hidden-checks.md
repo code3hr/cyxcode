@@ -52,7 +52,7 @@ CyxCode is TypeScript and CyxSheath is Python with Docker. Take the rules and th
 
 ## Result of step 1
 
-Studied on 2026-12-26. **Hidden checks already exist, so this ticket stops here until the owner decides.**
+Studied on 2026-12-26. **Hidden checks already exist, so this ticket stopped here.**
 
 ### Who has them
 
@@ -110,7 +110,7 @@ The adapter's notes did find a real CyxCode bug: `cyxcode run` ended with succes
 - [ ] **3. Decide with the owner.** Proposed limit, to be confirmed before the trial starts: go on only if hidden checks catch wrong work in at least 3 of 30 tasks, and reject good work in at most 1. Otherwise close this ticket and write down why.
 - [ ] **4. Design.** Show the owner how it looks in the terminal and in the dashboard before building it.
 - [ ] **5. Build, test, document** in the user guide.
-- [ ] **6. CyxSheath repository.** Ask the owner: archive it with a link to CyxCode, make it private, or leave it. Do not change or delete it before that.
+- [x] **6. CyxSheath repository.** The owner decided to leave it as it is. Do not change, archive or delete it without asking.
 
 ## Questions for the owner
 

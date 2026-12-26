@@ -22,7 +22,7 @@ This directory contains project documentation that should help users, operators,
 | [ADDING-PATTERNS.md](ADDING-PATTERNS.md) | Add error patterns and contribute them. |
 | [PROJECT.md](PROJECT.md) | Project boundaries, compatibility stance, and cleanup principles. |
 | [tofix.md](tofix.md) | Upstream sync findings and next-step notes. |
-| [tofix-hidden-checks.md](tofix-hidden-checks.md) | Ticket: checks the AI cannot see. Studied, waiting for a decision. |
+| [tofix-hidden-checks.md](tofix-hidden-checks.md) | Closed ticket: checks the AI cannot see, and why we did not build them. |
 
 ## Feature Docs
 

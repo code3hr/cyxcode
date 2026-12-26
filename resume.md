@@ -28,7 +28,7 @@ Collected since v3.4.0:
 - The Windows sandbox waits for Git for Windows 2.98. Until then CyxCode asks before every command there.
 - Mac builds are not signed; that needs an Apple developer account.
 - Active monitors do not start with CyxCode: nothing calls `Scheduler.initialize()`. Starting them would run overdue scans at once, so the owner decided to leave them off.
-- OpenCode's own services (`packages/web`, `console`, `enterprise`, `function`, `slack`, `identity`, `containers`, `storybook`, `extensions`, `infra/`, SST) were removed on 2026-12-26, with the owner's yes. Do not bring them back when porting from upstream. Leftovers that only served them: `packages/docs`, `packages/ui/**/*.stories.tsx` with `packages/ui/src/storybook`, `.opencode/glossary` with `.opencode/agent/translator.md`, `script/stats.ts`. Ask before removing those.
+- OpenCode's own services (`packages/web`, `console`, `enterprise`, `function`, `slack`, `identity`, `containers`, `storybook`, `extensions`, `infra/`, SST) were removed on 2026-12-26, with the owner's yes. Do not bring them back when porting from upstream. The parts that only served them went the same day: `packages/docs`, the component stories in `packages/ui`, the translator agent with its glossary, and the download statistics script.
 
 ## Where things are
 
