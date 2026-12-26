@@ -19,7 +19,7 @@ Collected since v3.4.0:
 - `cyxcode init` and `/cyxinit` do the same.
 - `cyxcode run "…"` sends the question as typed, without added quotation marks.
 - OpenCode's own website and services are gone from the repository (about 1,270 files). No package we keep changed version. Help links in the app now open our website, which has new pages about agents and colours.
-- The Nix package builds again on Linux, and now brings the web version, the dashboard and the skills; before, it installed only the program. `nix-build` checks it when packages change; the hash for Intel Macs (`x86_64-darwin`) in `nix/hashes.json` is old and still has to be taken from its output, because GitHub had no Intel Mac free.
+- The Nix package builds again on Linux, and now brings the web version, the dashboard and the skills; before, it installed only the program. When packages change, the `hashes` job of `nix-build` shows the right values for `nix/hashes.json`, for all systems at once. Intel Macs take more than 45 minutes there, because they compile most tools themselves.
 
 ## Open
 

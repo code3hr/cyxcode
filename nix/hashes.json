@@ -3,6 +3,6 @@
     "x86_64-linux": "sha256-po7BIjpLJMsulsnenybNwTsJDX1rElLUrqnjOBj0EoA=",
     "aarch64-linux": "sha256-CA0vJVDhMGast5yhhcBMcPYVErdxZoOJ3Ei/Ud4DBqA=",
     "aarch64-darwin": "sha256-9x+bzu7xFlAZrkMr1tOO7ZMm2imbbRpgXdKKyb43rv0=",
-    "x86_64-darwin": "sha256-T8NWm0bBybJKThRdp/jQdxilv1Ec9SF1iVT3udSoZOg="
+    "x86_64-darwin": "sha256-g1Cos18oik3gMOcF68+AyzpWU2MlAyxlmOogkSg0fRE="
   }
 }
