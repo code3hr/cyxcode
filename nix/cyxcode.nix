@@ -3,6 +3,7 @@
   stdenvNoCC,
   callPackage,
   bun,
+  darwin,
   sysctl,
   makeBinaryWrapper,
   models-dev,
@@ -23,7 +24,9 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     makeBinaryWrapper
     models-dev
     writableTmpDirAsHomeHook
-  ];
+  ]
+  # build.ts signs the program with codesign, which the build cannot reach
+  ++ lib.optional stdenvNoCC.hostPlatform.isDarwin darwin.sigtool;
 
   configurePhase = ''
     runHook preConfigure
@@ -51,10 +54,12 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   installPhase = ''
     runHook preInstall
 
-    install -Dm755 dist/cyxcode-*/bin/cyxcode $out/bin/cyxcode
+    # The web version, the dashboard and the skills are found next to the program
+    mkdir -p $out/lib/cyxcode
+    cp -R dist/cyxcode-*/bin/. $out/lib/cyxcode/
     install -Dm644 schema.json $out/share/cyxcode/schema.json
 
-    wrapProgram $out/bin/cyxcode \
+    makeWrapper $out/lib/cyxcode/cyxcode $out/bin/cyxcode \
       --prefix PATH : ${
         lib.makeBinPath (
           [
