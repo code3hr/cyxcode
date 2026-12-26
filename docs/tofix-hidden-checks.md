@@ -1,6 +1,6 @@
 # Check the AI's work with tests it cannot see
 
-**Status (2026-12-26): open.** Stage: study. Nothing is built yet, and nothing gets built before the trial in step 2 shows that it helps.
+**Status (2026-12-26): stopped after step 1, waiting for the owner.** Hidden checks already exist in other agents, and step 1 says to stop in that case. See [Result of step 1](#result-of-step-1). Nothing is built.
 
 The owner decided on 2026-12-26 that CyxSheath is no longer a project of its own. What is useful in it moves here, under CyxCode, and this ticket also decides what happens to the [CyxSheath repository](https://github.com/CYXWIZ-Lab/cyxsheath).
 
@@ -18,10 +18,10 @@ These are preprints, and each defines cheating in its own way.
 Do not build these again:
 
 - Claude Code has an [optional sandbox](https://code.claude.com/docs/en/sandboxing), [hooks that keep the agent working until a check passes](https://code.claude.com/docs/en/hooks-guide) and a [separate code review](https://code.claude.com/docs/en/code-review).
-- Codex has a sandbox, approvals, hooks and `/review`, according to a [third-party guide](https://agentscamp.com/guides/configuration/codex-sandbox-and-approvals). Not checked against OpenAI's own pages yet.
+- Codex has a [sandbox](https://learn.chatgpt.com/codex/sandboxing), also [on Windows](https://learn.chatgpt.com/codex/windows/windows-sandbox), [hooks](https://learn.chatgpt.com/codex/hooks) and [`/review`](https://learn.chatgpt.com/codex/code-review). Checked on OpenAI's own pages on 2026-12-26.
 - [Sonar](https://www.sonarsource.com/blog/how-do-you-verify-ai-coding-agent-output/) and [Codacy](https://blog.codacy.com/why-coding-agents-need-independent-quality-gates) sell independent quality checks.
 
-What we did not find in the Claude Code pages above: checks that the agent cannot read, run outside its reach, with "I cannot tell" as a possible answer. That is the gap this ticket is about.
+What we did not find in the Claude Code and Codex pages above: checks that the agent cannot read, run outside its reach, with "I cannot tell" as a possible answer. Smaller projects do have them, see the result below.
 
 ## The idea
 
@@ -42,7 +42,7 @@ What we did not find in the Claude Code pages above: checks that the agent canno
 
 ## What CyxSheath has
 
-- A working supervisor in Python (`sheath/src/sheath`): a fixed task contract, isolated runs in Docker, checks of its own, and accept, revise, block or escalate. Its README reports 138 passing tests.
+- A working supervisor in Python (`sheath/src/sheath`): a fixed task contract, isolated runs in Docker, checks of its own, and accept, revise, block or escalate. Its 138 tests pass (run here on 2026-12-26).
 - An adapter for CyxCode (`sheath/src/sheath/cyxcode.py`) and its contract (`Thesis/CyxCode_Adapter_Contract.md`).
 - A trial plan with three small repair tasks and hidden tests (`Thesis/Phase6_Minimum_POC_Protocol.md`, `Thesis/pilot_data/poc_tasks/`).
 - **No proof yet.** In its only trial, one of six runs finished, and that change was rejected. The other five got no answer because the free model's limit was reached. It says nothing for or against the idea.
@@ -50,9 +50,57 @@ What we did not find in the Claude Code pages above: checks that the agent canno
 
 CyxCode is TypeScript and CyxSheath is Python with Docker. Take the rules and the trial plan, not the whole program.
 
+## Result of step 1
+
+Studied on 2026-12-26. **Hidden checks already exist, so this ticket stops here until the owner decides.**
+
+### Who has them
+
+| Project | What it does | How well the checks are hidden |
+| --- | --- | --- |
+| [GENesis-AGI](https://github.com/WingedGuardian/GENesis-AGI/pull/4346) (MIT, in use since 2026-11-11) | Closest to our idea. Checks live outside the repository, only one writer agent may read them, and a script runs them on the merged change and on the version before it. It prints names and verdicts, not the test. A run that cannot finish has its own exit code | By rules, plus a hook that records when an agent reads them. No sandbox around them |
+| [smithy](https://github.com/Zovaris/smithy/pull/42) (Apache 2.0, 2026-11-19) | A second agent writes tests that the first one does not get. They run again on the final commit, and a failure blocks the change | A separate copy of the project |
+| [uzi](https://github.com/vtmocanu/uzi/pull/4963) (MIT, 2026-12-04) | The owner's hidden tests run in a separate sandbox and answer pass, fail or "could not be graded" | Strongest design, but its authors keep it switched off until it is tested for real |
+| [holdout](https://github.com/brevity1swos/holdout) (MIT) | A separate command-line tool that any agent can use. Compares new code with old code on inputs the agent never saw | Depends on where the user keeps the seal. Not for Windows |
+
+[StrongDM](https://simonwillison.net/2026/Feb/7/software-factory/) works this way inside the company too. We found nothing like it in the pages we read from Claude Code, Codex and Factory, nor in Cursor's changelog. We could not open Cursor's documentation, and did not check Devin, Copilot or Kiro.
+
+### Does it help?
+
+- **For:** Google tested agents on Python projects. In a first trial, 27 of 37 results that passed the agent's own tests failed hidden ones ([news report](https://securitybrief.news/story/google-study-finds-ai-coding-agents-miss-hidden-bugs); we did not find the paper).
+- **It depends on the task text:** in [one small experiment](https://lunox.work/articles/coding-agents-held-out-tests), agents that wrote their own tests passed the hidden ones in 98 of 105 runs with a precise task, and in 30 of 105 with a loose one.
+- **Against:** the author of holdout reports that it adds little on tasks the agent already gets right the first time.
+
+So most of the wrong work came from an unclear task. Hidden checks find that late. Asking the user about the unclear point before starting is cheaper, and needs no hidden folder.
+
+### Worth taking from CyxSheath (ideas only, there is no licence)
+
+- A check result counts only for the exact version of the files it ran on. After any later change it is out of date.
+- No checks, or a check that could not run, never means "passed".
+- If running the checks changes the files, the result does not count.
+- A failure of the machine or the model provider is counted apart from wrong work, and is not quietly tried again.
+- The agent gets the name of the failed check and a limited number of new tries.
+- Hidden tests may only test what the task text says. Otherwise they reject good work.
+
+### Not worth taking
+
+- The record of every step, the state machine and the task contract in JSON. Someone would have to fill in the contract for each task, and users of CyxCode only chat.
+- Docker as a requirement, and the adapter: CyxCode can do this from the inside.
+- The three trial tasks: they are very small, and too few to show anything.
+- Its comparison as it is: one try without checks against two tries with them. A second try helps by itself, so a fair trial needs a second try without hidden checks too.
+- The trained critic.
+
+The adapter's notes did find a real CyxCode bug: `cyxcode run` ended with success after an error. It is fixed on `dev` (`f3a98216fc`).
+
+### What we propose
+
+1. **Close this ticket without building.** Others already have it, the hiding works only on Linux and macOS for us, and someone has to write the hidden checks for every task.
+2. If the owner still wants it, the only part we did not see finished elsewhere is hiding by a real sandbox, inside an ordinary coding agent. Then do the trial in step 2 first, as planned.
+3. Step 6 is open in both cases.
+
 ## Steps
 
-- [ ] **1. Study.** Read CyxSheath and write here, in a few lines each, what is worth taking and what is not. Check the "What others already do" list again: if a tool already has hidden checks, say so and stop.
+- [x] **1. Study.** Read CyxSheath and write here, in a few lines each, what is worth taking and what is not. Check the "What others already do" list again: if a tool already has hidden checks, say so and stop.
 - [ ] **2. Trial, before building anything in CyxCode.** A script outside the product is enough.
   - About 30 real, small tasks from projects we may use, each with visible tests and hidden tests written before the run.
   - Use at least two models, one strong and one small. A free model that reaches its limit ruined the first trial, so choose models that can finish.

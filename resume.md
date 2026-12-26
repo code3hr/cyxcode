@@ -22,7 +22,7 @@ Collected since v3.4.0:
 
 ## Open
 
-- **New ticket, from the owner:** `docs/tofix-hidden-checks.md`. CyxSheath is no longer its own project; its useful idea, checks the AI cannot see, comes under CyxCode. Start with step 1, the study. Build nothing before the trial.
+- **Waiting for the owner:** `docs/tofix-hidden-checks.md`. Step 1 is done: other agents already have hidden checks, so the ticket stopped there, as it says it should. We propose to close it without building. The CyxSheath repository also needs a decision (step 6).
 - A live test with Claude and with a signed-in Zen account needs the owner's key. Never ask for a key in chat; the owner saves it as a repository secret.
 - The Windows sandbox waits for Git for Windows 2.98. Until then CyxCode asks before every command there.
 - Mac builds are not signed; that needs an Apple developer account.
