@@ -2,6 +2,7 @@ import { ConfigMarkdown } from "@/config/markdown"
 import { Config } from "../config/config"
 import { MCP } from "../mcp"
 import { Provider } from "../provider/provider"
+import { Server } from "../server/server"
 import { UI } from "./ui"
 
 export function FormatError(input: unknown) {
@@ -37,6 +38,7 @@ export function FormatError(input: unknown) {
       ...(input.data.issues?.map((issue) => "↳ " + issue.message + " " + issue.path.join(".")) ?? []),
     ].join("\n")
 
+  if (input instanceof Server.StartError) return input.message
   if (UI.CancelledError.isInstance(input)) return ""
 }
 

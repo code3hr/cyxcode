@@ -669,6 +669,8 @@ export namespace Server {
   /** @deprecated do not use this dumb shit */
   export let url: URL
 
+  export class StartError extends Error {}
+
   export function listen(opts: {
     port: number
     hostname: string
@@ -697,7 +699,9 @@ export namespace Server {
     }
     Sandbox.listens(!!(opts.password ?? Flag.CYXCODE_SERVER_PASSWORD))
     const server = opts.port === 0 ? (tryServe(4096) ?? tryServe(0)) : tryServe(opts.port)
-    if (!server) throw new Error(`Failed to start server on port ${opts.port}: ${errors.join("; ")}`)
+    if (!server && opts.port !== 0)
+      throw new StartError(`Port ${opts.port} cannot be used, maybe another program has it. Choose another with --port.`)
+    if (!server) throw new StartError(`Failed to start server: ${errors.join("; ")}`)
 
     const shouldPublishMDNS =
       opts.mdns &&

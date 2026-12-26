@@ -12,6 +12,7 @@ Collected since v3.5.1:
 
 - The Nix package shows the real version. It said 2.3.8, because it reads `packages/opencode/package.json`.
 - `cyxcode run` says once, in plain words, what went wrong, for example a wrong model or chat, without a raw error dump. A client of the server gets the reason in the answer instead of an empty one.
+- `run --attach` and `attach` say when no server answers or the password is wrong. A busy or impossible port and `export` without a terminal get a plain message too. `--port=80` now wins over the settings file, like `--port 80`.
 
 ## Open
 

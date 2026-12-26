@@ -27,6 +27,7 @@ test("run rejects descendant permissions and ignores unrelated sessions", async 
           },
         )
       }
+      if (url.pathname === "/global/health") return Response.json({ healthy: true, version: "test" })
       if (url.pathname === "/config") return Response.json({ share: "disabled" })
       if (url.pathname === "/session") return Response.json({ id: "ses_root" })
       if (url.pathname === "/session/ses_root/message") {

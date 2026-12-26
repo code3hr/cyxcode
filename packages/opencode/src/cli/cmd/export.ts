@@ -17,6 +17,10 @@ export const ExportCommand = cmd({
     })
   },
   handler: async (args) => {
+    if (!args.sessionID && !process.stdin.isTTY) {
+      UI.error("Name the session to export: cyxcode export <sessionID>. `cyxcode session list` shows them.")
+      process.exit(1)
+    }
     await bootstrap(process.cwd(), async () => {
       let sessionID = args.sessionID ? SessionID.make(args.sessionID) : undefined
       process.stderr.write(`Exporting session: ${sessionID ?? "latest"}\n`)

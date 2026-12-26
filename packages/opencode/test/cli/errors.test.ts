@@ -52,6 +52,11 @@ const cases: [string, string[], string, Record<string, string>?][] = [
   ["a chat ID of the wrong form", ["run", "--session", "nope", "hi"], "Session not found"],
   ["an unknown model", ["run", "-m", "nope/x", "hi"], "Model not found: nope/x"],
   ["an unknown saved command", ["run", "--command", "nope", "hi"], 'Command not found: "nope"'],
+  ["a server nobody started", ["run", "--attach", "http://127.0.0.1:1", "hi"], "No CyxCode server answers"],
+  ["a server nobody started, for the terminal", ["attach", "http://127.0.0.1:1"], "No CyxCode server answers"],
+  ["an address without http", ["run", "--attach", "localhost:4096", "hi"], "The address must start with http://"],
+  ["a port that cannot exist", ["serve", "--port=99999"], "The port must be a whole number"],
+  ["an export nobody can choose", ["export"], "Name the session to export"],
   ["an unknown command", ["foo-bar"], 'There is no command or folder called "foo-bar"'],
   ["an upgrade nobody can confirm", ["upgrade", "0.0.1"], "Choose how to upgrade with --method"],
 ]

@@ -1,5 +1,6 @@
 import { cmd } from "../cmd"
 import { UI } from "@/cli/ui"
+import { refusal } from "@/cli/network"
 import { win32DisableProcessedInput, win32InstallCtrlCGuard } from "./win32"
 import { TuiConfig } from "@/config/tui"
 import { Instance } from "@/project/instance"
@@ -65,6 +66,12 @@ export const AttachCommand = cmd({
         const auth = `Basic ${Buffer.from(`${process.env.CYXCODE_SERVER_USERNAME ?? "opencode"}:${password}`).toString("base64")}`
         return { Authorization: auth }
       })()
+      const refused = await refusal(args.url, headers)
+      if (refused) {
+        UI.error(refused)
+        process.exitCode = 1
+        return
+      }
       const config = await Instance.provide({
         directory: directory && existsSync(directory) ? directory : process.cwd(),
         fn: () => TuiConfig.get(),

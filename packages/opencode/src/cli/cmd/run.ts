@@ -4,6 +4,7 @@ import { pathToFileURL } from "url"
 import z from "zod"
 import { UI } from "../ui"
 import { FormatError } from "../error"
+import { refusal } from "../network"
 import { cmd } from "./cmd"
 import { bootstrap } from "../bootstrap"
 import { EOL } from "os"
@@ -661,6 +662,11 @@ export const RunCommand = cmd({
         const auth = `Basic ${Buffer.from(`${username}:${password}`).toString("base64")}`
         return { Authorization: auth }
       })()
+      const refused = await refusal(args.attach, headers)
+      if (refused) {
+        UI.error(refused)
+        process.exit(1)
+      }
       const sdk = createOpencodeClient({ baseUrl: args.attach, directory, headers })
       return await execute(sdk)
     }
