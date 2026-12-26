@@ -14,6 +14,7 @@ import { Process } from "../util/process"
 import { which } from "../util/which"
 import { Module } from "@cyxcode/util/module"
 import { spawn } from "./launch"
+import { Release } from "./release"
 import { Http } from "@/util/http"
 
 export namespace LSPServer {
@@ -645,13 +646,11 @@ export namespace LSPServer {
         if (Flag.CYXCODE_DISABLE_LSP_DOWNLOAD) return
         log.info("downloading zls from GitHub releases")
 
-        const releaseResponse = await Http.fetch("https://api.github.com/repos/zigtools/zls/releases/latest")
-        if (!releaseResponse.ok) {
+        const tag = await Release.latest("zigtools/zls")
+        if (!tag) {
           log.error("Failed to fetch zls release info")
           return
         }
-
-        const release = (await releaseResponse.json()) as any
 
         const platform = process.platform
         const arch = process.arch
@@ -686,14 +685,7 @@ export namespace LSPServer {
           return
         }
 
-        const asset = release.assets.find((a: any) => a.name === assetName)
-        if (!asset) {
-          log.error(`Could not find asset ${assetName} in latest zls release`)
-          return
-        }
-
-        const downloadUrl = asset.browser_download_url
-        const downloadResponse = await Http.fetch(downloadUrl)
+        const downloadResponse = await Http.fetch(Release.asset("zigtools/zls", tag, assetName))
         if (!downloadResponse.ok) {
           log.error("Failed to download zls")
           return
@@ -938,20 +930,9 @@ export namespace LSPServer {
       if (Flag.CYXCODE_DISABLE_LSP_DOWNLOAD) return
       log.info("downloading clangd from GitHub releases")
 
-      const releaseResponse = await Http.fetch("https://api.github.com/repos/clangd/clangd/releases/latest")
-      if (!releaseResponse.ok) {
-        log.error("Failed to fetch clangd release info")
-        return
-      }
-
-      const release: {
-        tag_name?: string
-        assets?: { name?: string; browser_download_url?: string }[]
-      } = await releaseResponse.json()
-
-      const tag = release.tag_name
+      const tag = await Release.latest("clangd/clangd")
       if (!tag) {
-        log.error("clangd release did not include a tag name")
+        log.error("Failed to fetch clangd release info")
         return
       }
       const platform = process.platform
@@ -966,25 +947,8 @@ export namespace LSPServer {
         return
       }
 
-      const assets = release.assets ?? []
-      const valid = (item: { name?: string; browser_download_url?: string }) => {
-        if (!item.name) return false
-        if (!item.browser_download_url) return false
-        if (!item.name.includes(token)) return false
-        return item.name.includes(tag)
-      }
-
-      const asset =
-        assets.find((item) => valid(item) && item.name?.endsWith(".zip")) ??
-        assets.find((item) => valid(item) && item.name?.endsWith(".tar.xz")) ??
-        assets.find((item) => valid(item))
-      if (!asset?.name || !asset.browser_download_url) {
-        log.error("clangd could not match release asset", { tag, platform })
-        return
-      }
-
-      const name = asset.name
-      const downloadResponse = await Http.fetch(asset.browser_download_url)
+      const name = `clangd-${token}-${tag}.zip`
+      const downloadResponse = await Http.fetch(Release.asset("clangd/clangd", tag, name))
       if (!downloadResponse.ok) {
         log.error("Failed to download clangd")
         return
@@ -1279,47 +1243,21 @@ export namespace LSPServer {
         if (Flag.CYXCODE_DISABLE_LSP_DOWNLOAD) return
         log.info("Downloading Kotlin Language Server from GitHub.")
 
-        const releaseResponse = await Http.fetch("https://api.github.com/repos/Kotlin/kotlin-lsp/releases/latest")
-        if (!releaseResponse.ok) {
+        const tag = await Release.latest("Kotlin/kotlin-lsp")
+        if (!tag) {
           log.error("Failed to fetch kotlin-lsp release info")
           return
         }
 
-        const release = await releaseResponse.json()
-        const version = release.name?.replace(/^v/, "")
-
-        if (!version) {
-          log.error("Could not determine Kotlin LSP version from release")
+        const url = Release.kotlin(tag, process.platform, process.arch)
+        if (!url) {
+          log.error(`Platform ${process.platform}/${process.arch} is not supported by Kotlin LSP`)
           return
         }
-
-        const platform = process.platform
-        const arch = process.arch
-
-        let kotlinArch: string = arch
-        if (arch === "arm64") kotlinArch = "aarch64"
-        else if (arch === "x64") kotlinArch = "x64"
-
-        let kotlinPlatform: string = platform
-        if (platform === "darwin") kotlinPlatform = "mac"
-        else if (platform === "linux") kotlinPlatform = "linux"
-        else if (platform === "win32") kotlinPlatform = "win"
-
-        const supportedCombos = ["mac-x64", "mac-aarch64", "linux-x64", "linux-aarch64", "win-x64", "win-aarch64"]
-
-        const combo = `${kotlinPlatform}-${kotlinArch}`
-
-        if (!supportedCombos.includes(combo)) {
-          log.error(`Platform ${platform}/${arch} is not supported by Kotlin LSP`)
-          return
-        }
-
-        const assetName = `kotlin-lsp-${version}-${kotlinPlatform}-${kotlinArch}.zip`
-        const releaseURL = `https://download-cdn.jetbrains.com/kotlin-lsp/${version}/${assetName}`
 
         await fs.mkdir(distPath, { recursive: true })
-        const archivePath = path.join(distPath, "kotlin-ls.zip")
-        const download = await Http.fetch(releaseURL)
+        const archivePath = path.join(distPath, path.basename(url))
+        const download = await Http.fetch(url)
         if (!download.ok || !download.body) {
           log.error("Failed to download Kotlin Language Server", {
             status: download.status,
@@ -1328,13 +1266,17 @@ export namespace LSPServer {
           return
         }
         await Filesystem.writeStream(archivePath, download.body)
-        const ok = await Archive.extractZip(archivePath, distPath)
-          .then(() => true)
-          .catch((error) => {
-            log.error("Failed to extract Kotlin LS archive", { error })
-            return false
-          })
-        if (!ok) return
+        // Only the Windows archive has no top folder. The macOS ".sit" file is a zip, which tar reads there.
+        const ok =
+          process.platform === "win32"
+            ? await Archive.extractZip(archivePath, distPath)
+                .then(() => true)
+                .catch(() => false)
+            : (await run(["tar", "-xf", archivePath, "--strip-components=1"], { cwd: distPath })).code === 0
+        if (!ok) {
+          log.error("Failed to extract Kotlin LS archive")
+          return
+        }
         await fs.rm(archivePath, { force: true })
         if (process.platform !== "win32") {
           await fs.chmod(launcherScript, 0o755).catch(() => {})
@@ -1422,13 +1364,11 @@ export namespace LSPServer {
         if (Flag.CYXCODE_DISABLE_LSP_DOWNLOAD) return
         log.info("downloading lua-language-server from GitHub releases")
 
-        const releaseResponse = await Http.fetch("https://api.github.com/repos/LuaLS/lua-language-server/releases/latest")
-        if (!releaseResponse.ok) {
+        const tag = await Release.latest("LuaLS/lua-language-server")
+        if (!tag) {
           log.error("Failed to fetch lua-language-server release info")
           return
         }
-
-        const release = await releaseResponse.json()
 
         const platform = process.platform
         const arch = process.arch
@@ -1446,7 +1386,7 @@ export namespace LSPServer {
 
         const ext = platform === "win32" ? "zip" : "tar.gz"
 
-        assetName = `lua-language-server-${release.tag_name}-${lualsPlatform}-${lualsArch}.${ext}`
+        assetName = `lua-language-server-${tag}-${lualsPlatform}-${lualsArch}.${ext}`
 
         const supportedCombos = [
           "darwin-arm64.tar.gz",
@@ -1463,14 +1403,7 @@ export namespace LSPServer {
           return
         }
 
-        const asset = release.assets.find((a: any) => a.name === assetName)
-        if (!asset) {
-          log.error(`Could not find asset ${assetName} in latest lua-language-server release`)
-          return
-        }
-
-        const downloadUrl = asset.browser_download_url
-        const downloadResponse = await Http.fetch(downloadUrl)
+        const downloadResponse = await Http.fetch(Release.asset("LuaLS/lua-language-server", tag, assetName))
         if (!downloadResponse.ok) {
           log.error("Failed to download lua-language-server")
           return
@@ -1776,19 +1709,9 @@ export namespace LSPServer {
         if (Flag.CYXCODE_DISABLE_LSP_DOWNLOAD) return
         log.info("downloading texlab from GitHub releases")
 
-        const response = await Http.fetch("https://api.github.com/repos/latex-lsp/texlab/releases/latest")
-        if (!response.ok) {
+        const tag = await Release.latest("latex-lsp/texlab")
+        if (!tag) {
           log.error("Failed to fetch texlab release info")
-          return
-        }
-
-        const release = (await response.json()) as {
-          tag_name?: string
-          assets?: { name?: string; browser_download_url?: string }[]
-        }
-        const version = release.tag_name?.replace("v", "")
-        if (!version) {
-          log.error("texlab release did not include a version tag")
           return
         }
 
@@ -1800,14 +1723,7 @@ export namespace LSPServer {
         const ext = platform === "win32" ? "zip" : "tar.gz"
         const assetName = `texlab-${texArch}-${texPlatform}.${ext}`
 
-        const assets = release.assets ?? []
-        const asset = assets.find((a) => a.name === assetName)
-        if (!asset?.browser_download_url) {
-          log.error(`Could not find asset ${assetName} in texlab release`)
-          return
-        }
-
-        const downloadResponse = await Http.fetch(asset.browser_download_url)
+        const downloadResponse = await Http.fetch(Release.asset("latex-lsp/texlab", tag, assetName))
         if (!downloadResponse.ok) {
           log.error("Failed to download texlab")
           return
@@ -1975,15 +1891,10 @@ export namespace LSPServer {
         if (Flag.CYXCODE_DISABLE_LSP_DOWNLOAD) return
         log.info("downloading tinymist from GitHub releases")
 
-        const response = await Http.fetch("https://api.github.com/repos/Myriad-Dreamin/tinymist/releases/latest")
-        if (!response.ok) {
+        const tag = await Release.latest("Myriad-Dreamin/tinymist")
+        if (!tag) {
           log.error("Failed to fetch tinymist release info")
           return
-        }
-
-        const release = (await response.json()) as {
-          tag_name?: string
-          assets?: { name?: string; browser_download_url?: string }[]
         }
 
         const platform = process.platform
@@ -2006,14 +1917,7 @@ export namespace LSPServer {
 
         const assetName = `tinymist-${tinymistArch}-${tinymistPlatform}.${ext}`
 
-        const assets = release.assets ?? []
-        const asset = assets.find((a) => a.name === assetName)
-        if (!asset?.browser_download_url) {
-          log.error(`Could not find asset ${assetName} in tinymist release`)
-          return
-        }
-
-        const downloadResponse = await Http.fetch(asset.browser_download_url)
+        const downloadResponse = await Http.fetch(Release.asset("Myriad-Dreamin/tinymist", tag, assetName))
         if (!downloadResponse.ok) {
           log.error("Failed to download tinymist")
           return
