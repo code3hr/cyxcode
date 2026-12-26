@@ -50,7 +50,7 @@ For what is learned: `/remember`, `/correct`, `/learn-patterns` and `/dream`. Se
 | `cyxcode wiki` | Work with project notes |
 | `cyxcode watch` | See activity and rules |
 | `cyxcode community` | Add packs of known errors made by others |
-| `cyxcode mcp` | Connect extra tools |
+| `cyxcode mcp` | Connect extra tools and documents |
 | `cyxcode github install` | Set up [CyxCode on GitHub](/docs/github) |
 | `cyxcode upgrade` | Update |
 | `cyxcode uninstall` | Remove |

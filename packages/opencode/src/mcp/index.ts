@@ -325,8 +325,21 @@ export namespace MCP {
     return commands
   }
 
+  /** Reads a list to its end. Stops at 50 pages, in case a server never says that it is done. */
+  async function pages<T>(
+    get: (params?: { cursor: string }) => Promise<{ items: T[]; next?: string }>,
+    cursor?: string,
+    left = 50,
+  ): Promise<T[]> {
+    const page = await get(cursor ? { cursor } : undefined)
+    if (!page.next || page.next === cursor || left === 1) return page.items
+    return [...page.items, ...(await pages(get, page.next, left - 1))]
+  }
+
   async function fetchResourcesForClient(clientName: string, client: Client) {
-    const resources = await client.listResources().catch((e) => {
+    const resources = await pages((cursor) =>
+      client.listResources(cursor).then((page) => ({ items: page.resources, next: page.nextCursor })),
+    ).catch((e) => {
       log.error("failed to get resources", { clientName, error: e.message })
       return undefined
     })
@@ -338,7 +351,7 @@ export namespace MCP {
     const commands: Record<string, ResourceInfo & { client: string }> = {}
     const escaped = clientName.replaceAll("%", "%25").replaceAll(":", "%3A")
 
-    for (const resource of resources.resources) {
+    for (const resource of resources) {
       const key = escaped + ":" + resource.uri
 
       commands[key] = { ...resource, client: clientName }
@@ -347,7 +360,9 @@ export namespace MCP {
   }
 
   async function fetchResourceTemplatesForClient(clientName: string, client: Client) {
-    const templates = await client.listResourceTemplates().catch((e) => {
+    const templates = await pages((cursor) =>
+      client.listResourceTemplates(cursor).then((page) => ({ items: page.resourceTemplates, next: page.nextCursor })),
+    ).catch((e) => {
       log.error("failed to get resource templates", { clientName, error: e.message })
       return undefined
     })
@@ -359,7 +374,7 @@ export namespace MCP {
     const commands: Record<string, ResourceTemplateInfo & { client: string }> = {}
     const escaped = clientName.replaceAll("%", "%25").replaceAll(":", "%3A")
 
-    for (const template of templates.resourceTemplates) {
+    for (const template of templates) {
       const key = escaped + ":" + template.uriTemplate
       commands[key] = { ...template, client: clientName }
     }
@@ -854,31 +869,23 @@ export namespace MCP {
     return result
   }
 
-  export async function readResource(clientName: string, resourceUri: string) {
-    const clientsSnapshot = await clients()
-    const client = clientsSnapshot[clientName]
+  /** The connected servers that offer resources. */
+  export async function shelves() {
+    const s = await state()
+    return Object.entries(await clients()).flatMap(([name, client]) =>
+      s.status[name]?.status === "connected" && client.getServerCapabilities()?.resources ? [name] : [],
+    )
+  }
 
-    if (!client) {
-      log.warn("client not found for prompt", {
-        clientName: clientName,
-      })
-      return undefined
-    }
-
-    const result = await client
-      .readResource({
-        uri: resourceUri,
-      })
-      .catch((e) => {
-        log.error("failed to get prompt from MCP server", {
-          clientName: clientName,
-          resourceUri: resourceUri,
-          error: e.message,
-        })
-        return undefined
-      })
-
-    return result
+  export async function readResource(clientName: string, uri: string, signal?: AbortSignal) {
+    const client = (await clients())[clientName]
+    if (!client) throw new Error(`MCP server "${clientName}" is not connected`)
+    const cfg = await Config.get()
+    const entry = cfg.mcp?.[clientName]
+    return client.readResource(
+      { uri },
+      { signal, timeout: (entry && isMcpConfigured(entry) ? entry.timeout : undefined) ?? cfg.experimental?.mcp_timeout },
+    )
   }
 
   /**

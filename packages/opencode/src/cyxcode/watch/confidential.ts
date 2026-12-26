@@ -33,7 +33,7 @@ const masked = /\[REDACTED:\w+:\d+\]/g
 const writes = ["write", "edit", "multiedit", "apply_patch"]
 // The one in the notes below.
 const EXAMPLE = "0123456789"
-const network = ["webfetch", "websearch", "codesearch", "task"]
+const network = ["webfetch", "websearch", "codesearch", "task", "list_mcp_resources", "read_mcp_resource"]
 
 const files = new Map<string, File>()
 // What the user typed as a password or key in a session, and its stand-in.

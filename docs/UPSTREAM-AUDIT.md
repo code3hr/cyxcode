@@ -47,8 +47,6 @@ The pending table below is still the backlog for the reasoning, Cloudflare, Code
 | Check the Claude changes against the live API | Needs a valid API key; so far only a local stand-in was used |
 | Cloudflare gateway routing | Needs a Cloudflare AI Gateway account to test |
 | OpenAI pro and fast modes as separate models | Optional; no one has asked for it |
-| A tool that lets the model read MCP resources | Not started; resources can only be attached by the user |
-| Confidential list as a form in the dashboard | It can only be edited as raw text |
 | Windows sandbox | Waits for a normal release of Git for Windows 2.98 |
 
 ### Pending upstream work

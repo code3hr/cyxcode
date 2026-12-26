@@ -14,6 +14,8 @@ import { WebFetchTool } from "./webfetch"
 import { WriteTool } from "./write"
 import { InvalidTool } from "./invalid"
 import { SkillTool } from "./skill"
+import { ResourceTools } from "./resource"
+import { MCP } from "../mcp"
 import { NmapTool } from "../pentest/nmap-tool"
 import { SecToolsTool } from "../pentest/sectools"
 import { ReportTool } from "../pentest/report-tool"
@@ -150,6 +152,7 @@ export namespace ToolRegistry {
           CodeSearchTool,
           VulnScanTool,
           SkillTool,
+          ...ResourceTools,
           ApplyPatchTool,
           ...(Flag.CYXCODE_EXPERIMENTAL_LSP_TOOL ? [LspTool] : []),
           ...(cfg.experimental?.batch_tool === true ? [BatchTool] : []),
@@ -180,6 +183,7 @@ export namespace ToolRegistry {
       ) {
         const state = yield* InstanceState.get(cache)
         const allTools = yield* Effect.promise(() => all(state.custom))
+        const shelves = yield* Effect.promise(() => MCP.shelves())
         return yield* Effect.promise(() =>
           Promise.all(
             allTools
@@ -188,6 +192,8 @@ export namespace ToolRegistry {
                 if (tool.id === "codesearch" || tool.id === "websearch") {
                   return model.providerID === ProviderID.opencode || Flag.CYXCODE_ENABLE_EXA
                 }
+
+                if (ResourceTools.some((item) => item.id === tool.id)) return shelves.length > 0
 
                 // use apply tool in same format as codex
                 const usePatch =

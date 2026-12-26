@@ -1323,9 +1323,6 @@ export namespace SessionPrompt {
 
             try {
               const resourceContent = await MCP.readResource(clientName, uri)
-              if (!resourceContent) {
-                throw new Error(`Resource not found: ${clientName}/${uri}`)
-              }
 
               // Handle different content types
               const contents = Array.isArray(resourceContent.contents)
