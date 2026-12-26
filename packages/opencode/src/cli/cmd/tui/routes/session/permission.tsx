@@ -413,10 +413,15 @@ export function PermissionPrompt(props: { request: PermissionRequest }) {
 
             if (permission === "remember") {
               const meta = props.request.metadata ?? {}
-              const rule = meta["kind"] === "rule"
+              const title =
+                meta["kind"] === "fix"
+                  ? "Keep this fix for next time"
+                  : meta["kind"] === "rule"
+                    ? "Follow this rule from now on"
+                    : "Remember this"
               return {
                 icon: "✦",
-                title: rule ? "Follow this rule from now on" : "Keep this fix for next time",
+                title: meta["everywhere"] ? `${title}, in every project` : title,
                 body: (
                   <box paddingLeft={1}>
                     <text fg={theme.text}>{String(meta["text"] ?? "")}</text>

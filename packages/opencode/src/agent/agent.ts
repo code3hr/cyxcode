@@ -87,8 +87,8 @@ export namespace Agent {
             doom_loop: "ask",
             // Running a command outside the sandbox
             sandbox: "ask",
-            // Rules and fixes steer every later session, so the user confirms them.
-            remember: { "*": "allow", rule: "ask", fix: "ask" },
+            // Rules and fixes steer every later session, so the user confirms them. So does anything kept for all projects.
+            remember: { "*": "allow", rule: "ask", fix: "ask", everywhere: "ask" },
             external_directory: {
               "*": "ask",
               ...Object.fromEntries(whitelistedDirs.map((dir) => [dir, "allow"])),

@@ -1,9 +1,9 @@
 ---
-description: Quick error diagnosis using a lightweight model
-model: anthropic/claude-3-5-haiku-latest
-subtask: true
+description: Explain the last failed command in a few lines
 ---
 
-Look at the most recent bash tool output that failed.
-State the problem and fix in 2-3 lines max.
-Show the corrected command if applicable.
+Look at the most recent command output that failed.
+State the problem and the fix in 2-3 lines.
+Show the corrected command if there is one. Do not run it.
+
+$ARGUMENTS

@@ -677,13 +677,18 @@ function App(props: { onSnapshot?: () => Promise<string[]> }) {
       },
       onSelect: async () => {
         dialog.clear()
-        const { initProjectFromTUI } = await import("@/cyxcode/cyxinit")
-        const result = await initProjectFromTUI()
-        if (result.success) {
-          toast.show({ variant: "info", message: result.message, duration: 3000 })
-        } else {
-          toast.show({ variant: "warning", message: result.message, duration: 3000 })
-        }
+        const { create } = await import("@/cyxcode/cyxinit")
+        await create(process.cwd()).then(
+          (result) => {
+            if (!result) return toast.show({ variant: "warning", message: ".cyxcode/ already exists" })
+            const count = result.report?.totalFiles ?? 0
+            toast.show({
+              variant: "info",
+              message: count > 0 ? `Created .cyxcode/ (copied ${count} files from .opencode/)` : "Created .cyxcode/",
+            })
+          },
+          (err) => toast.error(err),
+        )
       },
       category: "System",
     },
@@ -691,7 +696,7 @@ function App(props: { onSnapshot?: () => Promise<string[]> }) {
       title: "Open docs",
       value: "docs.open",
       onSelect: () => {
-        open("https://github.com/code3hr/cyxcode/tree/dev/docs").catch(() => {})
+        open("https://cyxcode.cyxwiz.ai/docs").catch(() => {})
         dialog.clear()
       },
       category: "System",

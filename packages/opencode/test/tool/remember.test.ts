@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test"
 import type { Tool } from "../../src/tool/tool"
+import fs from "fs/promises"
+import path from "path"
 import { Agent } from "../../src/agent/agent"
 import { Instance } from "../../src/project/instance"
 import { Permission } from "../../src/permission"
@@ -64,6 +66,23 @@ describe("tool.remember", () => {
       expect((await Corrections.all()).map((item) => item.rule)).toEqual(["Always use bun, never npm"])
     }))
 
+  test("keeps a rule and a fact for every project, after asking", () =>
+    run(async (tool) => {
+      await tool.execute({ kind: "rule", text: "Keep answers under three lines", everywhere: true }, ctx)
+      await tool.execute({ kind: "memory", text: "This computer has no Docker.", tags: ["docker"], everywhere: true }, ctx)
+      expect(asked).toEqual(["everywhere", "everywhere"])
+      expect((await Memory.readIndex()).entries).toHaveLength(0)
+      await using other = await tmpdir({ git: true })
+      await Instance.provide({
+        directory: other.path,
+        fn: async () => expect(await Corrections.forSystemPrompt()).toEqual([expect.stringContaining("Keep answers under three lines")]),
+      })
+      expect(await Bun.file(path.join(CyxPaths.globalMemoryDir(), "index.json")).text()).toContain("no Docker")
+      await Promise.all(
+        [CyxPaths.globalMemoryDir(), CyxPaths.globalCorrectionsDir()].map((dir) => fs.rm(dir, { recursive: true })),
+      )
+    }))
+
   test("saves nothing when the user says no", () =>
     run(async (tool) => {
       const no = { ...ctx, ask: async () => Promise.reject(new Error("rejected")) }
@@ -81,7 +100,7 @@ describe("tool.remember", () => {
     run(async () => {
       const build = (await Agent.get("build"))!
       const act = (kind: string, rules = build.permission) => Permission.evaluate("remember", kind, rules).action
-      expect([act("memory"), act("rule"), act("fix")]).toEqual(["allow", "ask", "ask"])
+      expect(["memory", "rule", "fix", "everywhere"].map((kind) => act(kind))).toEqual(["allow", "ask", "ask", "ask"])
       expect(act("memory", (await Agent.get("general"))!.permission)).toBe("deny")
       expect(act("memory", (await Agent.get("explore"))!.permission)).toBe("deny")
     }))

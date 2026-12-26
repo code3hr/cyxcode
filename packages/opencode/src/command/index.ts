@@ -9,7 +9,7 @@ import { ConfigMarkdown } from "../config/markdown"
 import { MCP } from "../mcp"
 import { Skill } from "../skill"
 import { Log } from "../util/log"
-import { CyxCommands } from "../cyxcode/commands-builtin"
+import { CyxCommands, copied } from "../cyxcode/commands-builtin"
 import PROMPT_INITIALIZE from "./template/initialize.txt"
 import PROMPT_REVIEW from "./template/review.txt"
 
@@ -125,6 +125,7 @@ export namespace Command {
         }
 
         for (const [name, command] of Object.entries(cfg.command ?? {})) {
+          if (copied(name, command)) continue
           commands[name] = {
             name,
             agent: command.agent,

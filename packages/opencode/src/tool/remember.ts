@@ -25,26 +25,34 @@ export const RememberTool = Tool.define("remember", {
       .max(600)
       .describe("memory: the fact and why it matters. rule: the rule. fix: the exact error line that was printed."),
     command: z.string().max(200).optional().describe("fix only: the command that solved it"),
+    everywhere: z
+      .boolean()
+      .optional()
+      .describe("memory and rule only: keep it for all the user's projects. Only when the user said so. The user confirms it."),
     tags: z.array(z.string()).max(8).optional().describe("memory only: words that will come up when it is needed"),
   }),
   async execute(params, ctx) {
     if (await Confidential.marked(ctx.sessionID))
       throw new Error("This session contains confidential material, and what is saved here is shown to every model.")
     if (params.kind === "fix" && !params.command) throw new Error("A fix needs the command that solved it.")
+    if (params.kind === "fix" && params.everywhere) throw new Error("A fix is saved for one project.")
+    const scope = params.everywhere ? "global" : "project"
+    const place = params.everywhere ? "every project" : "this project"
+    const action = params.everywhere ? "everywhere" : params.kind
     const text = Secrets.redact(params.text.trim()).content
     const command = params.command?.trim()
     const saved = (output: string) => ({ title: text, output, metadata: { kind: params.kind } })
 
     await ctx.ask({
       permission: "remember",
-      patterns: [params.kind],
-      always: [params.kind],
-      metadata: { kind: params.kind, text, command },
+      patterns: [action],
+      always: [action],
+      metadata: { kind: params.kind, text, command, everywhere: params.everywhere },
     })
 
     if (params.kind === "rule") {
-      await Corrections.add(text)
-      return saved("Saved. Every later session in this project follows this rule.")
+      await Corrections.add(text, "explicit", scope)
+      return saved(`Saved. Every later session in ${place} follows this rule.`)
     }
 
     if (params.kind === "fix") {
@@ -64,7 +72,7 @@ export const RememberTool = Tool.define("remember", {
       .replace(/[^a-z0-9]+/g, "-")
       .slice(0, 48)
       .replace(/^-+|-+$/g, "")
-    await Memory.save(id || `note-${Date.now()}`, params.tags ?? [], text.split(/(?<=[.!?])\s/)[0].slice(0, 160), text)
-    return saved("Saved to the project's memory.")
+    await Memory.save(id || `note-${Date.now()}`, params.tags ?? [], text.split(/(?<=[.!?])\s/)[0].slice(0, 160), text, scope)
+    return saved(`Saved to the memory of ${place}.`)
   },
 })

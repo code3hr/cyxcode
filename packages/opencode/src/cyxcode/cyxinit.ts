@@ -1,173 +1,90 @@
 /**
- * CyxCode Init for TUI
+ * Creates CyxCode's folder: `.cyxcode/` in a project, `~/.cyxcode/` for every project.
  *
- * Simplified init logic callable from within the TUI.
- * Creates .cyxcode/ directory structure without CLI output.
+ * Used by `cyxcode init` and by `/cyxinit` in the TUI.
  */
 
 import fs from "fs/promises"
 import path from "path"
 import { CyxPaths } from "./paths"
 import { DefaultSkills } from "./default-skills"
-
-type InitResult = {
-  success: boolean
-  message: string
-  created?: string[]
-}
-
-type ProjectType = "node" | "rust" | "go" | "python" | "java" | "unknown"
-
-async function detectProjectType(dir: string): Promise<ProjectType> {
-  const checks: Array<{ files: string[]; type: ProjectType }> = [
-    { files: ["package.json"], type: "node" },
-    { files: ["Cargo.toml"], type: "rust" },
-    { files: ["go.mod"], type: "go" },
-    { files: ["pyproject.toml", "requirements.txt"], type: "python" },
-    { files: ["build.gradle", "pom.xml"], type: "java" },
-  ]
-
-  for (const check of checks) {
-    for (const file of check.files) {
-      try {
-        await fs.access(path.join(dir, file))
-        return check.type
-      } catch {}
-    }
-  }
-
-  return "unknown"
-}
-
-async function ensureDirs(base: string, dirs: string[]): Promise<string[]> {
-  const created: string[] = []
-  for (const dir of dirs) {
-    const full = path.join(base, dir)
-    try {
-      await fs.access(full)
-    } catch {
-      await fs.mkdir(full, { recursive: true })
-      created.push(dir)
-    }
-  }
-  return created
-}
+import { CyxMigration } from "./migration"
+import { Filesystem } from "../util/filesystem"
 
 /** Local state that must not be committed: history, telemetry with prompts, the memory key, and recall text. */
 export const PRIVATE = ["history/", "stats.json", "recall.db*", "cyxwatch/*", "!cyxwatch/policy.json", ""].join("\n")
 
-async function ensureGitignoreEntry(gitignorePath: string, entry: string): Promise<boolean> {
-  let content = ""
-  try {
-    content = await fs.readFile(gitignorePath, "utf-8")
-  } catch {}
-
-  if (content.split("\n").some(line => line.trim() === entry)) {
-    return false
-  }
-
-  const newContent = content.endsWith("\n") || content === ""
-    ? content + entry + "\n"
-    : content + "\n" + entry + "\n"
-  await fs.writeFile(gitignorePath, newContent)
-  return true
+const KINDS = {
+  node: ["package.json"],
+  rust: ["Cargo.toml"],
+  go: ["go.mod"],
+  python: ["pyproject.toml", "requirements.txt"],
+  java: ["build.gradle", "pom.xml"],
 }
 
-/**
- * Initialize .cyxcode/ in the current project directory.
- * Called from the TUI /init command.
- */
-export async function initProjectFromTUI(): Promise<InitResult> {
-  const dir = process.cwd()
-  const cyxDir = path.join(dir, ".cyxcode")
-
-  // Check if already initialized
-  try {
-    await fs.access(cyxDir)
-    return {
-      success: false,
-      message: ".cyxcode/ already exists",
-    }
-  } catch {}
-
-  try {
-    // Create directory structure
-    const subdirs = [
-      "history",
-      "history/commits",
-      "history/corrections",
-      "memory",
-      "wiki",
-      "codegraph",
-      "patterns",
-      "skills",
-      "agent",
-      "command",
-    ]
-
-    await fs.mkdir(cyxDir, { recursive: true })
-    const created = await ensureDirs(cyxDir, subdirs)
-
-    // Detect project type
-    const projectType = await detectProjectType(dir)
-
-    // Write config.json
-    const config = {
-      version: 1,
-      projectType,
-      created: new Date().toISOString(),
-    }
-    await fs.writeFile(path.join(cyxDir, "config.json"), JSON.stringify(config, null, 2) + "\n")
-
-    // Write .cyxcode/.gitignore
-    await fs.writeFile(
-      path.join(cyxDir, ".gitignore"),
-      PRIVATE,
-    )
-
-    // Add to project .gitignore
-    const rootGitignore = path.join(dir, ".gitignore")
-    await ensureGitignoreEntry(rootGitignore, ".cyxcode/history/")
-    const seeded = await DefaultSkills.seed(cyxDir)
-
-    // Invalidate path cache
-    CyxPaths.invalidateCache()
-
-    // Run migration if needed
-    let migrated = 0
-    try {
-      const { CyxMigration } = await import("./migration")
-      if (await CyxMigration.needsMigration(dir)) {
-        const report = await CyxMigration.migrate(dir)
-        migrated = report.totalFiles
-      }
-    } catch {}
-
-    // Download bundled commands from GitHub
-    let downloaded = 0
-    try {
-      const { CommandsDownload } = await import("./commands-download")
-      const result = await CommandsDownload.downloadAll()
-      downloaded = result.downloaded
-    } catch {}
-
-    const message = migrated > 0
-      ? `Initialized .cyxcode/ (migrated ${migrated} files)`
-      : downloaded > 0
-      ? `Initialized .cyxcode/ (${downloaded} commands downloaded)`
-      : seeded > 0
-      ? `Initialized .cyxcode/ (default skill installed)`
-      : `Initialized .cyxcode/ (${projectType} project)`
-
-    return {
-      success: true,
-      message,
-      created: [".cyxcode/", ...created.map(d => `.cyxcode/${d}/`)],
-    }
-  } catch (err) {
-    return {
-      success: false,
-      message: `Init failed: ${err instanceof Error ? err.message : String(err)}`,
-    }
+export async function kind(dir: string) {
+  for (const [name, files] of Object.entries(KINDS)) {
+    const found = await Promise.all(files.map((file) => Filesystem.exists(path.join(dir, file))))
+    if (found.includes(true)) return name
   }
+  return "unknown"
+}
+
+/** Makes the folders that are not there yet, and returns those. */
+async function folders(base: string, names: string[]) {
+  const made = await Promise.all(
+    names.map(async (name) => {
+      if (await Filesystem.exists(path.join(base, name))) return
+      await fs.mkdir(path.join(base, name), { recursive: true })
+      return name
+    }),
+  )
+  return made.filter((name) => name !== undefined)
+}
+
+async function ignore(file: string, entry: string) {
+  const text = (await Filesystem.exists(file)) ? await fs.readFile(file, "utf-8") : ""
+  if (text.split("\n").some((line) => line.trim() === entry)) return
+  await fs.writeFile(file, text + (text === "" || text.endsWith("\n") ? "" : "\n") + entry + "\n")
+}
+
+/** Creates `.cyxcode/` in a project. Returns nothing if it is already there. */
+export async function create(dir: string, migrate = true) {
+  const root = path.join(dir, ".cyxcode")
+  if (await Filesystem.exists(root)) return
+
+  const made = await folders(root, [
+    "history/commits",
+    "history/corrections",
+    "memory",
+    "wiki",
+    "codegraph",
+    "patterns",
+    "skills",
+    "agent",
+    "command",
+  ])
+  const type = await kind(dir)
+  await fs.writeFile(
+    path.join(root, "config.json"),
+    JSON.stringify({ version: 1, projectType: type, created: new Date().toISOString() }, null, 2) + "\n",
+  )
+  await fs.writeFile(path.join(root, ".gitignore"), PRIVATE)
+  await ignore(path.join(dir, ".gitignore"), ".cyxcode/history/")
+  const skills = await DefaultSkills.seed(root)
+  const report = migrate && (await CyxMigration.needsMigration(dir)) ? await CyxMigration.migrate(dir) : undefined
+
+  CyxPaths.invalidateCache()
+  return { root, made, type, skills, report }
+}
+
+/** Creates `~/.cyxcode/`, which holds what applies to every project. */
+export async function createGlobal() {
+  const root = CyxPaths.globalDir()
+  const made = await folders(root, ["corrections", "memory", "patterns", "community", "skills"])
+  const skills = await DefaultSkills.seed(root)
+  const file = CyxPaths.globalConfigPath()
+  if (!(await Filesystem.exists(file)))
+    await fs.writeFile(file, JSON.stringify({ version: 1, created: new Date().toISOString() }, null, 2) + "\n")
+  return { root, made, skills }
 }

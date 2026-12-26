@@ -275,9 +275,6 @@ for (const item of targets) {
   await fs.promises.cp(path.join(dir, "src", "cyxcode", "default-skills"), path.join(dir, "dist", name, "bin", "default-skills"), {
     recursive: true,
   })
-  await fs.promises.cp(path.join(dir, "src", "cyxcode", "commands"), path.join(dir, "dist", name, "bin", "commands"), {
-    recursive: true,
-  })
 
   // Smoke test: only run if binary is for current platform
   if (item.os === process.platform && item.arch === process.arch && !item.abi) {

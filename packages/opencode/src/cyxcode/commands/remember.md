@@ -2,26 +2,11 @@
 description: Save a memory about this project for future sessions
 ---
 
-The user wants to save something to CyxCode's project memory system.
-
-Save the user's message as a memory file in `.opencode/memory/`.
-
-1. Read the existing `.opencode/memory/index.json` (create if missing with `{"version": 1, "entries": []}`)
-2. Generate an `id` from the content (lowercase, hyphens, max 40 chars)
-3. Extract tags: file names, technology keywords, significant words
-4. Write the memory content to `.opencode/memory/{id}.md` (1-5 lines max, be concise)
-5. Add an entry to `index.json`:
-   ```json
-   {
-     "id": "the-id",
-     "file": "the-id.md",
-     "tags": ["tag1", "tag2"],
-     "summary": "one line summary",
-     "created": "YYYY-MM-DD",
-     "accessed": "YYYY-MM-DD",
-     "accessCount": 0
-   }
-   ```
-6. Confirm what was saved
+Save this with the `remember` tool, kind `memory`:
 
 $ARGUMENTS
+
+Write it as one short note that makes sense on its own, including why it matters when that is known. Give it a few tags: file names, technologies, and words that will come up when it is needed. If it starts with `--global`, leave that word out and set `everywhere`.
+
+If nothing is written above, save the most useful thing this session taught you about the project.
+Then confirm in one line what was saved.

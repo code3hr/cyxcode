@@ -23,7 +23,7 @@ Then perform these consolidation steps:
 
 **Validate**: Remove memory entries whose `.md` files don't exist. Remove learned patterns with invalid regex. Check if file paths referenced in memory tags still exist — flag stale entries.
 
-**Summarize stats**: Read `cyxcode-stats.json` and report:
+**Summarize stats**: Report from the stats file:
 - Total pattern matches / misses / hit rate
 - Tokens saved lifetime
 - Number of sessions tracked

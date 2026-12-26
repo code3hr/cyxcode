@@ -1,9 +1,8 @@
 ---
-description: "find issue(s) on github"
-model: opencode/claude-haiku-4-5
+description: Find issues of this project on GitHub
 ---
 
-Search through existing issues in code3hr/cyxcode using the gh cli to find issues matching this query:
+Use the gh cli to search the issues of the GitHub project this folder belongs to, open and closed. If its `origin` remote is a fork, search the project it was forked from too. Look for issues matching:
 
 $ARGUMENTS
 
@@ -14,10 +13,10 @@ Consider:
 3. Related functionality or components
 4. Similar feature requests
 
-Please list any matching issues with:
+For each match, list:
 
-- Issue number and title
-- Brief explanation of why it matches the query
-- Link to the issue
+- Issue number, title and whether it is open
+- Why it matches
+- The link
 
-If no clear matches are found, say so.
+If nothing clearly matches, say so.

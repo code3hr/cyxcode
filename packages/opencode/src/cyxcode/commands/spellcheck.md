@@ -1,5 +1,7 @@
 ---
-description: spellcheck all markdown file changes
+description: Check the spelling of changed Markdown files
 ---
 
-Look at all the unstaged changes to markdown (.md, .mdx) files, pull out the lines that have changed, and check for spelling and grammar errors.
+Look at the uncommitted changes to Markdown files (.md, .mdx), including new files. Check the changed lines for spelling and grammar mistakes and list them with a correction. Do not change the files unless the user asks for it.
+
+$ARGUMENTS

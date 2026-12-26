@@ -1,37 +1,29 @@
 ---
-description: git commit and push
-model: opencode/kimi-k2.5
+description: Commit the changes and push them
 subtask: true
 ---
 
-commit and push
+Commit and push.
 
-make sure it includes a prefix like
-docs:
-tui:
-core:
-ci:
-ignore:
-wip:
+- Follow the style of this project's recent commit messages, listed below.
+- Say why the change was made from a user's point of view, not only what was edited. Be specific: no messages like "improved experience".
+- Leave out files that look like secrets or generated output, and say so.
+- If there are conflicts, do not fix them. Tell the user.
 
-For anything in the packages/web use the docs: prefix.
+$ARGUMENTS
 
-prefer to explain WHY something was done from an end user perspective instead of
-WHAT was done.
+## Recent commits
 
-do not do generic messages like "improved agent experience" be very specific
-about what user facing changes were made
+!`git log --oneline -10`
 
-if there are conflicts DO NOT FIX THEM. notify me and I will fix them
-
-## GIT DIFF
+## git diff
 
 !`git diff`
 
-## GIT DIFF --cached
+## git diff --cached
 
 !`git diff --cached`
 
-## GIT STATUS --short
+## git status --short
 
 !`git status --short`

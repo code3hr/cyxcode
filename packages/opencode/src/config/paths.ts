@@ -24,17 +24,17 @@ export namespace ConfigPaths {
       Global.Path.config,
       ...(!Flag.CYXCODE_DISABLE_PROJECT_CONFIG
         ? [
-            // .cyxcode takes precedence over .opencode
+            // Later folders override earlier ones: .cyxcode takes precedence over .opencode
             ...(await Array.fromAsync(
               Filesystem.up({
-                targets: [".cyxcode"],
+                targets: [".opencode"],
                 start: directory,
                 stop: worktree,
               }),
             )),
             ...(await Array.fromAsync(
               Filesystem.up({
-                targets: [".opencode"],
+                targets: [".cyxcode"],
                 start: directory,
                 stop: worktree,
               }),
@@ -43,14 +43,14 @@ export namespace ConfigPaths {
         : []),
       ...(await Array.fromAsync(
         Filesystem.up({
-          targets: [".cyxcode"],
+          targets: [".opencode"],
           start: Global.Path.home,
           stop: Global.Path.home,
         }),
       )),
       ...(await Array.fromAsync(
         Filesystem.up({
-          targets: [".opencode"],
+          targets: [".cyxcode"],
           start: Global.Path.home,
           stop: Global.Path.home,
         }),
