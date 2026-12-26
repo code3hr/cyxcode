@@ -23,7 +23,7 @@ const list = Tool.define("list_mcp_resources", {
       shown(item.uriTemplate),
     )
     return {
-      title: params.server ?? "",
+      title: names.join(", "),
       metadata: { count: resources.length + templates.length },
       output: [
         `Resources (${resources.length}):`,

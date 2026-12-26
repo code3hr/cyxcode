@@ -25,7 +25,7 @@ async function run(url: string, model?: string) {
   })
   const home = path.join(tmp.path, "home")
   const child = Bun.spawn(
-    [process.execPath, "run", "--conditions=browser", path.resolve(import.meta.dir, "../../src/index.ts"), "run", "--dir", tmp.path, "hi"],
+    [process.execPath, "run", "--conditions=browser", path.resolve(import.meta.dir, "../../src/index.ts"), "run", "--dir", tmp.path, 'say "hi" to me'],
     {
       cwd: path.resolve(import.meta.dir, "../.."),
       stdin: "ignore",
@@ -51,12 +51,15 @@ async function run(url: string, model?: string) {
   return { code, text: stdout + stderr }
 }
 
-test("run reports a failed answer to the shell", async () => {
+test("run sends the message as typed, and reports a failed answer to the shell", async () => {
+  const sent: unknown[] = []
   using server = Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
     fetch: async (req): Promise<Response> => {
-      if ((await req.json()).model === "refused")
+      const body = await req.json()
+      sent.push(...body.messages.filter((item: { role: string }) => item.role === "user"))
+      if (body.model === "refused")
         return Response.json({ error: { message: "not allowed here", type: "invalid_request_error" } }, { status: 400 })
       return new Response(chunk({ role: "assistant", content: "fine" }, null) + chunk({}, "stop") + "data: [DONE]\n\n", {
         headers: { "Content-Type": "text/event-stream" },
@@ -67,6 +70,7 @@ test("run reports a failed answer to the shell", async () => {
   const good = await run(url, "good")
   expect(good.text).toContain("fine")
   expect(good.code).toBe(0)
+  expect(sent).toContainEqual({ role: "user", content: 'say "hi" to me' })
   const refused = await run(url, "refused")
   expect(refused.text).toContain("not allowed here")
   expect(refused.code).toBe(1)

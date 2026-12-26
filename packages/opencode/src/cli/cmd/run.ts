@@ -217,6 +217,8 @@ function normalizePath(input?: string) {
   return input
 }
 
+const quote = (word: string) => (word.includes(" ") ? `"${word.replace(/"/g, '\\"')}"` : word)
+
 export const RunCommand = cmd({
   command: "run [message..]",
   describe: "run cyxcode with a message",
@@ -299,9 +301,9 @@ export const RunCommand = cmd({
       })
   },
   handler: async (args) => {
-    let message = [...args.message, ...(args["--"] || [])]
-      .map((arg) => (arg.includes(" ") ? `"${arg.replace(/"/g, '\\"')}"` : arg))
-      .join(" ")
+    const words = [...args.message, ...(args["--"] || [])]
+    // Quotes only keep the arguments of a command apart. In a question the model would read them.
+    const typed = (args.command && words.length > 1 ? words.map(quote) : words).join(" ")
 
     const directory = (() => {
       if (!args.dir) return undefined
@@ -337,7 +339,7 @@ export const RunCommand = cmd({
       }
     }
 
-    if (!process.stdin.isTTY) message += "\n" + (await Bun.stdin.text())
+    const message = [typed, process.stdin.isTTY ? "" : await Bun.stdin.text()].filter(Boolean).join("\n")
 
     if (message.trim().length === 0 && !args.command) {
       UI.error("You must provide a message or a command")
