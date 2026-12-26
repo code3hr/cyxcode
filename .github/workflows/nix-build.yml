@@ -6,7 +6,7 @@ name: nix-build
 on:
   push:
     branches: [dev]
-    paths: [bun.lock, flake.nix, flake.lock, "nix/**", "patches/**", .github/workflows/nix-build.yml]
+    paths: ["**/bun.lock", flake.nix, flake.lock, "nix/**", "patches/**", .github/workflows/nix-build.yml]
   workflow_dispatch:
 
 concurrency:
