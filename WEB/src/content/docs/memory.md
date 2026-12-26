@@ -28,9 +28,11 @@ From version 3.2.2, CyxCode also saves useful things by itself while it works. T
 
 Rules and fixes steer every later session, so you confirm them. A memory is only a note.
 
+All of this belongs to one project. From version 3.5.0 you can add "in every project" to a request, and CyxCode keeps it for all of them, after asking you.
+
 ## Errors it already knows
 
-When a command fails, CyxCode first checks the errors it knows on your computer: 136 are built in, and the ones it learned with you are added. If one matches, the fix is known and the model does not have to work it out again.
+When a command fails, CyxCode first checks the errors it knows on your computer: about 150 are built in, and the ones it learned with you are added. If one matches, the fix is known and the model does not have to work it out again.
 
 ## See and delete what is kept
 
@@ -59,4 +61,4 @@ Use `"deny"` instead of `"ask"` to turn this kind of saving off.
 
 ## By hand
 
-You do not need these, but they exist: `/remember` saves a note and `/correct` saves a rule (add `--global` to keep it for every project), `/learn-patterns` reviews errors that could be learned, and `/dream` tidies up what has been collected.
+You do not need these, but they exist: `/remember` saves a note and `/correct` saves a rule, `/learn-patterns` reviews errors that could be learned, and `/dream` tidies up what has been collected. From version 3.5.0, `--global` after `/remember` or `/correct` keeps it for every project.
