@@ -12,10 +12,6 @@
       "url": "https://mcp.context7.com/mcp",
     },
   },
-  "tools": {
-    "github-triage": false,
-    "github-pr-search": false,
-  },
   "tui": {
     "scrollbar_visible": true,
     "scroll_speed": 5,
