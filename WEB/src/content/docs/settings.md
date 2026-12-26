@@ -88,7 +88,7 @@ You can also make your own. Save it as a `.json` file in `~/.config/cyxcode/them
 | --- | --- |
 | `CYXCODE_CONFIG` | Use this settings file as well |
 | `CYXCODE_SERVER_PASSWORD` | Password for the web version |
-| `CYXCODE_SERVER_USERNAME` | Name for the web version, `cyxcode` if not set |
+| `CYXCODE_SERVER_USERNAME` | Name for the web version. If not set, it is `cyxcode` from version 3.5.0 and `opencode` before |
 | `CYXCODE_DISABLE_AUTOUPDATE` | Do not update automatically |
 | `CYXCODE_DISABLE_MODELS_FETCH` | Do not fetch the list of models |
 | `CYXCODE_DISABLE_PATTERN_MATCHING` | Do not check errors against known fixes |
