@@ -1,7 +1,7 @@
 name: nix-build
 
 # Builds the Nix package. When bun.lock changes, nix/hashes.json has to follow:
-# the failed build then shows the right hash after "got:".
+# the hashes job then shows the right ones, for all systems.
 
 on:
   push:
@@ -17,6 +17,22 @@ permissions:
   contents: read
 
 jobs:
+  hashes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: nixbuild/nix-quick-install-action@v34
+      - name: Compare with nix/hashes.json
+        run: |
+          code=0
+          for system in x86_64-linux aarch64-linux aarch64-darwin x86_64-darwin; do
+            if nix build --no-link ".#node_modules-$system" 2> log; then echo "$system ok"; continue; fi
+            code=1
+            grep 'got:' log | sed "s/^ */$system /" || cat log
+          done
+          exit $code
+
   build:
     strategy:
       fail-fast: false
@@ -27,7 +43,8 @@ jobs:
           - os: macos-15-intel
           - os: macos-26
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    # Intel Macs compile most tools themselves
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v6
       - uses: nixbuild/nix-quick-install-action@v34

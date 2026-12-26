@@ -71,6 +71,13 @@
             hash = pkgs.lib.fakeHash;
           };
         }
+        # The packages of every system, so that one machine can check all hashes
+        // pkgs.lib.listToAttrs (
+          map (target: {
+            name = "node_modules-${target}";
+            value = node_modules.override { inherit target; };
+          }) systems
+        )
       );
     };
 }
