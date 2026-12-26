@@ -386,19 +386,19 @@ The AI will follow the correction in future sessions:
 
 **After correction** — AI recognizes the rule and self-corrects:
 
-![Correction Override](../packages/web/src/assets/lander/screenshot-cyxcode-correction-override.png)
+![Correction Override](images/correction-override.png)
 
 The AI's thinking shows: *"According to the instructions, I should always use bun, not npm."* It overrides the user's `npm` request and uses `bun add` instead.
 
 Even when explicitly asked to use npm, the correction takes priority:
 
-![Correction Follow](../packages/web/src/assets/lander/screenshot-cyxcode-correction-follow.png)
+![Correction Follow](images/correction-follow.png)
 
 ### Resume
 
 If a coding session stops in the middle of work, CyxCode does not rely on the model's memory. It persists a compact project state outside the model, then reloads that state when you continue.
 
-![Resume](../packages/web/src/assets/lander/screenshot-cyxcode-resume.png)
+![Resume](images/resume.png)
 
 Use the existing session when you want the full conversation back:
 

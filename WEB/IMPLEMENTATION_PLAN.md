@@ -128,13 +128,10 @@ Goal:
 Sources:
 
 - `packages/app/src/components/cyxcode-logo.tsx`
-- `packages/web/src/assets/logo-dark.svg`
-- `packages/web/src/assets/logo-light.svg`
-- `packages/web/src/assets/lander/screenshot-cyxcode.png`
-- `packages/web/src/assets/lander/screenshot-cyxcode-shell.png`
-- `packages/web/src/assets/lander/screenshot-cyxcode-learn-review.png`
-- `packages/web/src/assets/lander/screenshot-cyxcode-memory.png`
-- `packages/web/src/assets/lander/screenshot-cyxcode-dream.png`
+- `docs/images/shell.png`
+- `docs/images/learn-review.png`
+- `docs/images/memory.png`
+- `docs/images/dream.png`
 
 Acceptance:
 

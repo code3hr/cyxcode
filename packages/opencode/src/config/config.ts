@@ -79,7 +79,7 @@ export namespace Config {
   export const state = Instance.state(async () => {
     const auth = await Auth.all()
 
-    // Config loading order (low -> high precedence): https://github.com/code3hr/cyxcode/blob/dev/packages/web/src/content/docs/config.mdx#precedence-order
+    // Config loading order (low -> high precedence): https://cyxcode.cyxwiz.ai/docs/settings
     // 1) Remote .well-known/opencode (org defaults)
     // 2) Global config (~/.config/opencode/opencode.json{,c})
     // 3) Custom config (CYXCODE_CONFIG)
@@ -1069,7 +1069,7 @@ export namespace Config {
       command: z
         .record(z.string(), Command)
         .optional()
-        .describe("Command configuration, see https://github.com/code3hr/cyxcode/blob/dev/packages/web/src/content/docs/commands.mdx"),
+        .describe("Command configuration, see https://cyxcode.cyxwiz.ai/docs/commands"),
       skills: Skills.optional().describe("Additional skill folder paths"),
       watcher: z
         .object({
@@ -1139,7 +1139,7 @@ export namespace Config {
         })
         .catchall(Agent)
         .optional()
-        .describe("Agent configuration, see https://github.com/code3hr/cyxcode/blob/dev/packages/web/src/content/docs/agents.mdx"),
+        .describe("Agent configuration, see https://cyxcode.cyxwiz.ai/docs/agents"),
       provider: z
         .record(z.string(), Provider)
         .optional()

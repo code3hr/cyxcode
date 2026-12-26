@@ -97,7 +97,6 @@ The site should feel like a serious developer tool:
 Logo direction:
 
 - Use the existing CyxCode ASCII-shadow treatment from `packages/app/src/components/cyxcode-logo.tsx` as the primary hero/logo style.
-- Use existing SVG logo assets from `packages/web/src/assets/` for small header/footer contexts if the ASCII logo is too wide.
 - Keep the logo terminal-native and monospaced so the brand reinforces the CLI product.
 
 Recommended visual ingredients:
@@ -145,7 +144,7 @@ Avoid:
 5. Proof
    - Built-in pattern count.
    - Example token savings table.
-   - Screenshots from `packages/web/src/assets/lander/`.
+   - Screenshots from `docs/images/`.
    - Install and release links.
 
 6. Comparison
@@ -351,7 +350,6 @@ Implementation preference:
 ## Open Questions
 
 - Should the public site live at `cyxcode.ai`, GitHub Pages, Cloudflare Pages, or another host?
-- Should the site reuse existing `packages/web` assets or keep a fully separate asset copy inside `WEB/`?
 - Should docs be mirrored into the standalone site or linked to the existing docs app?
 - Do we want the first build to be a static HTML/CSS prototype, Astro project, or imported template?
 - What are the current install targets and latest stable version we want to show on launch?

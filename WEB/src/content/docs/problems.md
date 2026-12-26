@@ -2,7 +2,7 @@
 title: When something goes wrong
 short: Quick answers to the usual problems.
 group: Reference
-order: 12
+order: 13
 more: docs/FAQ.md
 ---
 

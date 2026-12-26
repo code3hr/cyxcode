@@ -9,8 +9,6 @@
     "dev": "BASELINE_BROWSER_MAPPING_IGNORE_OLD_DATA=true bun run --cwd packages/opencode --conditions=browser src/index.ts",
     "dev:desktop": "bun --cwd packages/desktop tauri dev",
     "dev:web": "bun --cwd packages/app dev",
-    "dev:console": "ulimit -n 10240 2>/dev/null; bun run --cwd packages/console/app dev",
-    "dev:storybook": "bun --cwd packages/storybook storybook",
     "typecheck": "bun turbo typecheck",
     "prepare": "husky && bun scripts/patch-baseline-browser-mapping.js",
     "test": "echo 'do not run tests from root' && exit 1"
@@ -18,9 +16,7 @@
   "workspaces": {
     "packages": [
       "packages/*",
-      "packages/console/*",
-      "packages/sdk/js",
-      "packages/slack"
+      "packages/sdk/js"
     ],
     "catalog": {
       "@effect/platform-node": "4.0.0-beta.35",
@@ -34,7 +30,6 @@
       "@types/semver": "7.7.1",
       "@tsconfig/node22": "22.0.2",
       "@tsconfig/bun": "1.0.9",
-      "@cloudflare/workers-types": "4.20251008.0",
       "@openauthjs/openauth": "0.0.0-20250322224806",
       "@pierre/diffs": "1.1.0-beta.18",
       "@solid-primitives/storage": "4.3.3",
@@ -63,7 +58,6 @@
       "vite": "7.3.2",
       "@solidjs/meta": "0.29.4",
       "@solidjs/router": "0.15.4",
-      "@solidjs/start": "2.0.0-alpha.3",
       "solid-js": "1.9.10",
       "vite-plugin-solid": "2.11.10"
     }
@@ -77,11 +71,9 @@
     "husky": "9.1.7",
     "prettier": "3.6.2",
     "semver": "^7.6.0",
-    "sst": "3.18.10",
     "turbo": "2.9.14"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "3.1063.0",
     "@cyxcode/plugin": "workspace:*",
     "@cyxcode/script": "workspace:*",
     "@cyxcode/sdk": "workspace:*",

@@ -277,7 +277,7 @@ Secrets are handled separately and need no setup: API keys, tokens, private keys
 
 ### Shell Mode (`!` prefix) — Zero Tokens
 
-![CyxCode Shell Mode](packages/web/src/assets/lander/screenshot-cyxcode-shell.png)
+![CyxCode Shell Mode](docs/images/shell.png)
 
 ```
 !python3 -c 'import flask'
@@ -332,13 +332,13 @@ When CyxCode misses a pattern, the AI handles it. But CyxCode **learns from that
 
 ### Reviewing Learned Patterns (`/learn-patterns`)
 
-![CyxCode Learn Review](packages/web/src/assets/lander/screenshot-cyxcode-learn-review.png)
+![CyxCode Learn Review](docs/images/learn-review.png)
 
 Run `/learn-patterns` to review pending patterns. Each shows the error, generated regex, fix, and source command. Approve to activate, reject to discard, or skip for later.
 
 ### Learned Pattern in Action
 
-![CyxCode Learned Pattern Match](packages/web/src/assets/lander/screenshot-cyxcode-learned.png)
+![CyxCode Learned Pattern Match](docs/images/learned.png)
 
 The screenshot shows a bun 404 error being caught by a **learned** pattern. This error was handled by the AI the first time (costing tokens). CyxCode captured it, generated a pattern, and after approval via `/learn-patterns`, it now matches automatically, and the fix is there at once.
 
@@ -358,7 +358,7 @@ You do not need the commands in this section. When a task teaches CyxCode a caus
 
 ### Saving Memories (`/remember`)
 
-![CyxCode Memory System](packages/web/src/assets/lander/screenshot-cyxcode-memory.png)
+![CyxCode Memory System](docs/images/memory.png)
 
 Run `/remember` to save project knowledge. The AI detects duplicates, extracts tags, and stores compact 1-5 line memories in `.cyxcode/memory/` or the legacy `.opencode/memory/` path. Each memory has tags for relevance matching.
 
@@ -442,7 +442,7 @@ CyxCode accumulates state over time — memories, patterns, stats. `/dream` clea
 
 ### `/dream` in Action
 
-![CyxCode Dream Consolidation](packages/web/src/assets/lander/screenshot-cyxcode-dream.png)
+![CyxCode Dream Consolidation](docs/images/dream.png)
 
 ### Auto-dream (runs on startup, free — no tokens)
 - Deduplicates learned patterns (removed 2→1 duplicate on first run)

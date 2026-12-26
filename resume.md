@@ -18,6 +18,7 @@ Collected since v3.4.0:
 - `.cyxcode` wins over `.opencode` when both set the same thing.
 - `cyxcode init` and `/cyxinit` do the same.
 - `cyxcode run "…"` sends the question as typed, without added quotation marks.
+- OpenCode's own website and services are gone from the repository (about 1,270 files). No package we keep changed version. Help links in the app now open our website, which has new pages about agents and colours.
 - The Nix package builds again on Linux. `nix-build` checks it when packages change; the hashes for macOS in `nix/hashes.json` still have to be taken from its output.
 
 ## Open

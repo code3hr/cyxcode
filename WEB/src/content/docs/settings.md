@@ -2,7 +2,7 @@
 title: Settings
 short: Where settings live, and the ones people change most.
 group: Reference
-order: 10
+order: 11
 more: docs/USAGE.md
 ---
 
@@ -66,6 +66,21 @@ You can be more precise. Later lines win:
 ```
 
 [Rules](/docs/rules) work next to these, and also cover addresses and file locations.
+
+## Colours
+
+Type `/themes` in the terminal and pick one. CyxCode remembers it. `system` follows the colours of your terminal.
+
+To fix one theme, put this in `~/.config/cyxcode/tui.json`:
+
+```json
+{
+  "$schema": "https://cyxcode.cyxwiz.ai/tui.json",
+  "theme": "tokyonight"
+}
+```
+
+You can also make your own. Save it as a `.json` file in `~/.config/cyxcode/themes`, or in `.opencode/themes` for one project, and start it with `"$schema": "https://cyxcode.cyxwiz.ai/theme.json"` so that your editor can help.
 
 ## Environment variables
 
