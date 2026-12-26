@@ -11,7 +11,7 @@ async function cli(args: string[], files: Record<string, string> = {}) {
       process.execPath,
       "run",
       "--conditions=browser",
-      `--preload=${path.resolve(import.meta.dir, "../../node_modules/@opentui/solid/scripts/preload.ts")}`,
+      `--preload=${Bun.resolveSync("@opentui/solid/preload", import.meta.dir)}`,
       path.resolve(import.meta.dir, "../../src/index.ts"),
       ...args,
     ],
