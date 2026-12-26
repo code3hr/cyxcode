@@ -8,7 +8,10 @@ Updated: 2026-12-26. Read `AGENTS.md` first, then this file. History is in Git a
 - Work happens on `sync/mcp-oauth-upstream-2026-06-28` and is pushed there and to `dev`.
 - `docs/tofix.md` is closed. OpenCode is followed by its `v1.*` tags; the rules and the record are in `docs/UPSTREAM-AUDIT.md`.
 
-Collected since v3.5.0: nothing yet.
+Collected since v3.5.0:
+
+- On Mac and Linux, a small background error could end CyxCode once the memory search had started: its library throws every error again. `src/cyxcode/recall/quiet.ts` takes those handlers out.
+- Deleting a chat while its answer is finishing no longer causes such an error.
 
 ## Open
 

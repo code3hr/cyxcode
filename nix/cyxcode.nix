@@ -3,6 +3,7 @@
   stdenvNoCC,
   callPackage,
   bun,
+  cctools,
   darwin,
   sysctl,
   makeBinaryWrapper,
@@ -38,6 +39,8 @@ stdenvNoCC.mkDerivation (finalAttrs: {
 
   env.MODELS_DEV_API_JSON = "${models-dev}/dist/_api.json";
   env.CYXCODE_DISABLE_MODELS_FETCH = true;
+  # codesign starts this one, and does not find it by itself
+  env.CODESIGN_ALLOCATE = lib.optionalString stdenvNoCC.hostPlatform.isDarwin "${cctools}/bin/${cctools.targetPrefix}codesign_allocate";
   env.CYXCODE_VERSION = finalAttrs.version;
   env.CYXCODE_CHANNEL = "local";
 

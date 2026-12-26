@@ -4,6 +4,7 @@ import { cacheDir } from "./paths"
 import { RECALL_DIM, RECALL_MODEL } from "./types"
 import { RecallError } from "./errors"
 import { RecallState } from "./state"
+import { quiet } from "./quiet"
 import { embedBatch as sidecarBatch, stop as stopSidecar } from "./sidecar"
 
 const log = Log.create({ service: "cyxcode-recall-embedder" })
@@ -47,7 +48,7 @@ async function loadPipeline(): Promise<EmbedFn> {
       mod.env.allowLocalModels = true
       // Bun cannot start the runtime's worker threads, and their failure is an uncaught exception.
       mod.env.backends.onnx.wasm.numThreads = 1
-      const pipe = await mod.pipeline("feature-extraction", RECALL_MODEL, { quantized: true })
+      const pipe: any = await quiet(() => mod.pipeline("feature-extraction", RECALL_MODEL, { quantized: true }))
 
       const fn: EmbedFn = async (texts) => {
         if (texts.length === 0) return []

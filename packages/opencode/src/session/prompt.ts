@@ -940,7 +940,8 @@ export namespace SessionPrompt {
       await Drift.detectAndReinforce(sessionID)
     } catch {}
 
-    SessionCompaction.prune({ sessionID })
+    // Not awaited: the chat may be deleted meanwhile
+    SessionCompaction.prune({ sessionID }).catch((err) => log.warn("prune failed", { sessionID, error: err }))
     for await (const item of MessageV2.stream(sessionID)) {
       if (item.info.role === "user") continue
       const queued = state()[sessionID]?.callbacks ?? []
