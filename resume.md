@@ -67,8 +67,8 @@ Open items:
 
 1. Done 2026-12-24: merged to `dev` and released as v3.1.1.
 2. Done 2026-12-24: `apply_patch` uses the `Filesystem` wrapper.
-3. Secrets a user types in a message are sent as typed.
-4. The dashboard can edit the `confidential` section only as JSON.
+3. Done in v3.3.0: passwords and keys typed in a message are replaced before a model sees them.
+4. Done in v3.2.0: the dashboard has a form for the `confidential` section.
 
 ## Earlier checkpoint: 2026-10-01
 
