@@ -22,12 +22,12 @@ Collected since v3.4.0:
 
 ## Open
 
-- **Waiting for the owner:** `docs/tofix-hidden-checks.md`. Step 1 is done: other agents already have hidden checks, so the ticket stopped there, as it says it should. We propose to close it without building. The CyxSheath repository also needs a decision (step 6).
+- `docs/tofix-hidden-checks.md` is closed without building: other agents already have hidden checks. The CyxSheath repository stays as it is until the owner decides otherwise.
 - A live test with Claude and with a signed-in Zen account needs the owner's key. Never ask for a key in chat; the owner saves it as a repository secret.
 - The Windows sandbox waits for Git for Windows 2.98. Until then CyxCode asks before every command there.
 - Mac builds are not signed; that needs an Apple developer account.
 - Active monitors do not start with CyxCode: nothing calls `Scheduler.initialize()`. Starting them would run overdue scans at once, so the owner decided to leave them off.
-- `packages/web`, `console`, `enterprise`, `function`, `slack`, `identity`, `containers`, `storybook`, `infra/` and `sst.config.ts` belong to OpenCode's own services and are not used. Removing them is the owner's decision. The README and the user guide use pictures from `packages/web/src/assets/lander`.
+- OpenCode's own services (`packages/web`, `console`, `enterprise`, `function`, `slack`, `identity`, `containers`, `storybook`, `extensions`, `infra/`, SST) were removed on 2026-12-26, with the owner's yes. Do not bring them back when porting from upstream. Leftovers that only served them: `packages/docs`, `packages/ui/**/*.stories.tsx` with `packages/ui/src/storybook`, `.opencode/glossary` with `.opencode/agent/translator.md`, `script/stats.ts`. Ask before removing those.
 
 ## Where things are
 

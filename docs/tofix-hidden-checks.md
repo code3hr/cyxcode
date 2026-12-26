@@ -1,6 +1,6 @@
 # Check the AI's work with tests it cannot see
 
-**Status (2026-12-26): stopped after step 1, waiting for the owner.** Hidden checks already exist in other agents, and step 1 says to stop in that case. See [Result of step 1](#result-of-step-1). Nothing is built.
+**Status (2026-12-26): closed by the owner, nothing built.** Hidden checks already exist in other agents, so step 1 stopped the ticket, and the owner agreed to close it. See [Result of step 1](#result-of-step-1). Steps 2 to 5 are not done. The CyxSheath repository stays as it is for now.
 
 The owner decided on 2026-12-26 that CyxSheath is no longer a project of its own. What is useful in it moves here, under CyxCode, and this ticket also decides what happens to the [CyxSheath repository](https://github.com/CYXWIZ-Lab/cyxsheath).
 
@@ -97,6 +97,8 @@ The adapter's notes did find a real CyxCode bug: `cyxcode run` ended with succes
 1. **Close this ticket without building.** Others already have it, the hiding works only on Linux and macOS for us, and someone has to write the hidden checks for every task.
 2. If the owner still wants it, the only part we did not see finished elsewhere is hiding by a real sandbox, inside an ordinary coding agent. Then do the trial in step 2 first, as planned.
 3. Step 6 is open in both cases.
+
+**Decision of the owner (2026-12-26):** proposal 1, close without building. For step 6: leave the CyxSheath repository as it is for now.
 
 ## Steps
 
