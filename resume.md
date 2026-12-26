@@ -4,21 +4,17 @@ Updated: 2026-12-26. Read `AGENTS.md` first, then this file. History is in Git a
 
 ## Now
 
-- Latest release: **v3.5.0** (2026-12-26). The published packages start on all five systems. Fixes are collected on `dev` for the next version; there is no release for each small fix.
+- Latest release: **v3.5.1** (2026-12-26). The published packages start on all five systems. Fixes are collected on `dev` for the next version; there is no release for each small fix.
 - Work happens on `sync/mcp-oauth-upstream-2026-06-28` and is pushed there and to `dev`.
 - `docs/tofix.md` is closed. OpenCode is followed by its `v1.*` tags; the rules and the record are in `docs/UPSTREAM-AUDIT.md`.
 
-Collected since v3.5.0:
-
-- On Mac and Linux, a small background error could end CyxCode once the memory search had started: its library throws every error again. `src/cyxcode/recall/quiet.ts` takes those handlers out.
-- Deleting a chat while its answer is finishing no longer causes such an error.
+Collected since v3.5.1: nothing yet.
 
 ## Open
 
 - `docs/tofix-hidden-checks.md` is closed without building: other agents already have hidden checks. The CyxSheath repository stays as it is until the owner decides otherwise.
 - A live test with Claude and with a signed-in Zen account needs the owner's key. Never ask for a key in chat; the owner saves it as a repository secret.
 - The Windows sandbox waits for Git for Windows 2.98. Until then CyxCode asks before every command there.
-- The Nix package is not tested on Macs: GitHub had no free machine. Run `nix-build` again. An Intel Mac takes more than 45 minutes there, because it compiles most tools itself.
 - Mac builds are not signed; that needs an Apple developer account.
 - Active monitors do not start with CyxCode: nothing calls `Scheduler.initialize()`. Starting them would run overdue scans at once, so the owner decided to leave them off.
 - OpenCode's own services (`packages/web`, `console`, `enterprise`, `function`, `slack`, `identity`, `containers`, `storybook`, `extensions`, `infra/`, SST) were removed on 2026-12-26, with the owner's yes. Do not bring them back when porting from upstream. The parts that only served them went the same day: `packages/docs`, the component stories in `packages/ui`, the translator agent with its glossary, and the download statistics script.
@@ -50,6 +46,8 @@ Collected since v3.5.0:
 - CyxWatch blocks localhost in tests unless a policy allows it.
 - A tag starts the release workflow, which takes the version from the tag. Run `release-check` afterwards; it starts the download on five systems. `cancelled` there means that no machine was free, `failure` is a real error.
 - When packages change, the `hashes` job of `nix-build` shows the right values for `nix/hashes.json`, for all systems at once.
+- GitHub can be out of Macs for hours: v3.5.1 waited more than four. The release asks for an Intel Mac, which builds both Mac packages; asking for Apple silicon Macs as well did not help.
+- The Nix package builds and starts on all four systems. An Intel Mac takes about an hour there, because it compiles most tools itself.
 - Pass `--repo code3hr/cyxcode` to `gh`, which may otherwise use OpenCode's repository.
 
 ## Leave alone
