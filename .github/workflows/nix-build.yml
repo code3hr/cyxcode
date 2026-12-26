@@ -1,0 +1,37 @@
+name: nix-build
+
+# Builds the Nix package. When bun.lock changes, nix/hashes.json has to follow:
+# the failed build then shows the right hash after "got:".
+
+on:
+  push:
+    branches: [dev]
+    paths: [bun.lock, flake.nix, flake.lock, "nix/**", "patches/**", .github/workflows/nix-build.yml]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+          - os: ubuntu-24.04-arm
+          - os: macos-15-intel
+          - os: macos-26
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: nixbuild/nix-quick-install-action@v34
+      - name: Build
+        run: nix build .#cyxcode --print-build-logs
+      - name: Start
+        run: ./result/bin/cyxcode --version
