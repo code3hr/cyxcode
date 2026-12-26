@@ -614,25 +614,31 @@ export const RunCommand = cmd({
         process.exit(1)
       })
 
-      if (args.command) {
-        await sdk.session.command({
-          sessionID,
-          agent,
-          model: args.model,
-          command: args.command,
-          arguments: message,
-          variant: args.variant,
-        })
-      } else {
-        const model = args.model ? Provider.parseModel(args.model) : undefined
-        await sdk.session.prompt({
-          sessionID,
-          agent,
-          model,
-          variant: args.variant,
-          parts: [...files, { type: "text", text: message }],
-        })
-      }
+      const reply = args.command
+        ? await sdk.session.command({
+            sessionID,
+            agent,
+            model: args.model,
+            command: args.command,
+            arguments: message,
+            variant: args.variant,
+          })
+        : await sdk.session.prompt({
+            sessionID,
+            agent,
+            model: args.model ? Provider.parseModel(args.model) : undefined,
+            variant: args.variant,
+            parts: [...files, { type: "text", text: message }],
+          })
+
+      // A server that fails halfway has already answered "OK", so its answer is empty instead.
+      const info = reply.data?.info
+      if (info && !info.error) return
+      process.exitCode = 1
+      // The loop shows an error of the model, and a server in this process prints its own.
+      if (info || (!args.attach && !reply.error)) return
+      const text = "The server could not answer. Its log has the details."
+      if (!emit("error", { error: { name: "UnknownError", data: { message: text } } })) UI.error(text)
     }
 
     if (args.attach) {

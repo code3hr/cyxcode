@@ -43,7 +43,7 @@ test("run rejects descendant permissions and ignores unrelated sessions", async 
         }
         await Promise.race([complete.promise, Bun.sleep(2000)])
         emit("session.status", { sessionID: "ses_root", status: { type: "idle" } })
-        return Response.json({})
+        return Response.json({ info: { id: "msg_done", role: "assistant" }, parts: [] })
       }
       const match = /^\/permission\/(per_[^/]+)\/reply$/.exec(url.pathname)
       if (match) {

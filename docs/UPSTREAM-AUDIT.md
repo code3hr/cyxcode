@@ -38,7 +38,18 @@ The pending table below is still the backlog for the reasoning, Cloudflare, Code
 - Executable SHA-256: `CE9A928DE6B4746EB8AFFB32DF3D5AF6D2225DB73E3C76AC248EF1F8C089A479`.
 - Last batch validation: 308 tests, core/SDK type checks, all 13 push-hook type checks, compiled version check, and isolated generation smoke test passed. Live provider inference and external editor integration are not established by these checks.
 - Pinned upstream baseline: `upstream-v1.18.32` at `545f51d26cc39a907d2867492d498d9607ea5fa4`; reviewed dev snapshot `b471c2b4495747353af768fbf2e0790c9d820ce2`. These are reviewed snapshots, not a claim about the newest release at the time of resuming.
-- The sync branch has not been merged into `dev`; no release was published. The full release audit remains incomplete.
+- The sync branch has since been merged into `dev`. OpenCode is reviewed up to `v1.19.6`, and the work is released up to CyxCode v3.4.0. The checkpoint above is kept as history.
+
+### Open after v3.4.0
+
+| Follow-up | Why it is open |
+| --- | --- |
+| Check the Claude changes against the live API | Needs a valid API key; so far only a local stand-in was used |
+| Cloudflare gateway routing | Needs a Cloudflare AI Gateway account to test |
+| OpenAI pro and fast modes as separate models | Optional; no one has asked for it |
+| A tool that lets the model read MCP resources | Not started; resources can only be attached by the user |
+| Confidential list as a form in the dashboard | It can only be edited as raw text |
+| Windows sandbox | Waits for a normal release of Git for Windows 2.98 |
 
 ### Pending upstream work
 
