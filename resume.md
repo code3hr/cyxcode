@@ -11,6 +11,7 @@ Updated: 2026-12-26. Read `AGENTS.md` first, then this file. History is in Git a
 Collected since v3.5.1:
 
 - The Nix package shows the real version. It said 2.3.8, because it reads `packages/opencode/package.json`.
+- `cyxcode run` says once, in plain words, what went wrong, for example a wrong model or chat, without a raw error dump. A client of the server gets the reason in the answer instead of an empty one.
 
 ## Open
 

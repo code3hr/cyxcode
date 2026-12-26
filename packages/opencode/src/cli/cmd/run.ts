@@ -1,7 +1,9 @@
 import type { Argv } from "yargs"
 import path from "path"
 import { pathToFileURL } from "url"
+import z from "zod"
 import { UI } from "../ui"
+import { FormatError } from "../error"
 import { cmd } from "./cmd"
 import { bootstrap } from "../bootstrap"
 import { EOL } from "os"
@@ -383,7 +385,7 @@ export const RunCommand = cmd({
         return forked.data?.id
       }
 
-      if (baseID) return baseID
+      if (baseID) return (await sdk.session.get({ sessionID: baseID })).data?.id
 
       const name = title()
       const result = await sdk.session.create({ title: name, permission: rules })
@@ -422,6 +424,7 @@ export const RunCommand = cmd({
 
       const events = await sdk.event.subscribe()
       let error: string | undefined
+      const shown = Promise.withResolvers<void>()
 
       async function loop() {
         const toggles = new Map<string, boolean>()
@@ -515,6 +518,7 @@ export const RunCommand = cmd({
               err = String(props.error.data.message)
             }
             error = error ? error + EOL + err : err
+            shown.resolve()
             if (emit("error", { error: props.error })) continue
             UI.error(err)
           }
@@ -633,13 +637,19 @@ export const RunCommand = cmd({
             parts: [...files, { type: "text", text: message }],
           })
 
-      // A server that fails halfway has already answered "OK", so its answer is empty instead.
       const info = reply.data?.info
       if (info && !info.error) return
       process.exitCode = 1
-      // The loop shows an error of the model, and a server in this process prints its own.
-      if (info || (!args.attach && !reply.error)) return
-      const text = "The server could not answer. Its log has the details."
+      // The loop shows an error of the model, and most others too.
+      if (info) return
+      await Promise.race([shown.promise, Bun.sleep(500)])
+      if (error) return
+      // A server that fails halfway has already answered "OK", so the error can be in the answer.
+      const failed: unknown = reply.error ?? reply.data
+      const reason = z.object({ data: z.object({ message: z.string() }) }).safeParse(failed)
+      const text =
+        FormatError(failed) ??
+        (reason.success ? reason.data.data.message : "The server could not answer. Its log has the details.")
       if (!emit("error", { error: { name: "UnknownError", data: { message: text } } })) UI.error(text)
     }
 

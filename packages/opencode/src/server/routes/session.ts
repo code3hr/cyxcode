@@ -754,14 +754,23 @@ export const SessionRoutes = lazy(() =>
       ),
       validator("json", SessionPrompt.PromptInput.omit({ sessionID: true })),
       async (c) => {
+        const sessionID = c.req.valid("param").sessionID
+        await Session.get(sessionID)
         c.status(200)
         c.header("Content-Type", "application/json")
-        return stream(c, async (stream) => {
-          const sessionID = c.req.valid("param").sessionID
-          const body = c.req.valid("json")
-          const msg = await SessionPrompt.prompt({ ...body, sessionID })
-          stream.write(JSON.stringify(msg))
-        })
+        return stream(
+          c,
+          async (stream) => {
+            const msg = await SessionPrompt.prompt({ ...c.req.valid("json"), sessionID })
+            await stream.write(JSON.stringify(msg))
+          },
+          // The status is already sent, so the answer itself says what went wrong.
+          async (err, stream) => {
+            log.error("prompt failed", { sessionID, error: err })
+            const named = err instanceof NamedError ? err : new NamedError.Unknown({ message: err.message })
+            await stream.write(JSON.stringify(named.toObject()))
+          },
+        )
       },
     )
     .post(

@@ -48,18 +48,27 @@ const cases: [string, string[], string, Record<string, string>?][] = [
   ["a file that is no chat", ["import", "other.json"], "Not an exported chat: other.json", { "other.json": "{}" }],
   ["an unknown chat to export", ["export", "nope"], "Session not found: nope"],
   ["an unknown chat to delete", ["session", "delete", "nope"], "Session not found: nope"],
+  ["an unknown chat to continue", ["run", "--session", "ses_nope", "hi"], "Session not found"],
+  ["a chat ID of the wrong form", ["run", "--session", "nope", "hi"], "Session not found"],
+  ["an unknown model", ["run", "-m", "nope/x", "hi"], "Model not found: nope/x"],
+  ["an unknown saved command", ["run", "--command", "nope", "hi"], 'Command not found: "nope"'],
   ["an unknown command", ["foo-bar"], 'There is no command or folder called "foo-bar"'],
-  ["an upgrade nobody can confirm", ["upgrade", "0.0.1"], "--method"],
+  ["an upgrade nobody can confirm", ["upgrade", "0.0.1"], "Choose how to upgrade with --method"],
 ]
 
-for (const [name, args, text, files] of cases)
+// Every case starts all of CyxCode, so only three run at a time.
+const lanes: Promise<unknown>[] = [Promise.resolve(), Promise.resolve(), Promise.resolve()]
+
+for (const [index, [name, args, text, files]] of cases.entries())
   test.concurrent(
     `${name} is told in one line and reported to the shell`,
     async () => {
-      const result = await cli(args, files)
-      expect(result.text).toContain(text)
-      expect(result.text).not.toContain("stack trace")
+      const turn = lanes[index % 3].then(() => cli(args, files))
+      lanes[index % 3] = turn.catch(() => {})
+      const result = await turn
+      expect(result.text.split(text)).toHaveLength(2)
+      expect(result.text).not.toMatch(/stack trace|\n\s+at /)
       expect(result.code).toBe(1)
     },
-    90000,
+    330000,
   )
