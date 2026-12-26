@@ -8,7 +8,9 @@ Updated: 2026-12-26. Read `AGENTS.md` first, then this file. History is in Git a
 - Work happens on `sync/mcp-oauth-upstream-2026-06-28` and is pushed there and to `dev`.
 - `docs/tofix.md` is closed. OpenCode is followed by its `v1.*` tags; the rules and the record are in `docs/UPSTREAM-AUDIT.md`.
 
-Collected since v3.5.1: nothing yet.
+Collected since v3.5.1:
+
+- The Nix package shows the real version. It said 2.3.8, because it reads `packages/opencode/package.json`.
 
 ## Open
 
@@ -44,7 +46,7 @@ Collected since v3.5.1: nothing yet.
 - Run tests and `bun typecheck` from a package directory. Do not upgrade Bun beyond the pinned version.
 - Tests that start a whole session create their own project and home folder and check the resolved path before writing. `test/mcp` replaces the MCP client for the whole process, so a test with a real server needs its own.
 - CyxWatch blocks localhost in tests unless a policy allows it.
-- A tag starts the release workflow, which takes the version from the tag. Run `release-check` afterwards; it starts the download on five systems. `cancelled` there means that no machine was free, `failure` is a real error.
+- Before a tag, set the same version in `packages/opencode/package.json` and its entry in `bun.lock`, or the release stops. A tag starts the release workflow, which takes the version from the tag. Run `release-check` afterwards; it starts the download on five systems. `cancelled` there means that no machine was free, `failure` is a real error.
 - When packages change, the `hashes` job of `nix-build` shows the right values for `nix/hashes.json`, for all systems at once.
 - GitHub can be out of Macs for hours: v3.5.1 waited more than four. The release asks for an Intel Mac, which builds both Mac packages; asking for Apple silicon Macs as well did not help.
 - The Nix package builds and starts on all four systems. An Intel Mac takes about an hour there, because it compiles most tools itself.

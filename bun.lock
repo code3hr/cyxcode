@@ -142,7 +142,7 @@
     },
     "packages/opencode": {
       "name": "cyxcode",
-      "version": "2.3.8",
+      "version": "3.5.1",
       "bin": {
         "cyxcode": "./bin/cyxcode",
       },
