@@ -10,7 +10,7 @@ What you solve once, you keep. Chat with CyxCode as you would with any coding ag
 
 [![A new CyxCode session answering from what an earlier session learned](WEB/public/gallery/session-next.webp)](https://cyxcode.cyxwiz.ai)
 
-136 built-in error patterns. Community packs and learned patterns extend coverage.
+About 150 built-in error patterns. Community packs and learned patterns extend coverage.
 
 ---
 
@@ -43,7 +43,7 @@ What you solve once, you keep. Chat with CyxCode as you would with any coding ag
 
 CyxCode is a fork of [OpenCode](https://opencode.ai) with a memory of its own. It remembers your project between sessions, recognises errors that were already solved, and keeps a record of what the agent did. You only have to chat; the commands in this document are there for when you want to do something by hand.
 
-Known errors are matched on your computer. 136 built-in regex patterns cover common ones, and community packs plus learned patterns extend coverage.
+Known errors are matched on your computer. About 150 built-in patterns cover common ones, and community packs plus learned patterns extend coverage.
 
 ```
 Traditional AI:  Every error -> LLM -> tokens burned -> response
@@ -68,7 +68,7 @@ Latest release: [github.com/code3hr/cyxcode/releases/latest](https://github.com/
 Pin a specific version:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/code3hr/cyxcode/HEAD/install | bash -s -- --version 3.2.0
+curl -fsSL https://raw.githubusercontent.com/code3hr/cyxcode/HEAD/install | bash -s -- --version 3.4.0
 ```
 
 The installer drops the `cyxcode` binary into `~/.opencode/bin` and adds it to `PATH`. Releases live at [github.com/code3hr/cyxcode/releases](https://github.com/code3hr/cyxcode/releases). Sponsor the project at [github.com/sponsors/CYXWIZ-Lab](https://github.com/sponsors/CYXWIZ-Lab).
@@ -91,7 +91,7 @@ export ANTHROPIC_API_KEY=sk-ant-...   # or OPENAI_API_KEY
 bun run dev
 ```
 
-For CPUs without AVX2, see [AVX2 Note](docs/PERFORMANCE.md#avx2-note).
+If your processor has no AVX2, first install the "baseline" build of Bun and put it on your `PATH`, then run CyxCode from source as above.
 
 ### Providers and Free Models
 
@@ -237,11 +237,10 @@ Run `/cyxinit` inside CyxCode to initialize your project:
 ```
 
 This creates `.cyxcode/` with:
-- **Slash commands**: bundled command files plus built-ins like `/cyxinit` and `/update`
 - **Directory structure**: `history/`, `memory/`, `patterns/`, `wiki/`, `codegraph/`, `agent/`, and `command/`
 - **Config**: project type detection, gitignore entries, and migration metadata
 
-Or use the CLI: `cyxcode init` (same result, runs outside TUI).
+Or use the CLI: `cyxcode init` (same result, runs outside TUI). The built-in commands need no files: a Markdown file in `.cyxcode/command/` adds a command or replaces a built-in one of the same name.
 
 ---
 
@@ -384,8 +383,9 @@ Memories are also captured automatically when sessions compact. The compaction s
 
 | Command | Description |
 |---------|-------------|
-| `/cyxinit` | Initialize ``.cyxcode/`` in current project (copies bundled slash commands) |
-| `/remember <info>` | Save a memory manually |
+| `/cyxinit` | Create `.cyxcode/` in the current project |
+| `/remember <info>` | Save a memory manually; add `--global` to keep it for every project |
+| `/correct <rule>` | Save a rule for how CyxCode should work; `--global` works here too |
 | `/learn-patterns` | Review and approve learned error patterns |
 | `/dream` | Consolidate memories, patterns, and stats |
 | `cyxcode audit` | Show recent audit events (pattern matches, corrections, drift) |
@@ -397,10 +397,10 @@ Memories are also captured automatically when sessions compact. The compaction s
 
 *When regex patterns miss, recall finds what you've seen before — semantically, locally, still free.*
 
-Pattern matching catches 80% of known errors for free. The other 20% used to fall through to the LLM and evaporate at session end. **Recall** is a passive semantic index over everything CyxCode already captures — project memories and learned patterns — so similar prior errors surface automatically on pattern miss.
+Pattern matching only finds errors whose text it knows. **Recall** is a passive semantic index over everything CyxCode already captures — project memories and learned patterns — so similar prior errors surface automatically on pattern miss.
 
 ```
-Shell error -> 136 built-in regex patterns checked (free, <1 ms)
+Shell error -> built-in, community and learned patterns checked (on your computer)
                |
                +-- HIT  -> apply fix, done
                |
@@ -421,7 +421,6 @@ Shell error -> 136 built-in regex patterns checked (free, <1 ms)
 - **Separate SQLite database.** Lives at `.cyxcode/recall.db`, independently prunable. Float32 vectors stored as raw BLOBs for bit-exact round-trip.
 - **Bus-event-driven.** Subscribes to `SessionCompaction.Compacted`, `PatternLearned`, and `MemoryLoaded`. Zero edits to `memory.ts`, `learned.ts`, or the skills themselves.
 - **Temporal fact store.** Alongside vector search, recall keeps a `(subject, predicate, object, valid_from, valid_until)` triple store so stale facts retire automatically.
-- **Reversible.** Delete `packages/opencode/src/cyxcode/recall/` and revert three files — CyxCode runs exactly as before.
 
 ### Why it matters
 
@@ -528,7 +527,7 @@ All audit entries are automatically scrubbed of secrets:
 
 ## Behavior Versioning
 
-*Git for AI state — no other AI coding tool has this.*
+*Like Git, but for what the AI knows and was told.*
 
 AI forgets after compaction. Corrections are temporary. The same reminder gets repeated 5 times across sessions. CyxCode has a **behavior versioning system** that tracks AI state the way git tracks code.
 
@@ -551,14 +550,6 @@ Session 10: Same correction, 5th time -> User frustrated
 | **Drift detection** | If AI stops following a learned behavior, auto-remind |
 | **Content hashing** | Space-efficient storage, same as git (~500 bytes per commit) |
 
-### Token Savings
-
-| Scenario | Without | With | Savings |
-|----------|---------|------|---------|
-| Resume work (new session) | ~25K tokens (re-read files) | ~200 tokens (load commit) | **99%** |
-| After compaction | Corrections lost, user repeats | Corrections re-injected | **100%** |
-| 5th correction of same thing | User types it again | Auto-promoted, never lost | **100%** |
-
 ### Correction Lifecycle
 
 ```
@@ -569,44 +560,13 @@ Third time       -> strength: 3 -> AUTO-PROMOTED to system prompt
                  -> AI never forgets this again
 ```
 
-### Why No One Else Has This
-
-We researched every major AI coding tool. None have behavior versioning:
-
-| Tool | Snapshots | Memory | Corrections | Behavior Versioning |
-|------|-----------|--------|-------------|---------------------|
-| **OpenCode** | File-state only (git worktrees) | None | None | None |
-| **Claude Code** | None | AutoDream (partial, unreleased) | None | None |
-| **Cursor** | None | None | None | None |
-| **CyxCode** | File-state + **AI state** | **Indexed + relevance** | **Strength scoring** | **Yes** |
-
-**What existing tools do:**
-- OpenCode snapshots track *files*, not *what the AI learned*
-- OpenCode compaction generates summaries but *throws away corrections*
-- Claude Code's AutoDream consolidates memory files but *doesn't track corrections or drift*
-- No tool persists *why* the AI was corrected or *how many times*
-
-**What CyxCode already built (that others don't have):**
-- Pattern learning — AI pays once, error is free forever
-- Indexed memory — only relevant knowledge loaded (~500 tokens vs full file dump)
-- Dream consolidation — auto-dedup, validate, persist stats on startup
-- Router stats persistence — matches, misses, hit rate tracked across sessions
-
-**Behavior versioning adds:**
-- Correction tracking with strength scoring
-- Auto-commit before compaction (nothing lost)
-- Resume from HEAD commit (AI picks up where it left off)
-- Drift detection (AI stops following learned behavior → auto-remind)
-- Auto-promotion (corrected 3x → permanent instruction)
-- Content-hashed commits (~500 bytes each, like git)
-
 Full design: **[State Versioning Design](docs/STATE-VERSIONING.md)**
 
 ---
 
 ## Supported Categories
 
-4 pattern groups, 16 categories, 136 built-in patterns:
+About 150 built-in patterns in 16 categories, plus the community packs:
 
 | Group | Categories |
 |-------|------------|
@@ -648,7 +608,7 @@ Full pattern breakdown: [docs/ADDING-PATTERNS.md](docs/ADDING-PATTERNS.md)
 
 Plugins can't do what CyxCode does:
 
-1. **Short-circuit requires modifying the core loop** — plugins can't break the LLM loop
+1. **A recognised error changes the core loop** — the known fix goes to the model with the failed command, or ends the turn if you ask for that
 2. **Shell mode (`!`) has no plugin hook** — `SessionPrompt.shell()` is a core function
 3. **Tool result metadata** — `cyxcodeMatched` flag requires bash tool internals
 4. **Module initialization timing** — Bun's `--conditions=browser` needs imports in core files
@@ -675,13 +635,11 @@ If you see `opencode` in a directory path or source file, that's normal. If you 
 | **[User Guide](docs/USAGE.md)** | **Complete guide: all modes, commands, features** |
 | **[Docs Index](docs/README.md)** | **Contributor and feature documentation map** |
 | **[FAQ](docs/FAQ.md)** | **Community questions answered: fork vs plugin, testing, maintenance** |
-| [Adding Patterns](docs/ADDING-PATTERNS.md) | Step-by-step guide to adding custom patterns |
-| [Contributing Patterns](docs/CONTRIBUTING-PATTERNS.md) | Community contribution guide, wanted categories |
+| [Adding Patterns](docs/ADDING-PATTERNS.md) | Step-by-step guide to adding patterns and contributing them |
 | [State Versioning Design](docs/STATE-VERSIONING.md) | Git for AI state — full design document |
 | [Audit System](docs/AUDIT-SYSTEM.md) | Event journal, reports, token accountability |
 | [CyxWatch Security Layer](docs/security_layer.md) | Guards, policy rules, and confidential files |
 | [Semantic Recall](docs/RECALL.md) | Local vector search over memory + learned patterns, zero API cost |
-| [Performance](docs/PERFORMANCE.md) | Benchmarks, token estimates, session savings |
 
 ### Running Modes
 

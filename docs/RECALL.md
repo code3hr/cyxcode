@@ -1,6 +1,6 @@
 # Semantic Recall Layer
 
-*Pattern matching catches 80% of errors for free. For the other 20%, recall finds what you've seen before — semantically, locally, still for free.*
+*Pattern matching only finds errors whose text it knows. Recall finds what you have seen before by its meaning, on your own computer.*
 
 ---
 
@@ -73,7 +73,7 @@ Every token you spend on a novel error becomes a free hint for every *similar* f
  Shell command fails
         │
         ▼
- 136 built-in regex patterns checked first (free, <1 ms)
+ built-in patterns checked first (on your computer)
         │
         ├─ HIT ──► apply fix, record stats, done
         │
@@ -388,4 +388,3 @@ bun run dev
 - [USAGE.md](USAGE.md) — user guide for the full CyxCode toolkit
 - [AUDIT-SYSTEM.md](AUDIT-SYSTEM.md) — event journal that recall subscribes to
 - [STATE-VERSIONING.md](STATE-VERSIONING.md) — the broader state layer recall plugs into
-- [PERFORMANCE.md](PERFORMANCE.md) — token/time benchmarks for the whole system

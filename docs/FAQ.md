@@ -50,103 +50,25 @@ Is it solved? No. Code embeddings for automatic relevant context retrieval is th
 
 ### Q: Why not a plugin? Will you maintain all OpenCode changes forever?
 
-The older short answer was:
+**A:** OpenCode's plugins are a good way to add tools, react to events and send notifications, and CyxCode supports them. When a feature can be a plugin, it should be one. These parts cannot:
 
-1. **Short-circuit requires modifying the core loop** — plugins can't break the LLM loop mid-execution
-2. **Shell mode (`!`) has no plugin hook** — `SessionPrompt.shell()` is a core function
-3. **Tool result metadata** — the `cyxcodeMatched` flag requires bash tool internals
-4. **Module initialization timing** — Bun's `--conditions=browser` needs imports in core files
+1. **What reaches a model.** Confidential files, names and secrets are removed from the finished request. A plugin cannot guarantee that nothing goes around it.
+2. **What the agent may touch.** CyxWatch sits in the shared code that opens files, starts programs and connects to addresses, so direct calls are covered too.
+3. **Shell mode (`!`).** It runs a command without a model, and recognises its errors, in the place where commands are run.
+4. **Memory across sessions.** Memory, recall, corrections and saved state take part in starting a session, building the prompt and shortening a long conversation.
+5. **The product around it.** The dashboard, the security tools and the project's own rules.
 
-OpenCode's plugin model is useful and we should be precise about that. Plugins
-can subscribe to events such as `tool.execute.before`, `tool.execute.after`,
-`permission.asked`, `permission.replied`, `shell.env`, file events, message
-events, session events, and compaction hooks. They can also add custom tools.
-That is a strong extension model for workflow automation, notifications, custom
-tools, and project-specific behavior.
+A program wrapped around OpenCode has the same limits: it sees what you type and what is printed, not what is read, remembered or sent in between.
 
-The reason CyxCode remains a fork is that CyxCode is a downstream product, not
-one feature. Some parts are security boundaries. Some parts are memory/state
-systems. Some parts are product UX and domain workflows.
-
-1. **Short-circuiting needs control-flow ownership** - CyxCode can stop a known
-   error before it burns another LLM call. The pattern router needs to change
-   what the session does next.
-2. **Shell mode is core behavior** - the `!` path is direct command execution,
-   not a normal model turn. Zero-token shell recovery needs to live where shell
-   execution and prompt parsing are handled.
-3. **Pattern learning needs message and tool internals** - CyxCode captures
-   missed errors, the AI's fix, the source command, match metadata, and review
-   state so future repeats can be handled without another model call.
-4. **Recall, memory, and dream are persistent state systems** - CyxCode has local
-   memory, semantic recall, learned patterns, dream consolidation, and indexed
-   project knowledge. Those features need to participate in session startup,
-   compaction, prompt assembly, pruning, and local storage.
-5. **Behavior versioning changes how agent state survives** - corrections,
-   drift detection, auto-promotion, and AI-state snapshots are not just plugin
-   notifications. They change how the agent resumes, remembers, and is governed
-   across sessions.
-6. **CyxWatch needs lower-level enforcement** - the security layer must sit near
-   shared process, filesystem, network, and memory wrappers so direct library
-   calls cannot bypass policy.
-7. **Memory firewall rules must apply before context leaves the machine** -
-   classification, redaction, minimization, approval, and audit logging need to
-   run before context is sent to a model.
-8. **Governance and domain tooling are core product surfaces** - CyxCode is
-   adding security workflows, pentest/SOC/DevOps style tooling, report
-   generation, findings/state management, and policy enforcement. Those are
-   platform features, not only optional extension hooks.
-9. **Dashboard, branding, and product UX are first-class** - CyxCode has its own
-   web UI, security pages, memory controls, token views, graph/wiki/recall
-   surfaces, and governance model.
-10. **Runtime metadata belongs in core result paths** - pattern matches,
-   governance decisions, risk flags, prompt IDs, and session correlation need to
-   travel through the application reliably.
-
-Short version:
-
-> Plugins extend OpenCode. CyxCode changes the runtime, memory, governance, and
-> product boundary.
-
-We still want the fork surface to stay small. When a feature can be a plugin, it
-should be a plugin. When a feature must enforce policy before execution,
-short-circuit the LLM loop, or control what memory reaches a model, it belongs
-in core.
-
-Reference: OpenCode plugin events are documented at
-https://opencode.ai/docs/plugins/#events.
-
-### Q: The fork vs plugin debate is worth taking seriously. Consider implementing as a pre-process wrapper instead.
-
-**A:** Pre-process wrapper is an interesting idea but doesn't solve the core problems:
-
-1. **Short-circuiting** — A wrapper can intercept input, but can't prevent the LLM from being called after a tool returns an error. The short-circuit happens *inside* the bash tool execution flow.
-
-2. **Shell mode** — The `!` prefix triggers direct command execution that completely bypasses the LLM. A wrapper would need to intercept the prompt parser, which is deep in the core.
-
-3. **Pattern learning** — Capturing what the AI does when patterns miss requires hooking into the message flow after LLM responses.
-
-Two more boundaries matter now:
-
-4. **Runtime security** - a wrapper around the CLI does not see every internal
-   filesystem, network, memory, or process operation. CyxWatch needs enforcement
-   near the actual shared wrappers.
-
-5. **Memory access control** - a wrapper sees the user's prompt, but it does not
-   reliably control recall, compaction, embeddings, memory files, or context
-   assembled inside the application before a model call.
-
-If OpenCode adds stable core hooks for these boundaries - tool result
-interception, shell mode hooks, message flow middleware, shared network/process
-guards, and pre-model context policy - we would happily move more behavior into
-plugins. Until then, the fork is the practical path.
+We do not merge everything from OpenCode. We follow its releases and carry over the fixes that matter; [UPSTREAM-AUDIT.md](UPSTREAM-AUDIT.md) records what was taken and why. If OpenCode adds hooks for these points, more of CyxCode can become a plugin.
 
 ### Q: Why not contribute to the main project?
 
 **A:** We'd love to. But CyxCode's approach is opinionated:
 
-- **Pattern-first philosophy** — intercept before LLM, not after
-- **Shell mode** — zero-token direct execution
-- **Learning system** — auto-generate patterns from AI interactions
+- **Known errors first** — a failed command is checked against what is already known before the model works on it
+- **Shell mode** — run a command without a model
+- **Learning** — what one session finds out is there for the next
 
 These aren't bug fixes or incremental features. They're architectural changes to how the tool processes commands. The OpenCode team may have different priorities or philosophies.
 
@@ -162,7 +84,7 @@ If they're interested in upstreaming any of this, we're open to it. But we're no
 
 **Upstream sync strategy:**
 - Internal directory structure stays `opencode` intentionally (see README "Note on Naming")
-- This makes `git pull upstream` possible without merge conflict hell
+- This keeps fixes from OpenCode easy to carry over
 - We rebranded CLI, TUI, config, and docs — not internal paths
 
 **What we maintain:**
@@ -201,31 +123,15 @@ The patterns don't know or care where commands execute. They're regex against er
 
 ## Testing & Quality
 
-### Q: Where are the tests?
+### Q: Where are the tests, and how do you make sure features don't break each other?
 
-**A:** CyxCode tests are in `packages/opencode/test/cyxcode/`:
-
-```bash
-bun test packages/opencode/test/cyxcode/
-```
-
-### Q: How do you make sure features don't break each other?
-
-**A:** Fair question. We have tests now:
+**A:** In `packages/opencode/test/`, with CyxCode's own parts in `test/cyxcode/`, `test/memory/`, `test/governance/` and `test/pentest/`:
 
 ```bash
 cd packages/opencode && bun test test/cyxcode/
 ```
 
-The current suite covers the CyxCode-specific runtime paths and a few skipped cases remain around `substituteCaptures` regex escaping.
-
-**Test coverage:**
-
-The suite covers routing, pattern matching, capture extraction, learned pattern generation, memory lookup, dream consolidation, and related path handling.
-
-A few skipped cases remain around `substituteCaptures` regex escaping.
-
-Is it production-quality? It's moving that direction. The core pattern matching and learning system is tested. Integration with OpenCode's bash tool is tested manually via the debug mode (`CYXCODE_DEBUG=true`).
+All of them run on Linux and Windows for every push, together with browser tests for the web app. After a release, a separate check downloads it and starts it on five systems. See [TEST.md](TEST.md).
 
 ---
 
@@ -252,7 +158,7 @@ These files don't exist in upstream OpenCode. Pattern additions stay isolated fr
 
 The only merge-sensitive code is:
 - `packages/opencode/src/cyxcode/router.ts` (skill orchestration)
-- `packages/opencode/src/session/prompt.ts` (short-circuit hook)
+- `packages/opencode/src/session/prompt.ts` (hands the known fix to the model)
 - `packages/opencode/src/cli/cmd/tui/app.tsx` and the bash/tool result path where CyxCode attaches runtime hooks
 
 Those are the files to inspect first when upstream sync work touches CyxCode behavior.

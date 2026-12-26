@@ -59,4 +59,4 @@ Use `"deny"` instead of `"ask"` to turn this kind of saving off.
 
 ## By hand
 
-You do not need these, but they exist: `/remember` saves a note, `/correct` saves a rule, `/learn-patterns` reviews errors that could be learned, and `/dream` tidies up what has been collected.
+You do not need these, but they exist: `/remember` saves a note and `/correct` saves a rule (add `--global` to keep it for every project), `/learn-patterns` reviews errors that could be learned, and `/dream` tidies up what has been collected.

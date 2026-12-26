@@ -14,7 +14,7 @@ export ANTHROPIC_API_KEY=sk-ant-...   # or OPENAI_API_KEY
 bun run dev
 ```
 
-For CPUs without AVX2: install [bun baseline build](https://github.com/oven-sh/bun/releases) to `~/.bun/bin/`.
+If your processor has no AVX2: install the [bun baseline build](https://github.com/oven-sh/bun/releases) to `~/.bun/bin/`.
 
 ### Initialize AI State Tracking
 
@@ -84,11 +84,15 @@ Type `/` followed by the command name:
 | `/resume` | Show the latest CyxCode recovery state |
 | `/history` | Show recent CyxCode versioning events |
 | `/sessions` | Choose a full stored conversation |
-| `/remember <info>` | Save a memory about your project for future sessions |
+| `/remember <info>` | Save a memory about your project for future sessions. `--global` keeps it for every project |
 | `/learn-patterns` | Review and approve learned error patterns |
-| `/correct <rule>` | Save a behavioral correction for future sessions |
-| `/diagnose` | Quick error diagnosis using a lightweight model |
-| `/commit` | Git commit and push |
+| `/correct <rule>` | Save a rule for how CyxCode should work. `--global` keeps it for every project |
+| `/diagnose` | Explain the last failed command in a few lines |
+| `/commit` | Commit the changes and push them |
+| `/changelog` | Write a changelog of the changes since the last release |
+| `/issues <words>` | Find issues of this project on GitHub |
+| `/spellcheck` | Check the spelling of changed Markdown files |
+| `/rmslop` | Remove needless AI-written code from this branch |
 | `/learn` | Extract session learnings to AGENTS.md |
 | `cyxcode audit` | Show recent audit events (CLI) |
 | `cyxcode report` | Generate token savings report (CLI) |
@@ -102,7 +106,7 @@ Type `/` followed by the command name:
 
 ## Pattern Matching
 
-CyxCode intercepts errors **before** the AI processes them. 136+ built-in patterns across 16 categories, plus bundled community packs for Bun, Rust, Go, and Ruby:
+CyxCode checks the output of a failed command before the AI works on it. About 150 built-in patterns in 16 categories, plus bundled community packs for Bun, Rust, Go, and Ruby:
 
 | Skill | Categories |
 |-------|-----------|
@@ -112,16 +116,16 @@ CyxCode intercepts errors **before** the AI processes them. 136+ built-in patter
 
 When a command fails:
 1. CyxCode checks all patterns against the error output
-2. **Specific match with a complete fix** → Fix displayed, LLM skipped (`[CyxCode]` label visible)
+2. **Specific match with a complete fix** → In shell mode the fix is shown and no model is used. In chat the AI gets the fix with the output, applies it and goes on (`[CyxCode]` label visible)
 3. **Broad match** → Shown as a `[CyxCode hint]`, and the AI keeps working
 4. **No match** → AI handles it, CyxCode learns from the interaction
 
 Errors quoted in a test report, or printed by commands such as `grep` and `git diff`, are at most a hint. Fixes for another operating system are left out, and parts you have to fill in are shown as `<name>`.
 
 ### How to tell
-- `[CyxCode]` in output = pattern matched, free fix
+- `[CyxCode]` in output = pattern matched, the fix is known
 - `[CyxCode hint]` in output = possible cause, the AI continues
-- No `[CyxCode]` = AI handled it (costs tokens)
+- No `[CyxCode]` = the AI works it out
 
 ---
 
@@ -154,7 +158,7 @@ To change this, set the `remember` permission, for example `"remember": { "*": "
 ### Save memories
 ```
 /remember auth.ts uses JWT with bcrypt, middleware at line 50
-/remember --global this machine uses ~/.bun/bin baseline
+/remember --global this machine needs the baseline build of Bun
 ```
 
 ### How it works
@@ -371,7 +375,7 @@ Save behavioral rules the AI should always follow. Corrections persist across se
 
 ```
 /correct always use bun, not npm
-/correct --global keep responses under 3 lines
+/correct --global keep answers under 3 lines
 ```
 
 Project corrections override global ones. Global corrections (saved to `~/.cyxcode/corrections/`) apply across all projects.
@@ -770,15 +774,15 @@ dashboard dev app separately:
 
 ```powershell
 # Terminal 1: backend/API
-cd D:\Dev\Failed\cyxcode\packages\opencode
+cd packages\opencode
 bun run --conditions=browser ./src/index.ts serve --hostname 127.0.0.1 --port 4096
 
 # Terminal 2: main CyxCode web app
-cd D:\Dev\Failed\cyxcode\packages\app
+cd packages\app
 bun run dev -- --host 127.0.0.1 --port 3000
 
 # Terminal 3: dashboard
-cd D:\Dev\Failed\cyxcode\packages\opencode\src\dashboard
+cd packages\opencode\src\dashboard
 bun install
 bun run dev -- --host 127.0.0.1 --port 3002
 ```
@@ -975,7 +979,7 @@ cyxcode community validate ./my-patterns.json
 
 ### Loading order at startup
 
-1. Built-in patterns (136, from source code)
+1. Built-in patterns
 2. Community patterns (`~/.cyxcode/community/`)
 3. Global learned patterns (`~/.cyxcode/patterns/learned.json`)
 4. Global corrections (`~/.cyxcode/corrections/`)
@@ -1042,11 +1046,3 @@ CyxCode works without `init` — all state saves to `.opencode/` (backward compa
 ## Adding Custom Patterns
 
 See [Adding Patterns](ADDING-PATTERNS.md) for a step-by-step guide.
-
-## Contributing
-
-See [Contributing Patterns](CONTRIBUTING-PATTERNS.md) to add patterns for new tools/languages.
-
-## Performance
-
-See [Performance](PERFORMANCE.md) for benchmarks and token savings estimates.

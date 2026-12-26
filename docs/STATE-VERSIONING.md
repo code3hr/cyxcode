@@ -126,36 +126,6 @@ AI never forgets again
 
 State versioning captures the data. Dream processes it. Together they close the loop.
 
-### Claude Code's Auto Dream (March 2026)
-
-Claude Code released Auto Dream — a background memory consolidation feature. Here's how it works:
-
-**Four-phase cycle:** orient → gather signal → consolidate → prune
-
-**What it does:**
-- Runs between sessions as a background sub-agent
-- Converts relative dates to absolute ("yesterday" → "2026-03-15")
-- Deletes contradicted facts (switched from Express to Fastify → removes old entry)
-- Merges overlapping entries (3 sessions noted same thing → consolidate to one)
-- Triggers after 24 hours + 5 sessions
-
-**Memory architecture:**
-1. CLAUDE.md — instructions you write
-2. Auto Memory — notes Claude writes per session
-3. Session Memory — conversation continuity
-4. Auto Dream — periodic consolidation
-
-**What Auto Dream doesn't track:**
-- Correction strength (how many times you repeated something)
-- Structured project state (what you were working on)
-- Decision history (why choices were made)
-- Drift detection (when AI stops following corrections)
-- Resume context (files, progress, blockers)
-
-Auto Dream consolidates memories. State versioning tracks behavioral corrections and project context with strength scoring.
-
-Claude Code has the processor (Auto Dream). State versioning provides the structured input it needs.
-
 ### What State Versioning Tracks
 
 **Project State Awareness**
@@ -279,22 +249,6 @@ Commit 3: Same corrections reinforced (strength increased)
 
 ---
 
-## How It Saves Tokens
-
-| Scenario | Without Versioning | With Versioning | Savings |
-|----------|-------------------|-----------------|---------|
-| New session, resume work | AI reads 50 files (~25K tokens) | Load HEAD commit (~200 tokens) | **99%** |
-| After compaction | Corrections lost, user repeats (~500 tokens each) | Corrections re-injected (0 tokens) | **100%** |
-| 5th correction of same thing | User types it again (50 tokens x 5) | Auto-promoted, never lost (0 tokens) | **100%** |
-| Dream consolidation | Reads all files to understand state (~5K tokens) | Reads structured commit (~200 tokens) | **96%** |
-
-**Over a month (100 sessions):**
-- Without: ~2.5M tokens on re-discovery
-- With: ~20K tokens on state loading
-- **Savings: ~98%**
-
----
-
 ## How It Helps the LLM
 
 1. **Better context** — Instead of raw files dumped into prompt, LLM gets structured state:
@@ -351,12 +305,6 @@ Users don't maintain AGENTS.md. The system observes what keeps getting corrected
 - **Priority-weighted instructions** — strength 5 corrections loaded first
 - **Drift self-correction** — detects when it stops following a learned behavior
 - **Less re-reading** — state loaded from commit, not from re-scanning files
-
-### For token costs:
-- **~98% reduction in re-discovery tokens** across sessions
-- **Zero tokens wasted on repeated corrections** after auto-promotion
-- **Compaction no longer costly** — pre-commit preserves everything
-- **Dream consolidation cheaper** — reads structured commits, not raw files
 
 ---
 

@@ -3,7 +3,7 @@ title: Security scans
 short: Check your project's packages and code for known problems.
 group: Safety
 order: 8
-more: docs/vulnscan-usage.md
+more: docs/PENTEST.md
 ---
 
 ## Start one

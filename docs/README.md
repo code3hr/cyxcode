@@ -10,7 +10,6 @@ This directory contains project documentation that should help users, operators,
 |----------|---------|
 | [USAGE.md](USAGE.md) | Full user guide for modes, commands, memory, pattern learning, and reports. |
 | [FAQ.md](FAQ.md) | Product questions, fork rationale, compatibility, and maintenance notes. |
-| [PERFORMANCE.md](PERFORMANCE.md) | Performance notes, token savings, and hardware caveats. |
 | [DISTRIBUTION.md](DISTRIBUTION.md) | Install and distribution channels. |
 | [RELEASE.md](RELEASE.md) | Release smoke checks and release workflow notes. |
 
@@ -20,11 +19,9 @@ This directory contains project documentation that should help users, operators,
 |----------|---------|
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | Development setup, project structure, and pull request expectations. |
 | [TEST.md](TEST.md) | Test commands and validation guidance. |
-| [ADDING-PATTERNS.md](ADDING-PATTERNS.md) | Add deterministic error patterns. |
-| [CONTRIBUTING-PATTERNS.md](CONTRIBUTING-PATTERNS.md) | Contribute reusable pattern fixes. |
+| [ADDING-PATTERNS.md](ADDING-PATTERNS.md) | Add error patterns and contribute them. |
 | [PROJECT.md](PROJECT.md) | Project boundaries, compatibility stance, and cleanup principles. |
 | [tofix.md](tofix.md) | Upstream sync findings and next-step notes. |
-| [E2E-REPORT.md](E2E-REPORT.md) | Deterministic prompt e2e report and smoke command. |
 
 ## Feature Docs
 
@@ -34,7 +31,6 @@ This directory contains project documentation that should help users, operators,
 | [CYXCODE-INIT.md](CYXCODE-INIT.md) | Project initialization behavior. |
 | [GOVERNANCE.md](GOVERNANCE.md) | Scope, policy, and governance concepts. |
 | [PENTEST.md](PENTEST.md) | Security dashboard and pentest API reference. |
-| [PENTEST_CAPABILITIES.md](PENTEST_CAPABILITIES.md) | Supported security testing capabilities. |
 | [RECALL.md](RECALL.md) | Local semantic recall design and behavior. |
 | [STATE-VERSIONING.md](STATE-VERSIONING.md) | State versioning design. |
 | [TOOLS_QUICK_REFERENCE.md](TOOLS_QUICK_REFERENCE.md) | Security tool quick reference. |
@@ -47,8 +43,7 @@ This directory contains project documentation that should help users, operators,
 | `packages/opencode` | Core CLI, server, TUI, agents, providers, and CyxCode runtime features. |
 | `packages/app` | Shared browser UI used by the web and desktop surfaces. |
 | `packages/ui` | Shared UI component package. |
-| `packages/web` | Public website and maintained web documentation. |
-| `packages/console` | Console app, backend services, and email templates. |
+| `WEB` | The public website and its documentation pages, [cyxcode.cyxwiz.ai](https://cyxcode.cyxwiz.ai). |
 | `packages/desktop` | Tauri desktop app. |
 | `packages/desktop-electron` | Electron desktop app. |
 | `packages/sdk` | OpenAPI artifact and generated SDKs. |

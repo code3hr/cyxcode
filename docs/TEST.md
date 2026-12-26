@@ -113,14 +113,6 @@ The governance module has comprehensive test coverage across all submodules.
 
 `test/governance/governance.test.ts`
 
-### Test Results
-
-```
- 42 pass
- 0 fail
- 78 expect() calls
-```
-
 ### Test Categories
 
 #### GovernanceMatcher Tests
@@ -332,29 +324,6 @@ Run tests with coverage flag:
 bun test --coverage
 ```
 
-Output shows coverage by file:
-
-```
----------------------------|---------|---------|-------------------
-File                       | % Funcs | % Lines | Uncovered Line #s
----------------------------|---------|---------|-------------------
-All files                  |   55.37 |   56.88 |
- src/governance/types.ts   |  100.00 |  100.00 |
- src/governance/matcher.ts |  100.00 |   88.52 | 187-193,270-275
- src/governance/policy.ts  |  100.00 |   96.59 | 237,258
- src/governance/scope.ts   |  100.00 |   87.30 | 193-194,219-220
- src/governance/audit.ts   |   80.00 |   56.31 | ...
----------------------------|---------|---------|-------------------
-```
-
-### Coverage Goals
-
-| Module | Target |
-|--------|--------|
-| Core governance | >90% functions, >80% lines |
-| Utilities | >80% functions |
-| Integration | >70% lines |
-
 ### Improving Coverage
 
 1. Identify uncovered lines from coverage report
@@ -368,18 +337,33 @@ All files                  |   55.37 |   56.88 |
 
 Tests run automatically on:
 
-- Pull request creation
-- Push to main/dev branches
+- Pull requests
+- Pushes to `dev`
 - Manual workflow trigger
 
 ### CI Configuration
 
-Tests are configured in `.github/workflows/` to:
+| Workflow | What it checks |
+|----------|----------------|
+| `typecheck` | Types in every package |
+| `test` | The test suites on Linux and Windows, and the browser tests |
+| `sandbox` | The command sandbox on Linux and macOS |
+| `nix-eval` | The Nix package definition |
+| `vulnscan` | Known vulnerabilities and risky code |
+| `release-check` | Started by hand after a release: downloads it and starts it on five systems |
 
-1. Install dependencies with Bun
-2. Run type checking
-3. Run test suite
-4. Report coverage
+---
+
+## Browser Tests
+
+These start a server and the web app, and click through them in Chromium:
+
+```bash
+cd packages/app
+bun run test:e2e:local -- --grep "can send a prompt"
+```
+
+Tests that need a live model are skipped unless `CYXCODE_E2E_LIVE_MODEL` is set.
 
 ---
 
@@ -418,7 +402,7 @@ test("slow test", async () => {
 Ensure bun version supports coverage:
 
 ```bash
-bun --version  # Should be 1.0+
+bun --version  # Should be 1.3.11
 ```
 
 ---
@@ -428,17 +412,3 @@ bun --version  # Should be 1.0+
 - [Bun Test Documentation](https://bun.sh/docs/cli/test)
 - [Bun Test API](https://bun.sh/docs/api/test)
 - [Jest-compatible Matchers](https://bun.sh/docs/test/matchers)
-
-## Latest Truth Test (2026-06-28)
-
-- Scope: production-style validation of the current Windows dist + web API/runtime on a clean temp project outside the repo.
-- Result: PASS for packaged init flow, command/skill discovery, watch telemetry, and shell pattern diagnosis.
-- Runtime checks run:
-  - `cyxcode init`, `debug skill`, `watch policy`, `watch policy --effective`, `watch recent` from the built Windows executable.
-  - `/path`, `/skill`, `/command`, `/agent`, `/cyxwatch/policy/effective` API endpoints via `cyxcode serve`.
-  - `PUT /cyxwatch/policy` (v2 rules schema) and `POST /session/:id/shell` to exercise pattern matching.
-- Confirmed that packaged assets are copied from `bin/default-skills` and `bin/commands` when using dist install/runtime behavior.
-- Confirmed `/command` includes expected project commands and internal commands; internal command surface includes `memory`, `knowledge`, and `ai-deps` in current run.
-- Confirmed shell error recovery path still appends `[CyxCode] Pattern matched: node-module-not-found (recovery)` and logs `shell.command` events after `/session/.../shell`.
-- Known gap: no user-facing runtime opt-out phrase for pattern matching; `CYXCODE_SHORT_CIRCUIT` only disables the short-circuit branch in prompt loop flow, not shell matcher execution itself.
-- Learn patterns / memory behavior were validated indirectly through discovered command surface and command execution path, but not yet through end-to-end learn-memory mutation scenarios.

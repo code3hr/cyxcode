@@ -30,6 +30,8 @@ You can do all of your work by chatting. This page is for looking things up.
 | `/update` | Check for a new version |
 | `/help`, `/exit` | Get help, or leave |
 
+For everyday work: `/commit`, `/changelog`, `/diagnose`, `/issues`, `/spellcheck` and `/rmslop`, which removes needless AI-written code. They use the model you chose.
+
 For what is learned: `/remember`, `/correct`, `/learn-patterns` and `/dream`. See [Memory](/docs/memory).
 
 ## In the terminal
@@ -59,7 +61,7 @@ Add `--help` to any of them for the details.
 
 ## Make your own
 
-Save a prompt you use often as a Markdown file in `.opencode/command`. A file named `release.md` becomes `/release`:
+Save a prompt you use often as a Markdown file in `.cyxcode/command` (`.opencode/command` works too). A file named `release.md` becomes `/release`:
 
 ```markdown
 ---

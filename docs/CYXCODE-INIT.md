@@ -30,18 +30,18 @@ cyxcode init
 |------|----------|-------|-----------------|
 | **Project** | `.cyxcode/` in project root | This project only | Project memories, project corrections, state commits, learned patterns |
 | **Global** | `~/.cyxcode/` in home dir | All projects on this machine | Global corrections ("always use bun"), global memories, global learned patterns |
-| **Community** | Downloaded/synced | All users | Built-in 136 patterns, community-contributed patterns |
+| **Community** | `~/.cyxcode/community/` | All projects on this machine | Pattern packs for Bun, Go, Ruby and Rust, and the ones you add |
 
 ### How they layer
 
 ```
 CyxCode starts in /projects/webapp:
 
-1. Load COMMUNITY patterns (136 built-in)
+1. Load the built-in patterns and the COMMUNITY packs
 2. Load GLOBAL state (from ~/.cyxcode/)
    - Global corrections ("always use bun, not npm")
-   - Global memories ("this machine uses ~/.bun/bin")
-   - Global learned patterns
+   - Global memories ("this machine needs the baseline build of Bun")
+   - Learned patterns in ~/.cyxcode/patterns/learned.json
 3. Load PROJECT state (from .cyxcode/)
    - Project corrections ("use tailwind here")
    - Project memories ("auth.ts uses bcrypt")
@@ -107,30 +107,37 @@ $ cd /projects/webapp
 $ cyxcode init
 
 Initializing CyxCode...
-  Created .cyxcode/
   Created .cyxcode/config.json
-  Created .cyxcode/history/
+  Created .cyxcode/history/commits/
+  Created .cyxcode/history/corrections/
   Created .cyxcode/memory/
+  Created .cyxcode/wiki/
+  Created .cyxcode/codegraph/
   Created .cyxcode/patterns/
+  Created .cyxcode/skills/
+  Created .cyxcode/agent/
+  Created .cyxcode/command/
   Added .cyxcode/history/ to .gitignore
 
 CyxCode initialized. Ready to track AI state.
 
 Tips:
-  /correct "rule"     — Save a behavioral correction
-  /remember "info"    — Save a project memory
+  /correct <rule>     — Save a rule for how CyxCode should work
+  /remember <info>    — Save a project memory
   /dream              — Consolidate memories and patterns
-  /resume             — Load previous session context
+  /resume             — Show latest recovery state
 ```
 
 ### What `init` does:
 
 1. Creates `.cyxcode/` directory structure
-2. Creates `config.json` with defaults
+2. Creates `config.json` with the project type and the date (it holds no settings; those are in `opencode.json`)
 3. Creates empty `history/`, `memory/`, `patterns/` dirs
 4. Adds `.cyxcode/history/` to `.gitignore` (private state)
-5. Copies global corrections from `~/.cyxcode/corrections/` (inherited)
-6. Detects project type (package.json → node, Cargo.toml → rust, etc.)
+5. Detects project type (package.json → node, Cargo.toml → rust, etc.)
+6. Copies what CyxCode kept in `.opencode/`, if there is any
+
+Rules for every project are not copied: they are read from `~/.cyxcode/corrections/` in each session, so changing one changes it everywhere.
 
 ### Without `init`:
 
@@ -142,26 +149,25 @@ CyxCode still works without `init` — state saves to `.opencode/` (current beha
 
 ```bash
 # Project-local (default)
-/correct "use tailwind for styling"
-/remember "auth.ts uses bcrypt at line 50"
-/learn-patterns
+/correct use tailwind for styling
+/remember auth.ts uses bcrypt at line 50
 
 # Global (applies to ALL projects)
-/correct --global "always use bun, not npm"
-/remember --global "this machine uses ~/.bun/bin baseline"
-/learn-patterns --global
+/correct --global always use bun, not npm
+/remember --global this machine needs the baseline build of Bun
 ```
 
 ### How global corrections work:
 
 ```
-User runs: /correct --global "always use bun"
+User runs: /correct --global always use bun
+  → CyxCode asks before it saves for every project
   → Saved to ~/.cyxcode/corrections/always-use-bun.json
   → Loaded in EVERY project on this machine
   → Higher priority than project corrections? No — project overrides global
 
-User runs: /correct "use npm for this legacy project"
-  → Saved to .cyxcode/corrections/use-npm.json
+User runs: /correct use npm for this legacy project
+  → Saved to .cyxcode/history/corrections/use-npm.json
   → Only in THIS project
   → Overrides the global "use bun" for this project only
 ```
@@ -180,13 +186,10 @@ User runs: /correct "use npm for this legacy project"
 ### Installing community patterns:
 
 ```bash
-# Future: package manager for patterns
-cyxcode patterns add bun-errors
-cyxcode patterns add rust-cargo
-
-# Or manual:
-curl -o ~/.cyxcode/community/bun-errors.json \
-  https://raw.githubusercontent.com/code3hr/cyxcode-patterns/main/bun-errors.json
+cyxcode community install ./my-patterns.json          # a file or an https address
+cyxcode community list
+cyxcode community remove my-patterns
+cyxcode community validate ./my-patterns.json         # check a pack before you share it
 ```
 
 ### Community pattern format:
@@ -215,7 +218,7 @@ curl -o ~/.cyxcode/community/bun-errors.json \
 ## Migration from Current System
 
 ```
-Current (.opencode/):           Future (.cyxcode/):
+Before (.opencode/):            After (.cyxcode/):
 .opencode/memory/         →    .cyxcode/memory/
 .opencode/history/        →    .cyxcode/history/
 .opencode/cyxcode-learned.json → .cyxcode/patterns/learned.json
@@ -224,20 +227,20 @@ Current (.opencode/):           Future (.cyxcode/):
 .opencode/agent/          →    .cyxcode/agent/
 ```
 
-Migration would be automatic — `cyxcode init` detects `.opencode/` and moves CyxCode-specific files to `.cyxcode/`, leaving OpenCode files in `.opencode/`.
+This is automatic: `cyxcode init` finds `.opencode/` and copies these files to `.cyxcode/`. The originals stay. `--no-migrate` skips it.
 
 ---
 
 ## Loading Order at Startup
 
 ```
-1. Built-in patterns (136, from source code)
+1. Built-in patterns
 2. Community patterns (from ~/.cyxcode/community/)
 3. Global learned patterns (from ~/.cyxcode/patterns/learned.json)
 4. Global corrections (from ~/.cyxcode/corrections/)
 5. Global memories (from ~/.cyxcode/memory/)
 6. Project learned patterns (from .cyxcode/patterns/learned.json)
-7. Project corrections (from .cyxcode/corrections/)
+7. Project corrections (from .cyxcode/history/corrections/)
 8. Project memories (from .cyxcode/memory/)
 9. Project HEAD commit (from .cyxcode/history/HEAD.json)
 
@@ -255,6 +258,7 @@ Implemented after state versioning phases 5-7 stabilized. Key files:
 | File | Purpose |
 |------|---------|
 | `packages/opencode/src/cyxcode/paths.ts` | Centralized path resolution (replaces 4 duplicated walk-up implementations) |
+| `packages/opencode/src/cyxcode/cyxinit.ts` | Creates the folders, for `cyxcode init` and `/cyxinit` |
 | `packages/opencode/src/cli/cmd/init.ts` | `cyxcode init` CLI command |
 | `packages/opencode/src/cyxcode/migration.ts` | Copy-based migration from `.opencode/` |
 | `packages/opencode/src/cyxcode/community.ts` | Community pattern pack loader |

@@ -138,15 +138,22 @@ Shell paths display suggested commands. A capture that is missing, or that conta
 
 ## Tips
 
+- **Not too narrow, not too broad**: `/404/` matches far too much, `/npm ERR! code E404 at registry.npmjs.org/` only one version. `/npm ERR! code E(404|500|503)/` is about right
 - **Test your regex** on the actual error output. Copy the exact error string and test in a JS console: `yourRegex.exec(errorString)`
 - **Use `i` flag** for case-insensitive matching when the error format varies
 - **Keep regexes specific** enough to avoid false positives but general enough to catch variations
 - **Priority matters**: lower numbers are suggested first. Put the most common fix at priority 1
 - **`command` vs `instructions`**: Use `command` when the fix is a single shell command. Use `instructions` for manual steps or multi-step fixes
-- **Set `hint: true`** unless the message has one likely cause and the fix is complete. A match without it stops the AI, so a wrong one costs more than a miss
+- **Set `hint: true`** unless the message has one likely cause and the fix is complete. Without it the AI is told that this is the fix, so a wrong match costs more than a miss
 - **Write blanks as `<name>`**, for example `ssh-keygen -R <host>`. Such a command is never presented as ready to run
 - **Ranking**: specific matches come before hints, then learned patterns, then patterns for the tool the command used, then definition order
 - **Add your error** to `test/cyxcode/fixture/errors.ts`, together with a similar failure that must not match
+
+## Wanted
+
+More patterns for Java (Gradle, Maven), Swift and Xcode, .NET and NuGet, Rails, and anything you hit yourself. To see that an error is not covered yet, run CyxCode with `CYXCODE_DEBUG=1` and look for `total matches=0`. Not sure how to write the pattern? [Open an issue](https://github.com/code3hr/cyxcode/issues) with the full error text.
+
+Patterns for one tool can also be shared as a [community pack](USAGE.md#community-patterns), without a change to CyxCode.
 
 ## Submitting Your Pattern
 
