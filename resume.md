@@ -4,33 +4,18 @@ Updated: 2026-12-26. Read `AGENTS.md` first, then this file. History is in Git a
 
 ## Now
 
-- Latest release: **v3.4.0**. Fixes are collected on `dev` for **v3.5.0**; there is no release for each small fix.
+- Latest release: **v3.5.0** (2026-12-26). The published packages start on all five systems. Fixes are collected on `dev` for the next version; there is no release for each small fix.
 - Work happens on `sync/mcp-oauth-upstream-2026-06-28` and is pushed there and to `dev`.
 - `docs/tofix.md` is closed. OpenCode is followed by its `v1.*` tags; the rules and the record are in `docs/UPSTREAM-AUDIT.md`.
 
-Collected since v3.4.0:
-
-- `cyxcode run` reports a failed answer to the shell.
-- The model can list and read the documents an MCP server offers.
-- Language servers are downloaded without GitHub's limited API; the Kotlin server comes from its new address.
-- The built-in commands work in any project and with any model. Projects get no copies any more, and unchanged old copies give way to the built-in ones.
-- `/remember --global` and `/correct --global` really save for every project, after asking.
-- `.cyxcode` wins over `.opencode` when both set the same thing.
-- `cyxcode init` and `/cyxinit` do the same.
-- `cyxcode run "…"` sends the question as typed, without added quotation marks.
-- `cyxcode pr` starts CyxCode after checking out; it tried to start `opencode`. `uninstall` through Homebrew, Chocolatey or Scoop removes CyxCode, not OpenCode. Messages name `cyxcode` commands that exist.
-- Ctrl+C at "Install anyways?" of `cyxcode upgrade` cancels; it went on and installed. Without a terminal, `upgrade` explains `--method` instead of waiting for ever.
-- `models`, `import`, `export`, `session delete`, `upgrade`, `mcp` and `auth` say what is wrong in one line and report it to the shell.
-- The web version accepts the name `cyxcode`, as documented, and still `opencode`. `attach` uses `CYXCODE_SERVER_USERNAME`.
-- The SDK starts `cyxcode` instead of `opencode`.
-- OpenCode's own website and services are gone from the repository (about 1,270 files). No package we keep changed version. Help links in the app now open our website, which has new pages about agents and colours.
-- The Nix package builds again on Linux, and now brings the web version, the dashboard and the skills; before, it installed only the program. When packages change, the `hashes` job of `nix-build` shows the right values for `nix/hashes.json`, for all systems at once. Intel Macs take more than 45 minutes there, because they compile most tools themselves.
+Collected since v3.5.0: nothing yet.
 
 ## Open
 
 - `docs/tofix-hidden-checks.md` is closed without building: other agents already have hidden checks. The CyxSheath repository stays as it is until the owner decides otherwise.
 - A live test with Claude and with a signed-in Zen account needs the owner's key. Never ask for a key in chat; the owner saves it as a repository secret.
 - The Windows sandbox waits for Git for Windows 2.98. Until then CyxCode asks before every command there.
+- The Nix package is not tested on Macs: GitHub had no free machine. Run `nix-build` again. An Intel Mac takes more than 45 minutes there, because it compiles most tools itself.
 - Mac builds are not signed; that needs an Apple developer account.
 - Active monitors do not start with CyxCode: nothing calls `Scheduler.initialize()`. Starting them would run overdue scans at once, so the owner decided to leave them off.
 - OpenCode's own services (`packages/web`, `console`, `enterprise`, `function`, `slack`, `identity`, `containers`, `storybook`, `extensions`, `infra/`, SST) were removed on 2026-12-26, with the owner's yes. Do not bring them back when porting from upstream. The parts that only served them went the same day: `packages/docs`, the component stories in `packages/ui`, the translator agent with its glossary, and the download statistics script.
@@ -61,6 +46,7 @@ Collected since v3.4.0:
 - Tests that start a whole session create their own project and home folder and check the resolved path before writing. `test/mcp` replaces the MCP client for the whole process, so a test with a real server needs its own.
 - CyxWatch blocks localhost in tests unless a policy allows it.
 - A tag starts the release workflow, which takes the version from the tag. Run `release-check` afterwards; it starts the download on five systems. `cancelled` there means that no machine was free, `failure` is a real error.
+- When packages change, the `hashes` job of `nix-build` shows the right values for `nix/hashes.json`, for all systems at once.
 - Pass `--repo code3hr/cyxcode` to `gh`, which may otherwise use OpenCode's repository.
 
 ## Leave alone

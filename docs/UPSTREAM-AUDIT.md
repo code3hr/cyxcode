@@ -38,9 +38,9 @@ The pending table below is still the backlog for the reasoning, Cloudflare, Code
 - Executable SHA-256: `CE9A928DE6B4746EB8AFFB32DF3D5AF6D2225DB73E3C76AC248EF1F8C089A479`.
 - Last batch validation: 308 tests, core/SDK type checks, all 13 push-hook type checks, compiled version check, and isolated generation smoke test passed. Live provider inference and external editor integration are not established by these checks.
 - Pinned upstream baseline: `upstream-v1.18.32` at `545f51d26cc39a907d2867492d498d9607ea5fa4`; reviewed dev snapshot `b471c2b4495747353af768fbf2e0790c9d820ce2`. These are reviewed snapshots, not a claim about the newest release at the time of resuming.
-- The sync branch has since been merged into `dev`. OpenCode is reviewed up to `v1.19.6`, and the work is released up to CyxCode v3.4.0. The checkpoint above is kept as history.
+- The sync branch has since been merged into `dev`. OpenCode is reviewed up to `v1.19.6`, and the work is released up to CyxCode v3.5.0. The checkpoint above is kept as history.
 
-### Open after v3.4.0
+### Open after v3.5.0
 
 | Follow-up | Why it is open |
 | --- | --- |

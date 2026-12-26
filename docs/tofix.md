@@ -23,13 +23,13 @@ Reviewed up to OpenCode v1.19.6. The findings below are from June 2026 and were 
 
 | Finding | Result |
 | --- | --- |
-| MCP and provider fixes | All in CyxCode. The tools that let a model list and read MCP resources are on `dev` and come with the version after v3.4.0 |
+| MCP and provider fixes | All in CyxCode. The tools that let a model list and read MCP resources came with v3.5.0 |
 | Snapshots and revert | In CyxCode (`src/session/revert.ts`, `src/snapshot`) |
 | Closed MCP clients, structured MCP output, subtask spacing | In CyxCode |
 | Repeated element IDs in the terminal interface | Not needed: our lists do not show the same value twice |
 | Desktop Home tab, new file picker, tab and draft changes, v2 and SDK refactors | Not taken: they belong to OpenCode's new app layout |
 
-Follow-ups that need an account, a key or another project's release are in `docs/UPSTREAM-AUDIT.md` under "Open after v3.4.0".
+Follow-ups that need an account, a key or another project's release are in `docs/UPSTREAM-AUDIT.md` under "Open after v3.5.0".
 
 ## Why This Exists
 
