@@ -62,7 +62,7 @@ export const AttachCommand = cmd({
       const headers = (() => {
         const password = args.password ?? process.env.CYXCODE_SERVER_PASSWORD
         if (!password) return undefined
-        const auth = `Basic ${Buffer.from(`opencode:${password}`).toString("base64")}`
+        const auth = `Basic ${Buffer.from(`${process.env.CYXCODE_SERVER_USERNAME ?? "opencode"}:${password}`).toString("base64")}`
         return { Authorization: auth }
       })()
       const config = await Instance.provide({

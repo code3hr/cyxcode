@@ -18,6 +18,11 @@ Collected since v3.4.0:
 - `.cyxcode` wins over `.opencode` when both set the same thing.
 - `cyxcode init` and `/cyxinit` do the same.
 - `cyxcode run "…"` sends the question as typed, without added quotation marks.
+- `cyxcode pr` starts CyxCode after checking out; it tried to start `opencode`. `uninstall` through Homebrew, Chocolatey or Scoop removes CyxCode, not OpenCode. Messages name `cyxcode` commands that exist.
+- Ctrl+C at "Install anyways?" of `cyxcode upgrade` cancels; it went on and installed. Without a terminal, `upgrade` explains `--method` instead of waiting for ever.
+- `models`, `import`, `export`, `session delete`, `upgrade`, `mcp` and `auth` say what is wrong in one line and report it to the shell.
+- The web version accepts the name `cyxcode`, as documented, and still `opencode`. `attach` uses `CYXCODE_SERVER_USERNAME`.
+- The SDK starts `cyxcode` instead of `opencode`.
 - OpenCode's own website and services are gone from the repository (about 1,270 files). No package we keep changed version. Help links in the app now open our website, which has new pages about agents and colours.
 - The Nix package builds again on Linux, and now brings the web version, the dashboard and the skills; before, it installed only the program. When packages change, the `hashes` job of `nix-build` shows the right values for `nix/hashes.json`, for all systems at once. Intel Macs take more than 45 minutes there, because they compile most tools themselves.
 

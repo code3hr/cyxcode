@@ -220,8 +220,10 @@ export namespace Server {
         if (c.req.method === "OPTIONS") return next()
         const password = opts.password ?? Flag.CYXCODE_SERVER_PASSWORD
         if (!password) return next()
-        const username = opts.username ?? Flag.CYXCODE_SERVER_USERNAME ?? "opencode"
-        return basicAuth({ username, password })(c, next)
+        const username = opts.username ?? Flag.CYXCODE_SERVER_USERNAME
+        if (username) return basicAuth({ username, password })(c, next)
+        // "opencode" is what clients made for OpenCode send, and our own older ones
+        return basicAuth({ username: "cyxcode", password }, { username: "opencode", password })(c, next)
       })
       .use(async (c, next) => {
         const skipLogging = c.req.path === "/log"

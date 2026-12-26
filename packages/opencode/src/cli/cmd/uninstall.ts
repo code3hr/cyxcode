@@ -184,15 +184,15 @@ async function executeUninstall(method: Installation.Method, targets: RemovalTar
       pnpm: ["pnpm", "uninstall", "-g", "cyxcode"],
       bun: ["bun", "remove", "-g", "cyxcode"],
       yarn: ["yarn", "global", "remove", "cyxcode"],
-      brew: ["brew", "uninstall", "opencode"],
-      choco: ["choco", "uninstall", "opencode"],
-      scoop: ["scoop", "uninstall", "opencode"],
+      brew: ["brew", "uninstall", "cyxcode"],
+      choco: ["choco", "uninstall", "cyxcode"],
+      scoop: ["scoop", "uninstall", "cyxcode"],
     }
 
     const cmd = cmds[method]
     if (cmd) {
       spinner.start(`Running ${cmd.join(" ")}...`)
-      const result = await Process.run(method === "choco" ? ["choco", "uninstall", "opencode", "-y", "-r"] : cmd, {
+      const result = await Process.run(method === "choco" ? ["choco", "uninstall", "cyxcode", "-y", "-r"] : cmd, {
         nothrow: true,
       })
       if (result.code !== 0) {

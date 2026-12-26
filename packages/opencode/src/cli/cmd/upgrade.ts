@@ -28,6 +28,12 @@ export const UpgradeCommand = {
     const method = (args.method as Installation.Method) ?? detectedMethod
     if (method === "unknown") {
       prompts.log.error(`cyxcode is installed to ${process.execPath} and may be managed by a package manager`)
+      // Nobody can answer the question below
+      if (!process.stdin.isTTY) {
+        prompts.log.info("Choose how to upgrade with --method, for example: cyxcode upgrade --method curl")
+        process.exitCode = 1
+        return
+      }
       const install = await prompts.select({
         message: "Install anyways?",
         options: [
@@ -36,7 +42,7 @@ export const UpgradeCommand = {
         ],
         initialValue: false,
       })
-      if (!install) {
+      if (prompts.isCancel(install) || !install) {
         prompts.outro("Done")
         return
       }
@@ -57,6 +63,7 @@ export const UpgradeCommand = {
     const err = await Installation.upgrade(selected, target).catch((err) => err)
     if (err) {
       spinner.stop("Upgrade failed", 1)
+      process.exitCode = 1
       if (err instanceof Installation.UpgradeFailedError) {
         // necessary because choco only allows install/upgrade in elevated terminals
         if (selected === "choco" && err.stderr.includes("not running from an elevated command shell")) {

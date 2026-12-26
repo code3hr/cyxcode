@@ -121,6 +121,7 @@ async function handlePluginAuth(plugin: { auth: PluginAuth }, provider: string, 
       const result = await authorize.callback(code)
       if (result.type === "failed") {
         prompts.log.error("Failed to authorize")
+        process.exitCode = 1
       }
       if (result.type === "success") {
         const saveProvider = result.provider ?? provider
@@ -153,6 +154,7 @@ async function handlePluginAuth(plugin: { auth: PluginAuth }, provider: string, 
       const result = await method.authorize(inputs)
       if (result.type === "failed") {
         prompts.log.error("Failed to authorize")
+        process.exitCode = 1
       }
       if (result.type === "success") {
         const saveProvider = result.provider ?? provider
@@ -258,7 +260,7 @@ export const ProvidersLoginCommand = cmd({
   builder: (yargs) =>
     yargs
       .positional("url", {
-        describe: "opencode auth provider",
+        describe: "address of a server that signs you in",
         type: "string",
       })
       .option("provider", {
@@ -286,12 +288,14 @@ export const ProvidersLoginCommand = cmd({
           })
           if (!proc.stdout) {
             prompts.log.error("Failed")
+            process.exitCode = 1
             prompts.outro("Done")
             return
           }
           const [exit, token] = await Promise.all([proc.exited, text(proc.stdout)])
           if (exit !== 0) {
             prompts.log.error("Failed")
+            process.exitCode = 1
             prompts.outro("Done")
             return
           }

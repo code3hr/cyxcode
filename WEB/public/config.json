@@ -19,7 +19,7 @@
       ]
     },
     "server": {
-      "description": "Server configuration for opencode serve and web commands",
+      "description": "Server configuration for cyxcode serve and web commands",
       "ref": "ServerConfig",
       "type": "object",
       "properties": {

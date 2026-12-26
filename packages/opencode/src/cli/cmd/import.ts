@@ -2,6 +2,7 @@ import type { Argv } from "yargs"
 import type { Session as SDKSession, Message, Part } from "@cyxcode/sdk/v2"
 import { Session } from "../../session"
 import { MessageV2 } from "../../session/message-v2"
+import { UI } from "../ui"
 import { cmd } from "./cmd"
 import { bootstrap } from "../bootstrap"
 import { Database } from "../../storage/db"
@@ -29,9 +30,10 @@ export const ImportCommand = cmd({
           parts: Part[]
         }>
       }>(args.file).catch(() => undefined)
-      if (!exportData) {
-        process.stdout.write(`File not found: ${args.file}`)
-        process.stdout.write(EOL)
+      if (!exportData?.info || !Array.isArray(exportData.messages)) {
+        const exists = await Filesystem.exists(args.file)
+        UI.error(exists ? `Not an exported chat: ${args.file}` : `File not found: ${args.file}`)
+        process.exitCode = 1
         return
       }
 

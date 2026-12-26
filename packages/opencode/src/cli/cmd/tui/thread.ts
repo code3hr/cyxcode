@@ -123,7 +123,8 @@ export const TuiThreadCommand = cmd({
       try {
         process.chdir(next)
       } catch {
-        UI.error("Failed to change directory to " + next)
+        UI.error(`There is no command or folder called "${args.project}". See: cyxcode --help`)
+        process.exitCode = 1
         return
       }
       const cwd = Filesystem.resolve(process.cwd())

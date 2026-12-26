@@ -54,6 +54,7 @@ export const ModelsCommand = cmd({
           const provider = providers[ProviderID.make(args.provider)]
           if (!provider) {
             UI.error(`Provider not found: ${args.provider}`)
+            process.exitCode = 1
             return
           }
 

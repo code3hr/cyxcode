@@ -1,3 +1,4 @@
+import path from "path"
 import { UI } from "../ui"
 import { cmd } from "./cmd"
 import { Instance } from "@/project/instance"
@@ -87,14 +88,16 @@ export const PrCommand = cmd({
         UI.println("Starting cyxcode...")
         UI.println()
 
-        const opencodeProcess = Process.spawn(["opencode"], {
+        // From source, the running program is Bun and needs to be told what to run
+        const source = path.basename(process.execPath).startsWith("bun")
+        const child = Process.spawn([process.execPath, ...(source ? [...process.execArgv, process.argv[1]] : [])], {
           stdin: "inherit",
           stdout: "inherit",
           stderr: "inherit",
           cwd: process.cwd(),
         })
-        const code = await opencodeProcess.exited
-        if (code !== 0) throw new Error(`opencode exited with code ${code}`)
+        const code = await child.exited
+        if (code !== 0) throw new Error(`cyxcode exited with code ${code}`)
       },
     })
   },
