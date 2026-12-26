@@ -17,6 +17,8 @@ Collected since v3.4.0:
 - `/remember --global` and `/correct --global` really save for every project, after asking.
 - `.cyxcode` wins over `.opencode` when both set the same thing.
 - `cyxcode init` and `/cyxinit` do the same.
+- `cyxcode run "…"` sends the question as typed, without added quotation marks.
+- The Nix package builds again on Linux. `nix-build` checks it when packages change; the hashes for macOS in `nix/hashes.json` still have to be taken from its output.
 
 ## Open
 
