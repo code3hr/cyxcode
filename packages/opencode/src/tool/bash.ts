@@ -323,6 +323,11 @@ export const BashTool = Tool.define("bash", async () => {
         resultMetadata.push("User aborted the command")
       }
 
+      // Without this, a command that fails silently looks like one that worked.
+      if (!output.trim() && proc.exitCode && !timedOut && !aborted) {
+        resultMetadata.push(`The command failed with exit code ${proc.exitCode} and printed nothing.`)
+      }
+
       if (resultMetadata.length > 0) {
         output += "\n\n<bash_metadata>\n" + resultMetadata.join("\n") + "\n</bash_metadata>"
       }

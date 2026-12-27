@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+import { Database } from "bun:sqlite"
 import path from "path"
 import { tmpdir } from "../fixture/fixture"
 
@@ -48,7 +49,12 @@ async function run(url: string, model?: string) {
     new Response(child.stderr).text(),
   ])
   clearTimeout(timer)
-  return { code, text: stdout + stderr }
+  const file = [...new Bun.Glob("**/*.db").scanSync({ cwd: path.join(home, "data"), absolute: true })].find((item) =>
+    path.basename(item).startsWith("cyxcode"),
+  )
+  if (!file) throw new Error("no database")
+  using db = new Database(file, { readonly: true })
+  return { code, text: stdout + stderr, chats: db.query("select id from session").all().length }
 }
 
 test("run sends the message as typed, and reports a failed answer to the shell", async () => {
@@ -70,11 +76,16 @@ test("run sends the message as typed, and reports a failed answer to the shell",
   const good = await run(url, "good")
   expect(good.text).toContain("fine")
   expect(good.code).toBe(0)
+  expect(good.chats).toBe(1)
   expect(sent).toContainEqual({ role: "user", content: 'say "hi" to me' })
   const refused = await run(url, "refused")
   expect(refused.text).toContain("not allowed here")
   expect(refused.code).toBe(1)
+  const missing = await run(url, "missing")
+  expect(missing.text).toContain("Model not found")
+  expect(missing.code).toBe(1)
+  expect(missing.chats).toBe(0)
   const none = await run(url)
   expect(none.text).toContain("No providers")
   expect(none.code).toBe(1)
-}, 330000)
+}, 440000)

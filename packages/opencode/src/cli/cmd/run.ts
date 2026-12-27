@@ -643,6 +643,11 @@ export const RunCommand = cmd({
       process.exitCode = 1
       // The loop shows an error of the model, and most others too.
       if (info) return
+      // Nobody answered, for example because the model does not exist: do not leave a chat with only the question.
+      if (!args.session && !args.continue) {
+        const list = (await sdk.session.messages({ sessionID })).data
+        if (list?.every((item) => item.info.role === "user")) await sdk.session.delete({ sessionID })
+      }
       await Promise.race([shown.promise, Bun.sleep(500)])
       if (error) return
       // A server that fails halfway has already answered "OK", so the error can be in the answer.

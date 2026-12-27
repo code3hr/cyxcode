@@ -2079,6 +2079,9 @@ NOTE: At any point in time through this workflow you should feel free to ask the
       }
     }
 
+    // Otherwise a command that fails without a word looks like one that worked.
+    if (proc.exitCode && !aborted) output = `${output.trimEnd()}\n\nExit code ${proc.exitCode}`.trimStart()
+
     // The next turn sends this output to the model.
     output = (await WatchSecret.scan({ source: "shell", text: output })).content
     msg.time.completed = Date.now()

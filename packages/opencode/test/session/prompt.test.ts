@@ -22,6 +22,33 @@ const serial = async <T>(fn: () => Promise<T>) => {
   return run
 }
 
+test("shell mode shows the exit code of a failed command", async () => {
+  await serial(async () => {
+    await using tmp = await tmpdir({ git: true })
+    await Instance.provide({
+      directory: tmp.path,
+      fn: async () => {
+        const session = await Session.create({})
+        const run = async (command: string) => {
+          const result = await SessionPrompt.shell({
+            sessionID: session.id,
+            agent: "build",
+            model: { providerID: ProviderID.make("openai"), modelID: ModelID.make("gpt-5.2") },
+            command,
+          })
+          const part = result.parts[0]
+          if (part.type !== "tool" || part.state.status !== "completed") throw new Error("expected a finished command")
+          return part.state.output
+        }
+        expect(await run("exit 3")).toEndWith("Exit code 3")
+        expect(await run("echo out && exit 4")).toEndWith("out\n\nExit code 4")
+        expect(await run("exit 0")).not.toContain("Exit code")
+        await Session.remove(session.id)
+      },
+    })
+  })
+})
+
 describe("session.prompt missing file", () => {
   test("does not fail the prompt when a file part is missing", async () => {
     await serial(async () => {

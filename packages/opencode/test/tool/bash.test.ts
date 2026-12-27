@@ -40,6 +40,19 @@ describe("tool.bash", () => {
       },
     })
   })
+
+  test("says so when a command fails without printing anything", async () => {
+    await Instance.provide({
+      directory: projectRoot,
+      fn: async () => {
+        const bash = await BashTool.init()
+        const run = (command: string) => bash.execute({ command, description: "Exit quietly" }, ctx)
+        expect((await run("exit 3")).output).toContain("exit code 3 and printed nothing")
+        expect((await run("exit 0")).output).toBe("")
+        expect((await run("echo out; exit 3")).output).not.toContain("printed nothing")
+      },
+    })
+  })
 })
 
 describe("tool.bash permissions", () => {

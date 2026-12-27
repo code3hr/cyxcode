@@ -1042,6 +1042,7 @@ export function Prompt(props: PromptProps) {
               flexDirection="row"
               gap={1}
               flexGrow={1}
+              flexShrink={status().type === "retry" ? 1 : 0}
               justifyContent={status().type === "retry" ? "space-between" : "flex-start"}
             >
               <box flexShrink={0} flexDirection="row" gap={1}>
@@ -1116,7 +1117,16 @@ export function Prompt(props: PromptProps) {
             </box>
           </Show>
           <Show when={status().type !== "retry"}>
-            <box gap={2} flexDirection="row">
+            {/* In a narrow window, hints without room wrap to a line that is not shown. */}
+            <box
+              columnGap={2}
+              height={1}
+              flexShrink={1}
+              flexDirection="row"
+              flexWrap="wrap"
+              justifyContent="flex-end"
+              overflow="hidden"
+            >
               <Switch>
                 <Match when={store.mode === "normal"}>
                   <Show when={local.model.variant.list().length > 0}>
