@@ -151,7 +151,7 @@ export const dict = {
   "ui.fileSearch.close": "検索を閉じる",
   "ui.tool.task": "タスク",
   "ui.tool.skill": "スキル",
-  "ui.basicTool.called": "`{{tool}}` を呼び出しました",
+  "ui.basicTool.called": "{{tool}} を呼び出しました",
   "ui.toolErrorCard.failed": "失敗",
   "ui.toolErrorCard.copyError": "エラーをコピー",
   "ui.message.duration.seconds": "{{count}}秒",

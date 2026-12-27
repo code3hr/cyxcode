@@ -156,7 +156,7 @@ export const dict = {
   "ui.fileSearch.close": "Zatvori pretragu",
   "ui.tool.task": "Zadatak",
   "ui.tool.skill": "Vještina",
-  "ui.basicTool.called": "Pozvan `{{tool}}`",
+  "ui.basicTool.called": "Pozvan {{tool}}",
   "ui.toolErrorCard.failed": "Neuspješno",
   "ui.toolErrorCard.copyError": "Kopiraj grešku",
   "ui.message.duration.seconds": "{{count}}s",

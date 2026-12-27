@@ -112,7 +112,7 @@ export const dict: Record<string, string> = {
   "ui.tool.agent.default": "Agent",
   "ui.tool.skill": "Skill",
 
-  "ui.basicTool.called": "Called `{{tool}}`",
+  "ui.basicTool.called": "Called {{tool}}",
   "ui.toolErrorCard.failed": "Failed",
   "ui.toolErrorCard.copyError": "Copy error",
 

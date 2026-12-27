@@ -3,6 +3,7 @@ import path from "path"
 import { Instance } from "../../src/project/instance"
 import { Session } from "../../src/session"
 import { Log } from "../../src/util/log"
+import { tmpdir } from "../fixture/fixture"
 
 const projectRoot = path.join(__dirname, "../..")
 Log.init({ print: false })
@@ -27,6 +28,21 @@ describe("Session.list", () => {
         expect(ids).not.toContain(second.id)
       },
     })
+  })
+
+  test("folders without Git history do not share their chats", async () => {
+    await using one = await tmpdir()
+    await using two = await tmpdir()
+    const create = (directory: string) => Instance.provide({ directory, fn: () => Session.create({}) })
+    const list = (directory: string) =>
+      Instance.provide({ directory, fn: () => [...Session.list()].map((item) => item.id) })
+
+    const first = await create(one.path)
+    const second = await create(two.path)
+
+    expect(first.projectID).toBe(second.projectID)
+    expect(await list(one.path)).toEqual([first.id])
+    expect(await list(two.path)).toEqual([second.id])
   })
 
   test("filters root sessions", async () => {

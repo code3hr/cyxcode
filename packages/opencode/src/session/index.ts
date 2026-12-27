@@ -542,8 +542,10 @@ export namespace Session {
     if (WorkspaceContext.workspaceID) {
       conditions.push(eq(SessionTable.workspace_id, WorkspaceContext.workspaceID))
     }
-    if (input?.directory) {
-      conditions.push(eq(SessionTable.directory, input.directory))
+    // All folders without Git history share one project: show only the chats of this folder.
+    const directory = input?.directory ?? (project.id === ProjectID.global ? Instance.directory : undefined)
+    if (directory) {
+      conditions.push(eq(SessionTable.directory, directory))
     }
     if (input?.roots) {
       conditions.push(isNull(SessionTable.parent_id))

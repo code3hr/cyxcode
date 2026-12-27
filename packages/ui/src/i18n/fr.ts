@@ -152,7 +152,7 @@ export const dict = {
   "ui.fileSearch.close": "Fermer la recherche",
   "ui.tool.task": "Tâche",
   "ui.tool.skill": "Compétence",
-  "ui.basicTool.called": "Appelé `{{tool}}`",
+  "ui.basicTool.called": "Appelé {{tool}}",
   "ui.toolErrorCard.failed": "Échoué",
   "ui.toolErrorCard.copyError": "Copier l'erreur",
   "ui.message.duration.seconds": "{{count}}s",

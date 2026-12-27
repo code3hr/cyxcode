@@ -540,6 +540,11 @@ export function Prompt(props: PromptProps) {
       promptModelWarning()
       return
     }
+    // The server refuses a command while an answer is running, and the text would be lost.
+    if (store.mode === "shell" && status().type !== "idle") {
+      toast.show({ message: "An answer is still running. Send the command when it is finished.", variant: "warning" })
+      return
+    }
 
     let sessionID = props.sessionID
     if (sessionID == null) {
