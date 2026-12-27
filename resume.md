@@ -8,7 +8,14 @@ Updated: 2026-12-27. Read `AGENTS.md` first, then this file. History is in Git a
 - Work happens on `sync/mcp-oauth-upstream-2026-06-28` and is pushed there and to `dev`.
 - `docs/tofix.md` is closed. OpenCode is followed by its `v1.*` tags; the rules and the record are in `docs/UPSTREAM-AUDIT.md`.
 
-Collected since v3.6.0: nothing yet.
+Collected since v3.6.0:
+
+- The program is split into parts that are read when they are needed (`splitting` in `packages/opencode/script/build.ts`), instead of one file of 19 MB. `cyxcode --version` takes about 1 second instead of 2 on the owner's Windows PC, and the program is 22 MB smaller.
+- Folders without Git history no longer share one chat list: `cyxcode -c`, `cyxcode session list` and the terminal version show the chats of the opened folder.
+- Terminal version: a `!command` typed while an answer is running stays in the input box, with a message. It used to disappear.
+- Web version: names of extension tools no longer show stray backticks.
+- `nix-build` builds on an Intel Mac only when started by hand, because GitHub rarely has one free. Start it before a release.
+- The browser test "changing new session keybind" waits for the page instead of a fixed 0.2 seconds.
 
 ## Open
 
@@ -32,8 +39,8 @@ Collected since v3.6.0: nothing yet.
 
 ## Lessons
 
-- The start of the terminal version was measured and shortened for v3.6.0. The worker loads together with the program (`src/cli/cmd/tui/early.ts`, only for `cyxcode` and `cyxcode -c`), and the libraries of the AI providers load on use: `test/provider/bundled.test.ts` loads each once, because a mistake there would otherwise first show up in a chat. What is left is mostly the program loading itself, over a second; `minify` and `bytecode` do not help.
-- When testing CyxCode with a made-up home folder, put the test project in its own Git repository. Otherwise it finds the real `~/.cyxcode` further up and writes there.
+- The start of the terminal version was measured and shortened for v3.6.0. The worker loads together with the program (`src/cli/cmd/tui/early.ts`, only for `cyxcode` and `cyxcode -c`), and the libraries of the AI providers load on use: `test/provider/bundled.test.ts` loads each once, because a mistake there would otherwise first show up in a chat. `minify` and `bytecode` do not help the start; splitting the program does. A part that loads on use can fail in the built program although its test passes on the source ("undici is not defined"), so ask every provider library in a built program after a change there.
+- When testing CyxCode with a made-up home folder, put the test project in its own Git repository. Otherwise it finds the real `~/.cyxcode` further up and writes there. Set `PWD` to the test project too: the terminal version opens that folder.
 - The logo is the ASCII logo of the terminal, drawn as shapes in `packages/ui/src/components/logo.tsx` and `WEB/src/data/logo.ts`. As text, its look depends on the fonts of the browser.
 - Startup must stay without top-level `await` in `src/global/index.ts`; on a new machine modules could run before their dependencies.
 - Always pass options to `matter()`: without them `gray-matter` caches, and a file with invalid YAML keeps its settings only on the first read.

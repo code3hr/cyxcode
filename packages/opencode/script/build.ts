@@ -236,6 +236,8 @@ for (const item of targets) {
     conditions: ["browser"],
     tsconfig: "./tsconfig.json",
     plugins: [solidPlugin],
+    // One file of 19 MB took a second to read at every start. Parts are read when they are needed.
+    splitting: true,
     compile: {
       autoloadBunfig: false,
       autoloadDotenv: false,
