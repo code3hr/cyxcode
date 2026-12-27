@@ -485,7 +485,8 @@ export function Autocomplete(props: {
 
   function hide() {
     const text = props.input().plainText
-    if (store.visible === "/" && !text.endsWith(" ") && text.startsWith("/")) {
+    // Several characters can arrive at once, so the arguments may already be there: keep them.
+    if (store.visible === "/" && /^\/\S*$/.test(text)) {
       const cursor = props.input().logicalCursor
       props.input().deleteRange(0, 0, cursor.row, cursor.col)
       // Sync the prompt store immediately since onContentChange is async

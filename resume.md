@@ -15,6 +15,7 @@ Collected since v3.5.1:
 - `run --attach` and `attach` say when no server answers or the password is wrong. A busy or impossible port and `export` without a terminal get a plain message too. `--port=80` now wins over the settings file, like `--port 80`.
 - Web version: no empty strip beside the review panel in windows under about 1500 pixels, a deleted chat is told and leads to a new one, and an address without a page leads home. The icons of the VS Code extension are real files again.
 - Opening a project folder that is gone no longer creates it again: the server answers 404 and the web version says so and goes home. A folder without Git history shows its own path, not that of another project, and long paths are no longer cut off.
+- Terminal version: a command pasted or typed quickly with its arguments, such as `/commit fix the login`, no longer disappears when the list of commands closes.
 
 ## Open
 
@@ -22,6 +23,7 @@ Collected since v3.5.1:
 - A live test with Claude and with a signed-in Zen account needs the owner's key. Never ask for a key in chat; the owner saves it as a repository secret.
 - The Windows sandbox waits for Git for Windows 2.98. Until then CyxCode asks before every command there.
 - Mac builds are not signed; that needs an Apple developer account.
+- Starting is slow: on the owner's Windows PC `cyxcode --version` takes 1.4 seconds against 0.2 for Bun alone, and the terminal version loads everything twice (window and worker). A smaller or precompiled program (`minify`, `bytecode`) does not help; precompiling doubles the size. The time goes into libraries loaded at once, such as the AWS, Google and GitHub ones. Next step: load providers and commands only when they are used.
 - Active monitors do not start with CyxCode: nothing calls `Scheduler.initialize()`. Starting them would run overdue scans at once, so the owner decided to leave them off.
 - OpenCode's own services (`packages/web`, `console`, `enterprise`, `function`, `slack`, `identity`, `containers`, `storybook`, `extensions`, `infra/`, SST) were removed on 2026-12-26, with the owner's yes. Do not bring them back when porting from upstream. The parts that only served them went the same day: `packages/docs`, the component stories in `packages/ui`, the translator agent with its glossary, and the download statistics script.
 
