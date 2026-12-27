@@ -10,8 +10,6 @@ import { CodexAuthPlugin } from "./codex"
 import { Session } from "../session"
 import { NamedError } from "@cyxcode/util/error"
 import { CopilotAuthPlugin } from "./copilot"
-import { gitlabAuthPlugin as GitlabAuthPlugin } from "opencode-gitlab-auth"
-import { PoeAuthPlugin } from "opencode-poe-auth"
 import { Effect, Layer, ServiceMap } from "effect"
 import { InstanceState } from "@/effect/instance-state"
 import { makeRunPromise } from "@/effect/run-service"
@@ -45,7 +43,12 @@ export namespace Plugin {
   export class Service extends ServiceMap.Service<Service, Interface>()("@opencode/Plugin") {}
 
   // Built-in plugins that are directly imported (not installed from npm)
-  const INTERNAL_PLUGINS: PluginInstance[] = [CodexAuthPlugin, CopilotAuthPlugin, GitlabAuthPlugin as unknown as PluginInstance, PoeAuthPlugin as unknown as PluginInstance]
+  const internal = async (): Promise<PluginInstance[]> => [
+    CodexAuthPlugin,
+    CopilotAuthPlugin,
+    (await import("opencode-gitlab-auth")).gitlabAuthPlugin as unknown as PluginInstance,
+    (await import("opencode-poe-auth")).PoeAuthPlugin as unknown as PluginInstance,
+  ]
 
   // Old npm package names for plugins that are now built-in — skip if users still have them in config
   const DEPRECATED_PLUGIN_PACKAGES = ["opencode-openai-codex-auth", "opencode-copilot-auth"]
@@ -80,7 +83,7 @@ export namespace Plugin {
               $: Bun.$,
             }
 
-            for (const plugin of INTERNAL_PLUGINS) {
+            for (const plugin of await internal()) {
               log.info("loading internal plugin", { name: plugin.name })
               const init = await plugin(input).catch((err) => {
                 log.error("failed to load internal plugin", { name: plugin.name, error: err })

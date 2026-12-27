@@ -20,35 +20,9 @@ import path from "path"
 import { Filesystem } from "../util/filesystem"
 import { Http } from "@/util/http"
 
-// Direct imports for bundled providers
-import { createAmazonBedrock, type AmazonBedrockProviderSettings } from "@ai-sdk/amazon-bedrock"
-import { createAnthropic } from "@ai-sdk/anthropic"
-import { createAzure } from "@ai-sdk/azure"
-import { createGoogleGenerativeAI } from "@ai-sdk/google"
-import { createVertex } from "@ai-sdk/google-vertex"
-import { createVertexAnthropic } from "@ai-sdk/google-vertex/anthropic"
-import { createOpenAI } from "@ai-sdk/openai"
-import { createOpenAICompatible } from "@ai-sdk/openai-compatible"
-import { createOpenRouter, type LanguageModelV2 } from "@openrouter/ai-sdk-provider"
-import { createOpenaiCompatible as createGitHubCopilotOpenAICompatible } from "./sdk/copilot"
-import { createXai } from "@ai-sdk/xai"
-import { createMistral } from "@ai-sdk/mistral"
-import { createGroq } from "@ai-sdk/groq"
-import { createDeepInfra } from "@ai-sdk/deepinfra"
-import { createCerebras } from "@ai-sdk/cerebras"
-import { createCohere } from "@ai-sdk/cohere"
-import { createGateway } from "@ai-sdk/gateway"
-import { createTogetherAI } from "@ai-sdk/togetherai"
-import { createPerplexity } from "@ai-sdk/perplexity"
-import { createVercel } from "@ai-sdk/vercel"
-import {
-  createGitLab,
-  VERSION as GITLAB_PROVIDER_VERSION,
-  isWorkflowModel,
-  discoverWorkflowModels,
-} from "gitlab-ai-provider"
-import { fromNodeProviderChain } from "@aws-sdk/credential-providers"
-import { GoogleAuth } from "google-auth-library"
+import type { AmazonBedrockProviderSettings } from "@ai-sdk/amazon-bedrock"
+import type { LanguageModelV2 } from "@openrouter/ai-sdk-provider"
+import type { createGitLab } from "gitlab-ai-provider"
 import { ProviderTransform } from "./transform"
 import { ProviderError } from "./error"
 import { Installation } from "../installation"
@@ -112,29 +86,29 @@ export namespace Provider {
     })
   }
 
-  const BUNDLED_PROVIDERS: Record<string, (options: any) => SDK> = {
-    "@ai-sdk/amazon-bedrock": createAmazonBedrock,
-    "@ai-sdk/anthropic": createAnthropic,
-    "@ai-sdk/azure": createAzure,
-    "@ai-sdk/google": createGoogleGenerativeAI,
-    "@ai-sdk/google-vertex": createVertex,
-    "@ai-sdk/google-vertex/anthropic": createVertexAnthropic,
-    "@ai-sdk/openai": createOpenAI,
-    "@ai-sdk/openai-compatible": createOpenAICompatible,
-    "@openrouter/ai-sdk-provider": createOpenRouter,
-    "@ai-sdk/xai": createXai,
-    "@ai-sdk/mistral": createMistral,
-    "@ai-sdk/groq": createGroq,
-    "@ai-sdk/deepinfra": createDeepInfra,
-    "@ai-sdk/cerebras": createCerebras,
-    "@ai-sdk/cohere": createCohere,
-    "@ai-sdk/gateway": createGateway,
-    "@ai-sdk/togetherai": createTogetherAI,
-    "@ai-sdk/perplexity": createPerplexity,
-    "@ai-sdk/vercel": createVercel,
-    "gitlab-ai-provider": createGitLab,
-    // @ts-ignore (TODO: kill this code so we dont have to maintain it)
-    "@ai-sdk/github-copilot": createGitHubCopilotOpenAICompatible,
+  // Loaded when a model needs them: together they take a good part of the start.
+  const BUNDLED_PROVIDERS: Record<string, () => Promise<(options: any) => unknown>> = {
+    "@ai-sdk/amazon-bedrock": () => import("@ai-sdk/amazon-bedrock").then((mod) => mod.createAmazonBedrock),
+    "@ai-sdk/anthropic": () => import("@ai-sdk/anthropic").then((mod) => mod.createAnthropic),
+    "@ai-sdk/azure": () => import("@ai-sdk/azure").then((mod) => mod.createAzure),
+    "@ai-sdk/google": () => import("@ai-sdk/google").then((mod) => mod.createGoogleGenerativeAI),
+    "@ai-sdk/google-vertex": () => import("@ai-sdk/google-vertex").then((mod) => mod.createVertex),
+    "@ai-sdk/google-vertex/anthropic": () => import("@ai-sdk/google-vertex/anthropic").then((mod) => mod.createVertexAnthropic),
+    "@ai-sdk/openai": () => import("@ai-sdk/openai").then((mod) => mod.createOpenAI),
+    "@ai-sdk/openai-compatible": () => import("@ai-sdk/openai-compatible").then((mod) => mod.createOpenAICompatible),
+    "@openrouter/ai-sdk-provider": () => import("@openrouter/ai-sdk-provider").then((mod) => mod.createOpenRouter),
+    "@ai-sdk/xai": () => import("@ai-sdk/xai").then((mod) => mod.createXai),
+    "@ai-sdk/mistral": () => import("@ai-sdk/mistral").then((mod) => mod.createMistral),
+    "@ai-sdk/groq": () => import("@ai-sdk/groq").then((mod) => mod.createGroq),
+    "@ai-sdk/deepinfra": () => import("@ai-sdk/deepinfra").then((mod) => mod.createDeepInfra),
+    "@ai-sdk/cerebras": () => import("@ai-sdk/cerebras").then((mod) => mod.createCerebras),
+    "@ai-sdk/cohere": () => import("@ai-sdk/cohere").then((mod) => mod.createCohere),
+    "@ai-sdk/gateway": () => import("@ai-sdk/gateway").then((mod) => mod.createGateway),
+    "@ai-sdk/togetherai": () => import("@ai-sdk/togetherai").then((mod) => mod.createTogetherAI),
+    "@ai-sdk/perplexity": () => import("@ai-sdk/perplexity").then((mod) => mod.createPerplexity),
+    "@ai-sdk/vercel": () => import("@ai-sdk/vercel").then((mod) => mod.createVercel),
+    "gitlab-ai-provider": () => import("gitlab-ai-provider").then((mod) => mod.createGitLab),
+    "@ai-sdk/github-copilot": () => import("./sdk/copilot").then((mod) => mod.createOpenaiCompatible),
   }
 
   type CustomModelLoader = (sdk: any, modelID: string, options?: Record<string, any>) => Promise<any>
@@ -284,6 +258,7 @@ export namespace Provider {
         // Build credential provider options (only pass profile if specified)
         const credentialProviderOptions = profile ? { profile } : {}
 
+        const { fromNodeProviderChain } = await import("@aws-sdk/credential-providers")
         providerOptions.credentialProvider = fromNodeProviderChain(credentialProviderOptions)
       }
 
@@ -442,6 +417,7 @@ export namespace Provider {
           project,
           location,
           fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
+            const { GoogleAuth } = await import("google-auth-library")
             const auth = new GoogleAuth()
             const client = await auth.getApplicationDefault()
             const token = await client.credential.getAccessToken()
@@ -522,9 +498,11 @@ export namespace Provider {
 
       const config = await Config.get()
       const providerConfig = config.provider?.["gitlab"]
+      if (!apiKey && !providerConfig) return { autoload: false }
+      const { VERSION, isWorkflowModel, discoverWorkflowModels } = await import("gitlab-ai-provider")
 
       const aiGatewayHeaders = {
-        "User-Agent": `opencode/${Installation.VERSION} gitlab-ai-provider/${GITLAB_PROVIDER_VERSION} (${os.platform()} ${os.release()}; ${os.arch()})`,
+        "User-Agent": `opencode/${Installation.VERSION} gitlab-ai-provider/${VERSION} (${os.platform()} ${os.release()}; ${os.arch()})`,
         "anthropic-beta": "context-1m-2025-08-07",
         ...(providerConfig?.options?.aiGatewayHeaders || {}),
       }
@@ -1305,15 +1283,15 @@ export namespace Provider {
         }
       }
 
-      const bundledFn = BUNDLED_PROVIDERS[model.api.npm]
+      const bundledFn = await BUNDLED_PROVIDERS[model.api.npm]?.()
       if (bundledFn) {
         log.info("using bundled provider", { providerID: model.providerID, pkg: model.api.npm })
         const loaded = bundledFn({
           name: model.providerID,
           ...options,
-        })
+        }) as SDK
         s.sdk.set(key, loaded)
-        return loaded as SDK
+        return loaded
       }
 
       let installedPath: string

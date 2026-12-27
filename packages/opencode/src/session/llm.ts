@@ -12,7 +12,6 @@ import {
   jsonSchema,
 } from "ai"
 import { mergeDeep, pipe } from "remeda"
-import { GitLabWorkflowLanguageModel } from "gitlab-ai-provider"
 import { ProviderTransform } from "@/provider/transform"
 import { Config } from "@/config/config"
 import { Instance } from "@/project/instance"
@@ -172,10 +171,15 @@ export namespace LLM {
       options.instructions = system.join("\n")
     }
 
-    const isWorkflow = language instanceof GitLabWorkflowLanguageModel
+    const workflow =
+      input.model.api.npm === "gitlab-ai-provider"
+        ? await import("gitlab-ai-provider").then((mod) =>
+            language instanceof mod.GitLabWorkflowLanguageModel ? language : undefined,
+          )
+        : undefined
     const messages = isOpenaiOauth
       ? input.messages
-      : isWorkflow
+      : workflow
         ? input.messages
         : [
             ...system.map(
@@ -267,8 +271,8 @@ export namespace LLM {
     // Wire up toolExecutor for DWS workflow models so that tool calls
     // from the workflow service are executed via opencode's tool system
     // and results sent back over the WebSocket.
-    if (language instanceof GitLabWorkflowLanguageModel) {
-      const workflowModel = language
+    if (workflow) {
+      const workflowModel = workflow
       workflowModel.systemPrompt = system.join("\n")
       workflowModel.toolExecutor = async (toolName, argsJson, _requestID) => {
         const t = tools[toolName]

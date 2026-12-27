@@ -2,10 +2,8 @@ import path from "path"
 import { Filesystem } from "../../util/filesystem"
 import * as prompts from "@clack/prompts"
 import { map, pipe, sortBy, values } from "remeda"
-import { Octokit } from "@octokit/rest"
-import { graphql } from "@octokit/graphql"
-import * as core from "@actions/core"
-import * as github from "@actions/github"
+import type { Octokit } from "@octokit/rest"
+import type { graphql } from "@octokit/graphql"
 import type { Context } from "@actions/github/lib/context"
 import type {
   IssueCommentEvent,
@@ -384,6 +382,13 @@ export const GithubRunCommand = cmd({
   async handler(args) {
     // Nobody is there to answer a question, and use counts must not end up in a commit.
     process.env.CYXCODE_CLIENT = "github"
+    // Only this command needs them, so they must not slow down the start of all others.
+    const [core, github, rest, graph] = await Promise.all([
+      import("@actions/core"),
+      import("@actions/github"),
+      import("@octokit/rest"),
+      import("@octokit/graphql"),
+    ])
     await bootstrap(process.cwd(), async () => {
       const isMock = args.token || args.event
 
@@ -478,8 +483,8 @@ export const GithubRunCommand = cmd({
           const actionToken = isMock ? args.token! : await getOidcToken()
           appToken = await exchangeForAppToken(actionToken)
         }
-        octoRest = new Octokit({ auth: appToken })
-        octoGraph = graphql.defaults({
+        octoRest = new rest.Octokit({ auth: appToken })
+        octoGraph = graph.graphql.defaults({
           headers: { authorization: `token ${appToken}` },
         })
 
