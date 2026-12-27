@@ -1,6 +1,5 @@
 import { createMemo, For, Match, Switch } from "solid-js"
 import { Button } from "@cyxcode/ui/button"
-import { Splash } from "@cyxcode/ui/logo"
 import { useLayout } from "@/context/layout"
 import { useNavigate } from "@solidjs/router"
 import { base64Encode } from "@cyxcode/util/encode"
@@ -13,7 +12,7 @@ import { DialogSelectServer } from "@/components/dialog-select-server"
 import { useServer } from "@/context/server"
 import { useGlobalSync } from "@/context/global-sync"
 import { useLanguage } from "@/context/language"
-import { CyxcodeLogo } from "@/components/cyxcode-logo"
+import { Logo } from "@cyxcode/ui/logo"
 
 export default function Home() {
   const sync = useGlobalSync()
@@ -72,19 +71,7 @@ export default function Home() {
   return (
     <div class="mx-auto mt-44 w-full px-4">
       <div class="mx-auto flex w-full max-w-3xl flex-col items-center gap-4">
-        <div
-          class="flex items-center justify-center"
-          style={{
-            width: "clamp(5rem, 18vw, 7rem)",
-            height: "clamp(6.25rem, 22vw, 8.75rem)",
-            opacity: 0.18,
-          }}
-        >
-          <Splash class="size-full" />
-        </div>
-        <div class="flex flex-col items-center gap-2 text-center">
-          <CyxcodeLogo />
-        </div>
+        <Logo class="w-full max-w-128" />
         <Button
           size="large"
           variant="ghost"

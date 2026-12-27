@@ -2,62 +2,9 @@
 import { logo } from "../data/logo.ts"
 ---
 
-<svg
-  class="logo"
-  viewBox="0 0 860 126"
-  role="img"
-  aria-label="CyxCode"
-  xmlns="http://www.w3.org/2000/svg"
->
-  <g
-    font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, monospace"
-    font-size="18"
-    font-weight="700"
-  >
-    {
-      logo.left.map((line, i) => (
-        <text
-          x="2"
-          y={24 + i * 18 + 2}
-          fill="var(--logo-soft)"
-          opacity="0.55"
-          style="white-space: pre"
-        >
-          {line}
-        </text>
-      ))
-    }
-    {
-      logo.right.map((line, i) => (
-        <text
-          x="356"
-          y={24 + i * 18 + 2}
-          fill="var(--logo-soft)"
-          opacity="0.45"
-          style="white-space: pre"
-        >
-          {line}
-        </text>
-      ))
-    }
-    {
-      logo.left.map((line, i) => (
-        <text x="0" y={24 + i * 18} fill="var(--logo-ink)" style="white-space: pre">
-          {line}
-        </text>
-      ))
-    }
-    {
-      logo.right.map((line, i) => (
-        <text
-          x="354"
-          y={24 + i * 18}
-          fill="var(--logo-bright)"
-          style="white-space: pre"
-        >
-          {line}
-        </text>
-      ))
-    }
-  </g>
+<svg class="logo" viewBox="0 0 177 30" fill="none" role="img" aria-label="CyxCode" xmlns="http://www.w3.org/2000/svg">
+  <path d={logo.left.line} stroke="var(--logo-ink)" stroke-width="0.7"></path>
+  <path d={logo.right.line} stroke="var(--logo-bright)" stroke-width="0.7"></path>
+  <path d={logo.left.fill} fill="var(--logo-ink)"></path>
+  <path d={logo.right.fill} fill="var(--logo-bright)"></path>
 </svg>

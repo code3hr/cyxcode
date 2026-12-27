@@ -1,6 +1,6 @@
 # Where CyxCode stands
 
-Updated: 2026-12-26. Read `AGENTS.md` first, then this file. History is in Git and in the [release notes](https://github.com/code3hr/cyxcode/releases).
+Updated: 2026-12-27. Read `AGENTS.md` first, then this file. History is in Git and in the [release notes](https://github.com/code3hr/cyxcode/releases).
 
 ## Now
 
@@ -16,6 +16,11 @@ Collected since v3.5.1:
 - Web version: no empty strip beside the review panel in windows under about 1500 pixels, a deleted chat is told and leads to a new one, and an address without a page leads home. The icons of the VS Code extension are real files again.
 - Opening a project folder that is gone no longer creates it again: the server answers 404 and the web version says so and goes home. A folder without Git history shows its own path, not that of another project, and long paths are no longer cut off.
 - Terminal version: a command pasted or typed quickly with its arguments, such as `/commit fix the login`, no longer disappears when the list of commands closes.
+- The logo is the ASCII logo of the terminal everywhere: start page, error page, loading screen, browser tab and website. It is drawn as shapes in `packages/ui/src/components/logo.tsx` and `WEB/src/data/logo.ts`; OpenCode's mark is gone.
+- Terminal version in narrow windows: hints without room are left out instead of running into `esc interrupt`. A failed command in shell mode ends with its exit code, and the AI is told when a command fails without printing anything. `cyxcode run` with a wrong model no longer leaves a chat behind.
+- Projects with a very large wiki: every message waited while the whole page list was checked. With 19,000 pages that took 3.6 seconds each time, now 0.55. Projects with a small wiki notice no difference.
+- The terminal version starts a third faster: on the owner's Windows PC the input box shows after 3.7 instead of 5.5 seconds, and with `cyxcode -c` the old messages after 4.7 instead of 8.2 (measured in turn). On Windows, looking for a list of programs such as the code formatters tried every file ending in every folder of `PATH` and held up everything for about two seconds; `src/util/which.ts` now reads each folder once. The worker now loads together with the program instead of after it (`src/cli/cmd/tui/early.ts`, only for `cyxcode` and `cyxcode -c`), the question for the terminal's background color no longer holds everything up, and the list of all providers loads after the first screen. The libraries of the AI providers, GitLab and GitHub load only when they are used; `test/provider/bundled.test.ts` loads every provider library once, because a mistake there would otherwise first show up in a chat.
+- What is left of the start is mostly the program loading itself, over a second. A smaller or precompiled program (`minify`, `bytecode`) does not help. When testing CyxCode with a made-up home folder, put the test project in its own Git repository: otherwise it finds the real `~/.cyxcode` further up and writes there.
 
 ## Open
 
@@ -23,9 +28,6 @@ Collected since v3.5.1:
 - A live test with Claude and with a signed-in Zen account needs the owner's key. Never ask for a key in chat; the owner saves it as a repository secret.
 - The Windows sandbox waits for Git for Windows 2.98. Until then CyxCode asks before every command there.
 - Mac builds are not signed; that needs an Apple developer account.
-- Projects with a very large wiki: every message waited while the whole page list was checked. With 19,000 pages that took 3.6 seconds each time, now 0.55. Projects with a small wiki notice no difference.
-- The terminal version starts a third faster: on the owner's Windows PC the input box shows after 3.7 instead of 5.5 seconds, and with `cyxcode -c` the old messages after 4.7 instead of 8.2 (measured in turn). On Windows, looking for a list of programs such as the code formatters tried every file ending in every folder of `PATH` and held up everything for about two seconds; `src/util/which.ts` now reads each folder once. The worker now loads together with the program instead of after it (`src/cli/cmd/tui/early.ts`, only for `cyxcode` and `cyxcode -c`), the question for the terminal's background color no longer holds everything up, and the list of all providers loads after the first screen. The libraries of the AI providers, GitLab and GitHub load only when they are used; `test/provider/bundled.test.ts` loads every provider library once, because a mistake there would otherwise first show up in a chat.
-- What is left of the start is mostly the program loading itself, over a second. A smaller or precompiled program (`minify`, `bytecode`) does not help. When testing CyxCode with a made-up home folder, put the test project in its own Git repository: otherwise it finds the real `~/.cyxcode` further up and writes there.
 - Active monitors do not start with CyxCode: nothing calls `Scheduler.initialize()`. Starting them would run overdue scans at once, so the owner decided to leave them off.
 - OpenCode's own services (`packages/web`, `console`, `enterprise`, `function`, `slack`, `identity`, `containers`, `storybook`, `extensions`, `infra/`, SST) were removed on 2026-12-26, with the owner's yes. Do not bring them back when porting from upstream. The parts that only served them went the same day: `packages/docs`, the component stories in `packages/ui`, the translator agent with its glossary, and the download statistics script.
 
