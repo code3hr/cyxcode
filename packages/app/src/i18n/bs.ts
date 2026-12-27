@@ -426,6 +426,7 @@ export const dict = {
 
 
   "toast.session.listFailed.title": "Neuspjelo učitavanje sesija za {{project}}",
+  "toast.session.notFound.title": "Ova sesija više ne postoji",
 
   "toast.update.title": "Dostupno ažuriranje",
   "toast.update.description": "Nova verzija CyxCode-a ({{version}}) je dostupna za instalaciju.",

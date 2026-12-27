@@ -381,6 +381,7 @@ export const dict = {
   "toast.context.noLineSelection.title": "لا يوجد تحديد للأسطر",
   "toast.context.noLineSelection.description": "حدد نطاق أسطر في تبويب ملف أولاً.",
   "toast.session.listFailed.title": "فشل تحميل الجلسات لـ {{project}}",
+  "toast.session.notFound.title": "هذه الجلسة لم تعد موجودة",
   "toast.update.title": "تحديث متاح",
   "toast.update.description": "نسخة جديدة من CyxCode ({{version}}) متاحة الآن للتثبيت.",
   "toast.update.action.installRestart": "تثبيت وإعادة تشغيل",

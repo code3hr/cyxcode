@@ -384,6 +384,7 @@ export const dict = {
   "toast.context.noLineSelection.title": "Aucune sélection de lignes",
   "toast.context.noLineSelection.description": "Sélectionnez d'abord une plage de lignes dans un onglet de fichier.",
   "toast.session.listFailed.title": "Échec du chargement des sessions pour {{project}}",
+  "toast.session.notFound.title": "Cette session n'existe plus",
   "toast.update.title": "Mise à jour disponible",
   "toast.update.description":
     "Une nouvelle version d'CyxCode ({{version}}) est maintenant disponible pour installation.",

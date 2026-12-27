@@ -382,6 +382,7 @@ export const dict = {
   "toast.context.noLineSelection.title": "Nenhuma seleção de linhas",
   "toast.context.noLineSelection.description": "Selecione primeiro um intervalo de linhas em uma aba de arquivo.",
   "toast.session.listFailed.title": "Falha ao carregar sessões para {{project}}",
+  "toast.session.notFound.title": "Esta sessão não existe mais",
   "toast.update.title": "Atualização disponível",
   "toast.update.description": "Uma nova versão do CyxCode ({{version}}) está disponível para instalação.",
   "toast.update.action.installRestart": "Instalar e reiniciar",

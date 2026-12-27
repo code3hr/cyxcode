@@ -13,6 +13,7 @@ Collected since v3.5.1:
 - The Nix package shows the real version. It said 2.3.8, because it reads `packages/opencode/package.json`.
 - `cyxcode run` says once, in plain words, what went wrong, for example a wrong model or chat, without a raw error dump. A client of the server gets the reason in the answer instead of an empty one.
 - `run --attach` and `attach` say when no server answers or the password is wrong. A busy or impossible port and `export` without a terminal get a plain message too. `--port=80` now wins over the settings file, like `--port 80`.
+- Web version: no empty strip beside the review panel in windows under about 1500 pixels, a deleted chat is told and leads to a new one, and an address without a page leads home. The icons of the VS Code extension are real files again.
 
 ## Open
 
@@ -40,6 +41,7 @@ Collected since v3.5.1:
 - Always pass options to `matter()`: without them `gray-matter` caches, and a file with invalid YAML keeps its settings only on the first read.
 - Bun ignores `maxRetries` and `retryDelay` of `fs.rm`; retry in code. In browser tests, close a project on the server before deleting its folder.
 - Resetting a workspace keeps `cyxwatch/` and empties `recall.db` in place, because an open page holds both. Files an open project writes again belong in `made` in `src/worktree/index.ts`.
+- Git on a Windows PC turns links into small text files. Import the real file, as `packages/ui/src/components/font.tsx` does; `build.ts` replaces the links in `packages/app/public`.
 - `LSPServer` is looped over as the list of servers: never export a helper from it.
 - Do not say that anonymous OpenCode Zen works, or that a header brings it back. The service refuses it.
 

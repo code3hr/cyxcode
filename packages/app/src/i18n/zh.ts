@@ -430,6 +430,7 @@ export const dict = {
   "toast.context.noLineSelection.title": "未选择行",
   "toast.context.noLineSelection.description": "请先在文件标签中选择行范围。",
   "toast.session.listFailed.title": "无法加载 {{project}} 的会话",
+  "toast.session.notFound.title": "此会话已不存在",
   "toast.update.title": "有可用更新",
   "toast.update.description": "CyxCode 有新版本 ({{version}}) 可安装。",
   "toast.update.action.installRestart": "安装并重启",

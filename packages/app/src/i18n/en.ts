@@ -449,6 +449,7 @@ export const dict = {
 
 
   "toast.session.listFailed.title": "Failed to load sessions for {{project}}",
+  "toast.session.notFound.title": "This session no longer exists",
   "toast.project.reloadFailed.title": "Failed to reload {{project}}",
 
   "toast.update.title": "Update available",

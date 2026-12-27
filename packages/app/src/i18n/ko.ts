@@ -384,6 +384,7 @@ export const dict = {
   "toast.context.noLineSelection.title": "줄 선택 없음",
   "toast.context.noLineSelection.description": "먼저 파일 탭에서 줄 범위를 선택하세요.",
   "toast.session.listFailed.title": "{{project}}에 대한 세션을 로드하지 못했습니다",
+  "toast.session.notFound.title": "이 세션은 더 이상 존재하지 않습니다",
   "toast.update.title": "업데이트 가능",
   "toast.update.description": "CyxCode의 새 버전({{version}})을 설치할 수 있습니다.",
   "toast.update.action.installRestart": "설치 및 다시 시작",

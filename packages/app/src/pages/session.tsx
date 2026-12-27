@@ -742,7 +742,12 @@ export default function Page() {
       const todos = untrack(() => sync.data.todo[id] !== undefined || globalSync.data.session_todo[id] !== undefined)
 
       untrack(() => {
-        void sync.session.sync(id)
+        void sync.session.sync(id).catch((err) => {
+          if (err?.name !== "NotFoundError") throw err
+          if (params.id !== id) return
+          showToast({ variant: "error", title: language.t("toast.session.notFound.title") })
+          navigate(`/${params.dir}/session`, { replace: true })
+        })
       })
 
       refreshFrame = requestAnimationFrame(() => {
@@ -1864,6 +1869,7 @@ export default function Page() {
           focusReviewDiff={focusReviewDiff}
           reviewSnap={ui.reviewSnap}
           size={size}
+          chat={sessionPanelResizedWidth()}
         />
       </div>
 

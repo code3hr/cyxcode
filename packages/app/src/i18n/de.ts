@@ -389,6 +389,7 @@ export const dict = {
   "toast.context.noLineSelection.title": "Keine Zeilenauswahl",
   "toast.context.noLineSelection.description": "Wählen Sie zuerst einen Zeilenbereich in einem Datei-Tab aus.",
   "toast.session.listFailed.title": "Sitzungen für {{project}} konnten nicht geladen werden",
+  "toast.session.notFound.title": "Diese Sitzung gibt es nicht mehr",
   "toast.update.title": "Update verfügbar",
   "toast.update.description": "Eine neue Version von CyxCode ({{version}}) ist zur Installation verfügbar.",
   "toast.update.action.installRestart": "Installieren und neu starten",

@@ -423,6 +423,7 @@ export const dict = {
 
 
   "toast.session.listFailed.title": "Kunne ikke indlæse sessioner for {{project}}",
+  "toast.session.notFound.title": "Denne session findes ikke længere",
 
   "toast.update.title": "Opdatering tilgængelig",
   "toast.update.description": "En ny version af CyxCode ({{version}}) er nu tilgængelig til installation.",

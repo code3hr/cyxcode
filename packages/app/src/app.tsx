@@ -367,6 +367,7 @@ export function AppInterface(props: {
                   <Route path="/" component={SessionIndexRoute} />
                   <Route path="/session/:id?" component={SessionRoute} />
                 </Route>
+                <Route path="*" component={() => <Navigate href="/" />} />
               </Dynamic>
             </GlobalSyncProvider>
           </GlobalSDKProvider>

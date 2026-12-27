@@ -429,6 +429,7 @@ export const dict = {
 
 
   "toast.session.listFailed.title": "{{project}} için oturumlar yüklenemedi",
+  "toast.session.notFound.title": "Bu oturum artık yok",
 
   "toast.update.title": "Güncelleme mevcut",
   "toast.update.description": "CyxCode'un yeni bir sürümü ({{version}}) yüklemeye hazır.",

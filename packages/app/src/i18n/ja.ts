@@ -381,6 +381,7 @@ export const dict = {
   "toast.context.noLineSelection.title": "行が選択されていません",
   "toast.context.noLineSelection.description": "まずファイルタブで行範囲を選択してください。",
   "toast.session.listFailed.title": "{{project}}のセッション読み込みに失敗しました",
+  "toast.session.notFound.title": "このセッションはもう存在しません",
   "toast.update.title": "アップデートが利用可能です",
   "toast.update.description": "CyxCodeの新しいバージョン ({{version}}) がインストール可能です。",
   "toast.update.action.installRestart": "インストールして再起動",
