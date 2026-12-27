@@ -27,9 +27,11 @@ export function NewSessionView(props: NewSessionViewProps) {
     if (options().includes(selection)) return selection
     return MAIN_WORKTREE
   })
-  const projectRoot = createMemo(() => sync.project?.worktree ?? sdk.directory)
+  // All folders without Git history share the project "global", which holds the path of only one of them.
+  const own = createMemo(() => (sync.project?.id === "global" ? undefined : sync.project))
+  const projectRoot = createMemo(() => own()?.worktree ?? sdk.directory)
   const isWorktree = createMemo(() => {
-    const project = sync.project
+    const project = own()
     if (!project) return false
     return sdk.directory !== project.worktree
   })
@@ -58,7 +60,7 @@ export function NewSessionView(props: NewSessionViewProps) {
           </div>
           <div class="w-full flex flex-col gap-4 items-center">
             <div class="flex items-start justify-center gap-3 min-h-5">
-              <div class="text-12-medium text-text-weak select-text leading-5 min-w-0 max-w-160 break-words text-center">
+              <div class="text-12-medium text-text-weak select-text leading-5 min-w-0 max-w-160 break-all text-center">
                 {getDirectory(projectRoot())}
                 <span class="text-text-strong">{getFilename(projectRoot())}</span>
               </div>

@@ -14,6 +14,7 @@ Collected since v3.5.1:
 - `cyxcode run` says once, in plain words, what went wrong, for example a wrong model or chat, without a raw error dump. A client of the server gets the reason in the answer instead of an empty one.
 - `run --attach` and `attach` say when no server answers or the password is wrong. A busy or impossible port and `export` without a terminal get a plain message too. `--port=80` now wins over the settings file, like `--port 80`.
 - Web version: no empty strip beside the review panel in windows under about 1500 pixels, a deleted chat is told and leads to a new one, and an address without a page leads home. The icons of the VS Code extension are real files again.
+- Opening a project folder that is gone no longer creates it again: the server answers 404 and the web version says so and goes home. A folder without Git history shows its own path, not that of another project, and long paths are no longer cut off.
 
 ## Open
 

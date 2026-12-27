@@ -30,8 +30,18 @@ export function formatServerError(error: unknown, translate?: Translator, fallba
   if (isProviderModelNotFoundErrorLike(error)) return parseReadableProviderModelNotFoundError(error, translate)
   if (error instanceof Error && error.message) return error.message
   if (typeof error === "string" && error) return error
+  const message = named(error)
+  if (message) return message
   if (fallback) return fallback
   return tr(translate, "error.chain.unknown", "Unknown error")
+}
+
+// Every named error of the server can carry a message, for example "Folder not found: C:\\gone".
+function named(error: unknown) {
+  if (typeof error !== "object" || error === null || !("data" in error)) return
+  const data = error.data
+  if (typeof data !== "object" || data === null || !("message" in data)) return
+  return typeof data.message === "string" ? data.message : undefined
 }
 
 function isConfigInvalidErrorLike(error: unknown): error is ConfigInvalidError {

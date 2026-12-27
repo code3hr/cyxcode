@@ -347,6 +347,9 @@ export namespace Server {
             }
           })(),
         )
+        // Our own files would bring a deleted project folder back. A workspace can be on another computer.
+        if (!rawWorkspaceID && !(await Filesystem.isDir(directory)))
+          throw new NotFoundError({ message: `Folder not found: ${directory}` })
 
         return WorkspaceContext.provide({
           workspaceID: rawWorkspaceID ? WorkspaceID.make(rawWorkspaceID) : undefined,

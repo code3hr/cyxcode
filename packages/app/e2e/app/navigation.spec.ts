@@ -34,3 +34,10 @@ test("the review panel reaches the edge of a small window", async ({ page, gotoS
     .poll(() => panel.evaluate((el) => Math.round(el.parentElement!.getBoundingClientRect().right - el.getBoundingClientRect().right)))
     .toBe(0)
 })
+
+test("a project folder that is gone is told and leads home", async ({ page, directory }) => {
+  await page.goto(dirPath(`${directory}-gone`))
+
+  await expect(page.getByText("Folder not found").first()).toBeVisible()
+  await expect(page).toHaveURL(/\/$/)
+})

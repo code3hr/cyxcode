@@ -9,6 +9,7 @@ import { LocalProvider } from "@/context/local"
 import { SDKProvider } from "@/context/sdk"
 import { SyncProvider, useSync } from "@/context/sync"
 import { decode64 } from "@/utils/base64"
+import { formatServerError } from "@/utils/server-errors"
 
 function DirectoryDataProvider(props: ParentProps<{ directory: string }>) {
   const navigate = useNavigate()
@@ -67,9 +68,15 @@ export default function Layout(props: ParentProps) {
           const path = pathname.slice(b64Dir.length + 1)
           navigate(`/${base64Encode(next)}${path}${location.search}${location.hash}`, { replace: true })
         })
-        .catch(() => {
+        .catch((err) => {
           invalid = ""
-          return directory
+          if (err?.name !== "NotFoundError") return directory
+          showToast({
+            variant: "error",
+            title: language.t("common.requestFailed"),
+            description: formatServerError(err, language.t),
+          })
+          navigate("/", { replace: true })
         })
     },
   )
