@@ -223,11 +223,7 @@ test("changing new session keybind works", async ({ page, sdk, gotoSession }) =>
     await closeDialog(page, dialog)
 
     await page.keyboard.press(`${modKey}+Shift+N`)
-    await page.waitForTimeout(200)
-
-    const newUrl = page.url()
-    expect(newUrl).toMatch(/\/session\/?$/)
-    expect(newUrl).not.toContain(session.id)
+    await expect(page).toHaveURL(/\/session\/?$/)
   })
 })
 
