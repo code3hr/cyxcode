@@ -43,6 +43,20 @@ describe("util.which", () => {
     expect(which("opencode-missing-command-for-test")).toBeNull()
   })
 
+  test("finds a command that was installed a moment later", async () => {
+    await using tmp = await tmpdir()
+    expect(which("late", env(tmp.path))).toBeNull()
+    const file = await cmd(tmp.path, "late")
+    await Bun.sleep(1100)
+    same(which("late", env(tmp.path)), file)
+  })
+
+  test("looks in the other folders when one is missing", async () => {
+    await using tmp = await tmpdir()
+    const file = await cmd(tmp.path, "tool")
+    same(which("tool", env([path.join(tmp.path, "gone"), tmp.path].join(path.delimiter))), file)
+  })
+
   test("finds a command from PATH override", async () => {
     await using tmp = await tmpdir()
     const bin = path.join(tmp.path, "bin")
