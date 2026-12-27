@@ -23,6 +23,8 @@ async function run(...args: string[]) {
     cwd: path.resolve(import.meta.dir, "../../.."),
     stdout: "pipe",
     stderr: "ignore",
+    // It hung once on Windows. The text then shows how far it came.
+    timeout: 20000,
   })
   const [code, text] = await Promise.all([child.exited, new Response(child.stdout).text()])
   return { code, text }
@@ -32,6 +34,7 @@ test("the model's runtime does not turn a logged error into a crash", async () =
   const [plain, safe] = await Promise.all([run(), run("quiet")])
   // Without this, the runtime no longer does it and `quiet` can go
   expect(plain.code).not.toBe(0)
+  expect(plain.text).not.toContain("alive")
   expect(safe.text).toContain("logged")
   expect(safe.text).toContain("alive")
   expect(safe.code).toBe(0)

@@ -15,6 +15,8 @@ Collected since v3.6.0:
 - Terminal version: a `!command` typed while an answer is running stays in the input box, with a message. It used to disappear.
 - Web version: names of extension tools no longer show stray backticks.
 - `nix-build` builds on an Intel Mac only when started by hand, because GitHub rarely has one free. Start it before a release.
+- The test of the memory model's runtime (`test/cyxcode/recall/quiet.test.ts`) hung once on GitHub's Windows machine, on 2026-12-27. 80 repeats on the owner's PC did not. Each program in it now has its own time limit.
+- The split program was started on Windows and Linux, not yet on a Mac. Do that before the next release.
 - The browser test "changing new session keybind" waits for the page instead of a fixed 0.2 seconds.
 
 ## Open
