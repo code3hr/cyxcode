@@ -10,14 +10,12 @@ import { withNetworkOptions, resolveNetworkOptions } from "@/cli/network"
 import { Filesystem } from "@/util/filesystem"
 import type { Event } from "@cyxcode/sdk/v2"
 import type { EventSource } from "./context/sdk"
+import { background } from "./background"
+import { env, spawn } from "./early"
 import { win32DisableProcessedInput, win32InstallCtrlCGuard } from "./win32"
 import { TuiConfig } from "@/config/tui"
 import { Instance } from "@/project/instance"
 import { writeHeapSnapshot } from "v8"
-
-declare global {
-  const CYXCODE_WORKER_PATH: string
-}
 
 type RpcClient = ReturnType<typeof Rpc.client<typeof rpc>>
 
@@ -129,16 +127,14 @@ export const TuiThreadCommand = cmd({
       }
       const cwd = Filesystem.resolve(process.cwd())
 
-      const worker = new Worker(file, {
-        env: Object.fromEntries(
-          Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined),
-        ),
-      })
+      const worker = spawn(file)
       worker.onerror = (e) => {
         Log.Default.error(e)
       }
 
       const client = Rpc.client<typeof rpc>(worker)
+      // An early worker was made before the project folder and some variables were known.
+      client.call("start", { directory: cwd, env: env() }).catch((err) => Log.Default.error(err))
       const error = (e: unknown) => {
         Log.Default.error(e)
       }
@@ -200,6 +196,8 @@ export const TuiThreadCommand = cmd({
       }, 1000).unref?.()
 
       try {
+        // After everything that can fail: it switches the keyboard to raw mode for a moment.
+        const mode = background()
         const app = await import("./app")
         await app.tui({
           url: transport.url,
@@ -209,6 +207,7 @@ export const TuiThreadCommand = cmd({
             return [tui, server]
           },
           config,
+          mode,
           directory: cwd,
           fetch: transport.fetch,
           events: transport.events,

@@ -1,6 +1,7 @@
 import { cmd } from "../cmd"
 import { UI } from "@/cli/ui"
 import { refusal } from "@/cli/network"
+import { background } from "./background"
 import { win32DisableProcessedInput, win32InstallCtrlCGuard } from "./win32"
 import { TuiConfig } from "@/config/tui"
 import { Instance } from "@/project/instance"
@@ -76,10 +77,12 @@ export const AttachCommand = cmd({
         directory: directory && existsSync(directory) ? directory : process.cwd(),
         fn: () => TuiConfig.get(),
       })
+      const mode = background()
       const app = await import("./app")
       await app.tui({
         url: args.url,
         config,
+        mode,
         args: {
           continue: args.continue,
           sessionID: args.session,

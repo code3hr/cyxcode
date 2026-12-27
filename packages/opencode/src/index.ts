@@ -1,6 +1,7 @@
 // Suppress baseline-browser-mapping warning about outdated data
 process.env.BASELINE_BROWSER_MAPPING_IGNORE_OLD_DATA = "true"
 
+import "./cli/cmd/tui/early" // must stay first
 import yargs from "yargs"
 import { hideBin } from "yargs/helpers"
 import { RunCommand } from "./cli/cmd/run"

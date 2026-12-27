@@ -6,6 +6,7 @@ import { InstanceBootstrap } from "@/project/bootstrap"
 import { Rpc } from "@/util/rpc"
 import { upgrade } from "@/cli/upgrade"
 import { Config } from "@/config/config"
+import { Provider } from "@/provider/provider"
 import { GlobalBus } from "@/bus/global"
 import { createOpencodeClient, type Event } from "@cyxcode/sdk/v2"
 import { Flag } from "@/flag/flag"
@@ -96,9 +97,14 @@ const startEventStream = (input: { directory: string; workspaceID?: string }) =>
   })
 }
 
-startEventStream({ directory: process.cwd() })
-
 export const rpc = {
+  // Nothing may touch the database before this: the main thread migrates it first.
+  async start(input: { directory: string; env: Record<string, string> }) {
+    Object.assign(process.env, input.env)
+    startEventStream({ directory: input.directory })
+    // The first screen needs the providers, so begin before it asks.
+    await Instance.provide({ directory: input.directory, init: InstanceBootstrap, fn: () => Provider.list() })
+  },
   async fetch(input: { url: string; method: string; headers: Record<string, string>; body?: string }) {
     const headers = { ...input.headers }
     const auth = getAuthorizationHeader()

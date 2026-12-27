@@ -21,6 +21,9 @@ mock.module("../../../src/cli/cmd/tui/app", () => ({
   },
 }))
 
+// These tests have no terminal to ask.
+mock.module("../../../src/cli/cmd/tui/background", () => ({ background: async () => "dark" }))
+
 mock.module("../../../src/cli/cmd/tui/win32", () => ({
   win32DisableProcessedInput: () => {},
   win32InstallCtrlCGuard: () => undefined,
