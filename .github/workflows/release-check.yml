@@ -69,6 +69,11 @@ jobs:
             *) tar -xzf "$FILE" -C pkg ;;
           esac
 
+      # The release signs on Linux, so Apple's own tool has the last word.
+      - name: Check the signature
+        if: runner.os == 'macOS'
+        run: codesign --verify --strict --verbose=2 pkg/cyxcode
+
       - name: Start
         run: |
           test "$(./pkg/cyxcode --version | tr -d '\r')" = "${TAG#v}"

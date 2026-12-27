@@ -261,6 +261,11 @@ for (const item of targets) {
   if (item.os === "darwin" && process.platform === "darwin") {
     await $`codesign --force --sign - dist/${name}/bin/cyxcode`
   }
+  // Without a Mac, rcodesign does the same.
+  if (item.os === "darwin" && process.platform !== "darwin") {
+    if (Bun.which("rcodesign")) await $`rcodesign sign --binary-identifier cyxcode dist/${name}/bin/cyxcode`
+    if (!Bun.which("rcodesign")) console.warn(`${name} is not signed and will not start on a Mac: rcodesign is missing`)
+  }
 
   await fs.promises.rm(path.join(dir, "dist", name, "bin", "dashboard"), { recursive: true, force: true })
   await fs.promises.rm(path.join(dir, "dist", name, "bin", "app"), { recursive: true, force: true })

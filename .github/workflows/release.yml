@@ -55,9 +55,9 @@ jobs:
           - os: ubuntu-24.04-arm
             target: linux-arm64
             artifact: cyxcode-linux-arm64
-          # One Intel Mac builds and signs both packages: GitHub can be out of arm64 Macs for hours.
+          # Linux builds and signs both Mac packages: GitHub can be out of Macs for hours.
           # Run release-check.yml to start the published packages on real hardware.
-          - os: macos-15-intel
+          - os: ubuntu-latest
             target: darwin-arm64,darwin-x64
             artifact: cyxcode-darwin
           - os: windows-latest
@@ -80,6 +80,19 @@ jobs:
       - name: Install dependencies
         run: bun install
 
+      - name: Install rcodesign
+        if: startsWith(matrix.target, 'darwin')
+        env:
+          FILE: apple-codesign-0.29.0-x86_64-unknown-linux-musl.tar.gz
+          SUM: dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002
+        run: |
+          mkdir "$RUNNER_TEMP/sign"
+          cd "$RUNNER_TEMP/sign"
+          curl -fsSL --retry 3 -O "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.29.0/$FILE"
+          echo "$SUM  $FILE" | sha256sum -c
+          tar -xzf "$FILE" --strip-components=1
+          echo "$RUNNER_TEMP/sign" >> "$GITHUB_PATH"
+
       - name: Prepare release version
         shell: bash
         run: echo "CYXCODE_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
@@ -92,13 +105,15 @@ jobs:
         run: bun run build --single
 
       - name: Check macOS binary
-        if: runner.os == 'macOS'
+        if: startsWith(matrix.target, 'darwin')
         working-directory: packages/opencode/dist
         run: |
           for pair in arm64:arm64 x64:x86_64; do
             bin=$(ls -d *-darwin-${pair%%:*})/bin/cyxcode
-            test "$(lipo -archs "$bin")" = "${pair##*:}"
-            codesign --verify --strict --verbose=2 "$bin"
+            file "$bin" | grep "Mach-O 64-bit.*${pair##*:}"
+            rcodesign print-signature-info "$bin" > info.txt
+            grep "identifier: cyxcode" info.txt
+            grep "flags: .*ADHOC" info.txt
           done
 
       - name: Package Linux/macOS Binary

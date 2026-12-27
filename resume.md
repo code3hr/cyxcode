@@ -59,7 +59,7 @@ Collected since v3.5.1:
 - CyxWatch blocks localhost in tests unless a policy allows it.
 - Before a tag, set the same version in `packages/opencode/package.json` and its entry in `bun.lock`, or the release stops. A tag starts the release workflow, which takes the version from the tag. Run `release-check` afterwards; it starts the download on five systems. `cancelled` there means that no machine was free, `failure` is a real error.
 - When packages change, the `hashes` job of `nix-build` shows the right values for `nix/hashes.json`, for all systems at once.
-- GitHub can be out of Macs for hours: v3.5.1 waited more than four. The release asks for an Intel Mac, which builds both Mac packages; asking for Apple silicon Macs as well did not help.
+- GitHub can be out of Macs for hours: v3.5.1 waited more than four. Since v3.6.0 Linux builds both Mac packages and signs them with `rcodesign`, fixed to one version and checksum in `release.yml`. Only `release-check` still needs Macs, after the release: it verifies the signature with Apple's tool and starts the packages. A Mac program without a valid signature does not start.
 - The Nix package builds and starts on all four systems. An Intel Mac takes about an hour there, because it compiles most tools itself.
 - Pass `--repo code3hr/cyxcode` to `gh`, which may otherwise use OpenCode's repository.
 
