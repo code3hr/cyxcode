@@ -110,6 +110,22 @@ describe("Wiki", () => {
     expect(graph.edges).toEqual([{ from: "docs/a", to: "docs/b", type: "wikilink" }])
   })
 
+  test("reading the index ignores pages outside the project", async () => {
+    const good = ["docs/a.md", "docs/../b.md", "./c.md"]
+    const bad = ["../a.md", "docs/../../a.md", "a.txt", ...(process.platform === "win32" ? ["..\\a.md", "C:/x/a.md"] : [])]
+    await fs.mkdir(path.join(dir, ".opencode", "wiki"), { recursive: true })
+    await fs.writeFile(
+      path.join(dir, ".opencode", "wiki", "index.json"),
+      JSON.stringify({
+        version: 1,
+        pages: [...good, ...bad].flatMap((item) =>
+          ["doc", "wiki"].map((kind) => ({ id: item, path: item, kind, title: item, summary: "", tags: [], links: [] })),
+        ),
+      }),
+    )
+    expect((await Wiki.readIndex()).pages.map((page) => page.path)).toEqual(good.flatMap((item) => [item, item]))
+  })
+
   test("create writes a note and updates the index", async () => {
     const page = await Wiki.create({
       title: "Project Notes",

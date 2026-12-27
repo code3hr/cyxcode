@@ -159,16 +159,19 @@ function kind(file: string): WikiPage["kind"] {
   return "doc"
 }
 
+function parent(page: Pick<WikiPage, "kind">) {
+  return page.kind === "wiki" ? CyxPaths.projectDir() : CyxPaths.projectRoot()
+}
+
 function full(page: Pick<WikiPage, "path" | "kind">): string {
-  if (page.kind === "wiki") return path.join(CyxPaths.projectDir(), page.path)
-  return path.join(CyxPaths.projectRoot(), page.path)
+  return path.join(parent(page), page.path)
 }
 
 /** The index comes with the repository, so ignore pages that point outside the project. */
 function inside(page: WikiPage) {
   if (typeof page?.path !== "string" || !/\.md$/i.test(page.path)) return false
-  const rel = path.relative(page.kind === "wiki" ? CyxPaths.projectDir() : CyxPaths.projectRoot(), full(page))
-  return rel !== "" && !path.isAbsolute(rel) && rel.split(path.sep)[0] !== ".."
+  // Every message reads the index, which can hold thousands of pages: look at the path alone.
+  return !path.parse(page.path).root.includes(":") && path.join(page.path).split(path.sep)[0] !== ".."
 }
 
 function priv(page: WikiPage): WikiPage {
