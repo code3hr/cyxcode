@@ -46,7 +46,8 @@ export const DebugCommand = cmd({
               location: "us-east5",
             }) as SDK
             const id = npm === "gitlab-ai-provider" ? "duo-chat-haiku-4-5" : "some-model"
-            if (sdk.languageModel(id).modelId !== id) throw new Error(`Wrong model from ${npm}`)
+            const model = sdk.languageModel(id)
+            if (typeof model === "string" || model.modelId !== id) throw new Error(`Wrong model from ${npm}`)
           }
           const [core, github, rest, graph] = await loadGithub()
           const methods = [core.setFailed, rest.Octokit, graph.graphql]
