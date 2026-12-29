@@ -2,6 +2,11 @@ name: release
 
 on:
   workflow_dispatch:
+    inputs:
+      mac_smoke:
+        description: Start both signed Mac packages before tagging (branch runs only)
+        type: boolean
+        default: false
   push:
     tags:
       - "*"
@@ -143,6 +148,72 @@ jobs:
             cyxcode-*.tar.gz
             cyxcode-*.zip
           if-no-files-found: error
+
+  # Opt in before tagging. A shortage of Macs must never hold up a tag build.
+  mac-smoke:
+    if: github.event_name == 'workflow_dispatch' && github.ref_type == 'branch' && inputs.mac_smoke
+    needs: build
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15-intel
+            arch: x64
+            cpu: x86_64
+          - os: macos-26
+            arch: arm64
+            cpu: arm64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: cyxcode-darwin
+          path: ${{ runner.temp }}/darwin
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.11
+
+      - name: Verify and start the packaged executable
+        shell: bash
+        env:
+          ARCH: ${{ matrix.arch }}
+          CPU: ${{ matrix.cpu }}
+          CYXCODE_DISABLE_AUTOUPDATE: "1"
+          CYXCODE_DISABLE_MODELS_FETCH: "1"
+          CYXCODE_DISABLE_LSP_DOWNLOAD: "1"
+        run: |
+          set -euo pipefail
+          root=$(mktemp -d "$RUNNER_TEMP/smoke.XXXXXX")
+          export HOME="$root/home"
+          mkdir "$HOME" "$root/pkg"
+          tar -xzf "$RUNNER_TEMP/darwin/cyxcode-darwin-$ARCH.tar.gz" -C "$root/pkg"
+          exe="$root/pkg/cyxcode"
+          test "$(uname -m)" = "$CPU"
+          test "$(lipo -archs "$exe")" = "$CPU"
+          codesign --verify --strict --verbose=2 "$exe"
+          for item in app/index.html dashboard/index.html default-skills; do test -e "$root/pkg/$item"; done
+
+          git init -q "$root/workspace"
+          cd -P "$root/workspace"
+          # A branch build embeds the ref name with a leading v stripped, just like a tag.
+          time "$exe" --version > "$root/version"
+          cat "$root/version"
+          test "$(cat "$root/version")" = "${GITHUB_REF_NAME#v}"
+          "$exe" --help | grep -E '^[[:space:]]+cyxcode serve[[:space:]]'
+
+          # Measures readiness and checks /path, /app/, /dashboard/ and /experimental/codegraph/graph.
+          if ! bun "$GITHUB_WORKSPACE/packages/opencode/script/smoke-release.ts" --exe "$exe" --root "$root"; then
+            cat "$root"/logs/*.log >&2
+            exit 1
+          fi
+          "$exe" debug bundled | tee "$root/bundled.log"
+          grep -q '^Bundled libraries OK' "$root/bundled.log"
 
   release:
     needs: build
