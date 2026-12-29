@@ -366,6 +366,16 @@ jobs:
   },
 })
 
+// Keep these imports off the startup path. The package diagnostic uses the same chunks.
+export function loadGithub() {
+  return Promise.all([
+    import("@actions/core"),
+    import("@actions/github"),
+    import("@octokit/rest"),
+    import("@octokit/graphql"),
+  ])
+}
+
 export const GithubRunCommand = cmd({
   command: "run",
   describe: "run the GitHub agent",
@@ -382,13 +392,7 @@ export const GithubRunCommand = cmd({
   async handler(args) {
     // Nobody is there to answer a question, and use counts must not end up in a commit.
     process.env.CYXCODE_CLIENT = "github"
-    // Only this command needs them, so they must not slow down the start of all others.
-    const [core, github, rest, graph] = await Promise.all([
-      import("@actions/core"),
-      import("@actions/github"),
-      import("@octokit/rest"),
-      import("@octokit/graphql"),
-    ])
+    const [core, github, rest, graph] = await loadGithub()
     await bootstrap(process.cwd(), async () => {
       const isMock = args.token || args.event
 
