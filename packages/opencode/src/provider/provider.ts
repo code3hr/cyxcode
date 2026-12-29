@@ -111,6 +111,10 @@ export namespace Provider {
     "@ai-sdk/github-copilot": () => import("./sdk/copilot").then((mod) => mod.createOpenaiCompatible),
   }
 
+  export function bundled() {
+    return Object.entries(BUNDLED_PROVIDERS)
+  }
+
   type CustomModelLoader = (sdk: any, modelID: string, options?: Record<string, any>) => Promise<any>
   type CustomVarsLoader = (options: Record<string, any>) => Record<string, string>
   type CustomDiscoverModels = () => Promise<Record<string, Model>>
